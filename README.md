@@ -13,7 +13,10 @@ The official website and early administration workspace for Modern Innovation Gr
 ## Structure
 
 - `index.html` — responsive public website.
-- `platform/index.html` — administrator sign-in and workspace interface.
+- `platform/index.html` — shared registration and sign-in page.
+- `member/index.html` — member portal on the same website.
+- `admin/index.html` — separate protected administrator workspace on the same website.
+- `platform/auth.js` — authentication and role-based routing.
 - `firebase-config.js` — Firebase Web App configuration placeholders.
 - `firebase-auth.js` — email/password, Google and phone OTP authentication.
 - `firestore.rules` — restrictive Firestore security rules.
@@ -64,3 +67,10 @@ The administrator sign-in gate is designed to verify an active Firestore admin m
 
 **MIG — Modern Innovation Group**  
 *The beginning of something bigger.*
+
+
+## Designated administrator setup
+
+The designated administrator email is `ibrahimgurinmuhammad@gmail.com`. After Firebase is configured, create/sign in with this email, copy its UID from Firebase Authentication → Users, then create a Firestore document at `admins/{UID}` with `active: true` (boolean) and `email: "ibrahimgurinmuhammad@gmail.com"` (string). The document ID must exactly match that Firebase Auth UID. Sign out and back in after provisioning. The site requires both the exact email and the active UID record; an email address alone does not grant administrator access.
+
+The public website, member portal, sign-in page and administrator workspace are all sections of the same GitHub Pages website and domain. The member and administrator areas are distinct views, not separate websites.
