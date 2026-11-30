@@ -101,8 +101,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { firebaseConfig, firebaseReady } from '../firebase-config.js';
+const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
 const guard=document.getElementById('migAuthGuard');
 if(!firebaseReady){guard.textContent='Firebase is not configured yet. Please configure it before using the administrator workspace.';}
-else {const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);onAuthStateChanged(auth,async user=>{if(!user){location.replace('../platform/');return;}try{const snap=await getDoc(doc(db,'admins',user.uid));if(!snap.exists()||snap.data().active!==true){await signOut(auth);location.replace('../platform/');return;}guard.remove();}catch(e){guard.textContent='Unable to verify administrator access. Please try again later.';console.error(e);}});}
+else {const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);onAuthStateChanged(auth,async user=>{if(!user){location.replace('../platform/');return;}try{const snap=await getDoc(doc(db,'admins',user.uid));if(user.email?.toLowerCase()!==ADMIN_EMAIL||!snap.exists()||snap.data().active!==true||snap.data().email?.toLowerCase()!==ADMIN_EMAIL){await signOut(auth);location.replace('../platform/');return;}guard.remove();}catch(e){guard.textContent='Unable to verify administrator access. Please try again later.';console.error(e);}});}
 </script>
 </body></html>
