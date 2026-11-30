@@ -15,13 +15,14 @@ The official website and early administration workspace for Modern Innovation Gr
 - `index.html` — responsive public website.
 - `platform/index.html` — shared registration and sign-in page.
 - `member/index.html` — member portal on the same website.
-- `admin/index.html` — separate protected administrator workspace on the same website.
+- `admin/index.html` — protected administrator workspace on the same website.
 - `platform/auth.js` — authentication and role-based routing.
-- `firebase-config.js` — Firebase Web App configuration placeholders.
-- `firebase-auth.js` — email/password, Google and phone OTP authentication.
+- `firebase-config.js` — Firebase Web App configuration (public client-side metadata).
 - `firestore.rules` — restrictive Firestore security rules.
-- `docs/PROJECT-STATUS.md` — implementation status and known limitations.
+- `firebase.json` and `.firebaserc` — Firebase CLI deployment configuration.
 - `.github/workflows/pages.yml` — GitHub Pages deployment workflow.
+- `.github/workflows/deploy-firestore-rules.yml` — automated Firestore rules deployment.
+- `docs/PROJECT-STATUS.md` — implementation status and known limitations.
 
 ## Run locally
 
@@ -33,44 +34,60 @@ python -m http.server 8000
 
 Open http://localhost:8000.
 
-The site uses static HTML, CSS and JavaScript. No npm install or build step is currently required.
+The site uses static HTML, CSS and JavaScript. No npm install or build step is currently required for the website itself.
 
 ## GitHub Pages
 
-In the repository, open **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The workflow deploys on pushes to `main`.
+In the repository, open **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The website workflow deploys on pushes to `main`.
 
 ## Firebase setup
 
-1. Create or select the Firebase project for MIG and register one Web App.
-2. Replace the placeholders in `firebase-config.js` with that Web App's configuration.
-3. In Firebase Authentication, enable Email/Password, Google and Phone providers.
-4. Add the deployed website host to Firebase Authentication's authorised domains.
-5. Create the Firestore database and deploy `firestore.rules`.
-6. Sign in once using an intended administrator identity. The access-denied screen shows that account's UID.
-7. In Firestore, create `admins/{UID}` and set the boolean field `active` to `true`.
+1. Select the Firebase project `modern-innovation-group` and register its Web App.
+2. Confirm `firebase-config.js` contains that Web App's configuration.
+3. In Firebase Authentication, enable the providers you intend to use and authorise the deployed website host.
+4. Create the Firestore database.
+5. Deploy the rules using the GitHub Actions setup below.
+6. Provision the intended administrator UID through a trusted administrative process.
+7. Test registration, sign-in, denied access and sign-out before using the system.
 
-Authentication does not automatically grant administrator permissions. Admin records must be provisioned through a trusted administrative process. Never put service-account keys or private credentials in this repository.
+### Automatic Firestore rules deployment
+
+The repository is configured to deploy `firestore.rules` whenever that file (or its Firebase deployment configuration) changes on `main`. You can also start the workflow manually from **Actions → Deploy MIG Firestore Rules → Run workflow**.
+
+One-time setup is required:
+
+1. In Google Cloud Console, select project `modern-innovation-group`.
+2. Create a dedicated service account for GitHub Actions. Give it only the permissions needed to deploy Firestore rules: **Firebase Rules Admin** (`roles/firebaserules.admin`) and, if Google authentication reports it is required, **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`).
+3. Create a JSON key for that service account and download it. Treat this file as a password: do not commit it, upload it to the repository, or send it in chat.
+4. In GitHub, open this repository's **Settings → Secrets and variables → Actions → New repository secret**.
+5. Set the secret name to exactly `FIREBASE_SERVICE_ACCOUNT_MIG` and paste the complete JSON key as its value.
+6. Save the secret. Then open **Actions → Deploy MIG Firestore Rules** and run the workflow once to verify the connection.
+
+The workflow authenticates using that GitHub secret and deploys only Firestore security rules to the fixed project `modern-innovation-group`. It does not deploy website files or change Authentication settings. If a service-account key is ever exposed, revoke it immediately and create a replacement.
+
+### Designated administrator
+
+The designated administrator email is `ibrahimgurinmuhammad@gmail.com`. After Firebase Authentication is configured, sign in with this account, copy its UID from **Authentication → Users**, then create a Firestore document at `admins/{UID}` with:
+
+- `active`: Boolean `true`
+- `email`: String `ibrahimgurinmuhammad@gmail.com`
+
+The document ID must exactly match the Firebase Auth UID. The website requires both the exact email and matching active UID record. An email address alone does not grant administrator access. Clients cannot create or edit admin markers.
 
 Phone sign-in uses SMS and reCAPTCHA. SMS availability, quotas and billing depend on Firebase configuration and current project limits.
 
 ## Important implementation status
 
-The administrator sign-in gate is designed to verify an active Firestore admin marker before showing the workspace. The workspace's existing project/department/record data layer is still browser-local storage. It is **not yet synchronised with Firestore** and should not be used for confidential records or treated as a multi-user cloud system. Cloud data operations, audit logging and server-side validation remain future implementation work.
+The administrator sign-in gate verifies an active Firestore admin marker before showing the workspace. However, the administrator workspace's project, department, record and report data currently uses browser-local storage. It is **not synchronised with Firestore** and is not yet a shared multi-user cloud workspace. The noticeboard and assistant interface are placeholders. Cloud data operations, audit logging, server-side validation, account recovery and full production testing remain future work.
 
 ## Development principles
 
 - Keep the public identity global and technology-focused.
 - Preserve working history in the previous repository.
 - Never grant administrator permissions based only on client-side state.
+- Never commit service-account keys, passwords or private credentials.
 - Prefer verifiable working features over placeholder claims.
 - Test authentication and Firestore rules before handling internal information.
 
 **MIG — Modern Innovation Group**  
 *The beginning of something bigger.*
-
-
-## Designated administrator setup
-
-The designated administrator email is `ibrahimgurinmuhammad@gmail.com`. After Firebase is configured, create/sign in with this email, copy its UID from Firebase Authentication → Users, then create a Firestore document at `admins/{UID}` with `active: true` (boolean) and `email: "ibrahimgurinmuhammad@gmail.com"` (string). The document ID must exactly match that Firebase Auth UID. Sign out and back in after provisioning. The site requires both the exact email and the active UID record; an email address alone does not grant administrator access.
-
-The public website, member portal, sign-in page and administrator workspace are all sections of the same GitHub Pages website and domain. The member and administrator areas are distinct views, not separate websites.
