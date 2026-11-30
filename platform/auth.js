@@ -7,12 +7,55 @@ const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.se
 function msg(s){$("message").textContent=s}
 function setMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user){try{const a=await getDoc(doc(db,"admins",user.uid));const isAdmin=user.email?.toLowerCase()===ADMIN_EMAIL&&a.exists()&&a.data().active===true&&a.data().email?.toLowerCase()===ADMIN_EMAIL;location.replace(isAdmin?"../admin/":"../member/");}catch(e){console.error(e);msg("Signed in, but your access level could not be checked. Check Firestore setup.");}}
-function errorText(e){const map={"auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"An account already exists with this email.","auth/weak-password":"Use a password with at least 6 characters.","auth/unauthorized-domain":"Add this website domain to Firebase authorised domains.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/invalid-phone-number":"Enter a valid phone number with country code.","auth/quota-exceeded":"SMS quota reached. Try again later.","auth/popup-closed-by-user":"Google sign-in was closed.","auth/network-request-failed":"Network error. Check your connection."};return map[e.code]||"Could not complete authentication. Check Firebase setup and try again."}
+function errorText(e){
+ const map={
+ "auth/invalid-credential":"The email or password is incorrect. If this is a new account, choose Register first.",
+ "auth/wrong-password":"The password is incorrect. Try again or use password reset.",
+ "auth/user-not-found":"No account exists for this email. Choose Register to create one.",
+ "auth/email-already-in-use":"An account already exists with this email. Choose Login instead.",
+ "auth/weak-password":"Choose a stronger password with at least 6 characters.",
+ "auth/invalid-email":"Enter a valid email address.",
+ "auth/missing-password":"Enter your password.",
+ "auth/unauthorized-domain":"This website address is not authorised in Firebase Authentication. Add gurin23.github.io under Authentication → Settings → Authorised domains.",
+ "auth/operation-not-allowed":"This sign-in provider is disabled. Enable Email/Password or Google in Firebase Console → Authentication → Sign-in method.",
+ "auth/popup-blocked":"Your browser blocked the Google sign-in window. Allow pop-ups for this website and try again.",
+ "auth/popup-closed-by-user":"The Google sign-in window was closed before completion.",
+ "auth/cancelled-popup-request":"A Google sign-in window is already open. Close it and try again.",
+ "auth/account-exists-with-different-credential":"This email already uses another sign-in method. Sign in with that method first.",
+ "auth/invalid-api-key":"The Firebase API key in firebase-config.js is invalid. Recheck the Web App configuration.",
+ "auth/api-key-not-valid":"The Firebase API key is not valid for this project. Copy the Web App config from Firebase Console.",
+ "auth/project-not-found":"Firebase cannot find this project. Check the projectId in firebase-config.js.",
+ "auth/configuration-not-found":"Firebase Authentication is not configured for this project. Open Firebase Console → Authentication and complete setup.",
+ "auth/network-request-failed":"Network request failed. Check your internet connection, browser extensions and whether Firebase requests are blocked.",
+ "auth/too-many-requests":"Firebase temporarily blocked repeated attempts. Wait before trying again.",
+ "auth/internal-error":"Firebase returned an internal error. Check the Firebase Console and try again.",
+ "auth/invalid-phone-number":"Enter a valid phone number with country code.",
+ "auth/quota-exceeded":"SMS quota reached. Try again later.",
+ "auth/captcha-check-failed":"The reCAPTCHA check failed. Reload the page and try again."
+ };
+ return (map[e.code]||e.message||"Unknown Firebase error.")+" [Code: "+(e.code||"no-code")+"]";
+}
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
 if(!firebaseReady){msg("Firebase configuration is incomplete. Configure firebase-config.js before registering or signing in.");$("emailSubmit").disabled=$("googleBtn").disabled=$("sendCode").disabled=true;}
 else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,user=>{if(user)routeUser(user);});}
-$("emailForm").addEventListener("submit",async e=>{e.preventDefault();msg("");try{if(mode==="register")await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);}catch(e){msg(errorText(e));}});
-$("googleBtn").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){msg(errorText(e));}};
+$("emailForm").addEventListener("submit",async e=>{
+ e.preventDefault();msg("");
+ if(!auth){msg("Firebase did not initialise. Check firebase-config.js and reload.");return;}
+ const submit=$("emailSubmit");submit.disabled=true;
+ const old=submit.textContent;submit.textContent=mode==="register"?"Creating account…":"Signing in…";
+ try{
+  if(mode==="register")await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+ }catch(err){console.error("MIG authentication error:",err);msg(errorText(err));}
+ finally{submit.disabled=false;submit.textContent=old;}
+});
+$("googleBtn").onclick=async()=>{
+ if(!auth){msg("Firebase did not initialise. Check firebase-config.js and reload.");return;}
+ const btn=$("googleBtn");btn.disabled=true;btn.textContent="Opening Google sign-in…";
+ try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,provider);}
+ catch(err){console.error("MIG Google sign-in error:",err);msg(errorText(err));}
+ finally{btn.disabled=false;btn.textContent="Continue with Google";}
+};
 $("sendCode").onclick=async()=>{try{if(recaptcha){recaptcha.clear();recaptcha=null;}recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});await recaptcha.render();confirmation=await signInWithPhoneNumber(auth,$("phone").value.trim(),recaptcha);$("otpArea").classList.remove("hidden");msg("Code sent. Enter the SMS code to continue.");}catch(e){msg(errorText(e));}};
 $("verifyCode").onclick=async()=>{try{if(!confirmation)throw new Error("Request a code first.");await confirmation.confirm($("otp").value.trim());}catch(e){msg(e.code?errorText(e):e.message);}};
 setMode(mode);
