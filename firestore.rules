@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isActiveAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    // A user can read only their own admin marker. Clients cannot create or
+    // modify admin records; provision administrators in a trusted environment.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Publicly readable documents must be explicitly marked as published.
+    match /publicContent/{document=**} {
+      allow read: if resource != null && resource.data.published == true;
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    // Internal workspace collections are restricted to active administrators.
+    match /{collection}/{document=**} {
+      allow read, write: if isActiveAdmin()
+        && collection in [
+          'projects', 'departments', 'records', 'team', 'settings', 'auditLogs'
+        ];
+    }
+
+    // Default deny.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
