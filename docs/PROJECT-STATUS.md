@@ -32,3 +32,11 @@ Last updated: 30 November 2026
 ## Security model
 
 A valid Firebase sign-in is necessary but not sufficient. The app checks for an active admin record in Firestore. Client users may read only their own marker; they cannot create or modify admin markers. Internal collections are restricted to active administrators. Do not add secret service credentials to client-side files.
+
+
+## Recent website expansion
+
+- Public navigation now includes the MIG ecosystem and proposed organisation functions.
+- Added a richer member portal with account identity, noticeboard placeholder and links to the public roadmap.
+- The designated administrator email is `ibrahimgurinmuhammad@gmail.com`; admin access still requires a matching active Firestore UID record.
+- These pages remain within the same website/domain.
