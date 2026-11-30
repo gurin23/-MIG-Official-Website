@@ -1,18 +1,16 @@
 // MIG Firebase Web App configuration.
-// Replace these placeholders with the configuration for your Firebase Web App.
-// This is public client configuration, not a service-account credential.
+// Firebase web configuration is public client-side metadata.
+// Protect data with Firebase Security Rules; never put service-account credentials here.
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCd8_JWoCG3cK_x6bpLz2CAc5K6SDFo0zU",
+  authDomain: "modern-innovation-group.firebaseapp.com",
+  projectId: "modern-innovation-group",
+  storageBucket: "modern-innovation-group.firebasestorage.app",
+  messagingSenderId: "127463719759",
+  appId: "1:127463719759:web:c7c444af2a08aa66ca3b3a",
+  measurementId: "G-752EY367CP"
 };
 
 export const firebaseReady = Object.values(firebaseConfig).every(
-  (value) => typeof value === "string" &&
-    value.length > 0 &&
-    !value.startsWith("YOUR_") &&
-    !value.includes("YOUR_PROJECT_ID")
+  (value) => typeof value === "string" && value.length > 0
 );
