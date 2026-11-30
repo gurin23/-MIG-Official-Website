@@ -5,38 +5,47 @@ Last updated: 30 November 2026
 ## Implemented in this repository
 
 - Responsive public-facing website for Modern Innovation Group.
-- Protected administrator entry page.
-- Firebase Web App configuration placeholders.
+- Shared registration and sign-in page.
+- Member portal and protected administrator entry page.
+- Firebase Web App configuration.
 - Email/password, Google and phone/SMS authentication flow.
-- Administrator allowlist check using `admins/{uid}` with `active: true`.
-- Firestore rules with default-deny behaviour and admin-only internal collections.
+- Administrator allowlist check using `admins/{uid}` with an active marker.
+- Restrictive Firestore rules with default-deny behaviour.
 - GitHub Pages deployment workflow.
+- Firebase CLI configuration for the `modern-innovation-group` project.
+- GitHub Actions workflow to deploy Firestore rules when relevant files change.
+
+## Newly added: Firestore deployment automation
+
+The repository now contains:
+
+- `firebase.json` — points Firebase CLI to `firestore.rules`.
+- `.firebaserc` — selects `modern-innovation-group`.
+- `.github/workflows/deploy-firestore-rules.yml` — deploys only Firestore rules on relevant pushes to `main`, or by manual workflow dispatch.
+
+**Still required:** create a dedicated Google Cloud service account with Firebase Rules Admin permission, store its JSON key in GitHub Actions as the repository secret `FIREBASE_SERVICE_ACCOUNT_MIG`, and run the workflow once. The secret must never be committed to the repository or shared in chat.
 
 ## Not yet implemented or verified
 
-- Firebase configuration has not been populated in this repository.
-- Firebase Authentication providers have not been tested against the live MIG Firebase project.
-- Firestore rules have not been deployed or emulator-tested.
-- Workspace records are not yet synchronised with Firestore.
-- No production deployment has been verified.
+- GitHub Actions deployment has not yet been verified against the live Firebase project.
+- Firebase Authentication providers have not been fully tested against the live MIG project.
+- The intended administrator UID marker has not been confirmed as provisioned.
+- Workspace projects, departments, records and reports remain in browser-local storage; they are not shared or synchronised with Firestore.
+- The noticeboard and assistant interface are placeholders.
+- Account recovery, member profile management, server-side validation and audit logging are incomplete.
+- No full production security or accessibility review has been completed.
 
-## Required before launch
+## Recommended next milestones
 
-1. Populate the Firebase Web App config.
-2. Enable the intended providers and authorise the site domain.
-3. Deploy and test Firestore rules.
-4. Provision the intended administrator UID from a trusted process.
-5. Test sign-in, denied access, sign-out and mobile layouts.
-6. Migrate workspace records to Firestore before treating the workspace as a shared organisation system.
+1. Configure the GitHub Actions service-account secret and verify rules deployment.
+2. Confirm Firebase Authentication providers and authorised domains.
+3. Provision the administrator marker for the correct UID.
+4. Test registration, login, Google sign-in, logout and access denial.
+5. Design and implement a Firestore-backed data model for projects, departments, records, team and reports.
+6. Replace browser-local workspace storage with authenticated cloud operations.
+7. Add member profile and noticeboard functionality with explicit access rules.
+8. Complete mobile, accessibility, security and recovery testing before launch.
 
 ## Security model
 
-A valid Firebase sign-in is necessary but not sufficient. The app checks for an active admin record in Firestore. Client users may read only their own marker; they cannot create or modify admin markers. Internal collections are restricted to active administrators. Do not add secret service credentials to client-side files.
-
-
-## Recent website expansion
-
-- Public navigation now includes the MIG ecosystem and proposed organisation functions.
-- Added a richer member portal with account identity, noticeboard placeholder and links to the public roadmap.
-- The designated administrator email is `ibrahimgurinmuhammad@gmail.com`; admin access still requires a matching active Firestore UID record.
-- These pages remain within the same website/domain.
+A valid Firebase sign-in is necessary but not sufficient for administrator access. The app checks the signed-in user's email and active Firestore admin record. Client users may read only their own admin marker; they cannot create or modify admin markers. Internal collections are restricted to active administrators. Public content must be explicitly published. Do not add service credentials to client-side files.
