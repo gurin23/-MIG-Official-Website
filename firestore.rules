@@ -13,30 +13,32 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
     }
 
-    // Admin markers are provisioned outside the client by a trusted process.
-    // A signed-in user can inspect only their own marker.
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
     }
 
-    // Private account profile. Members may read only their own profile;
-    // administrators may manage profiles. Clients cannot assign their own role.
+    // Profile writes are performed only by trusted Cloud Functions/Admin SDK.
     match /userProfiles/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create, update, delete: if isActiveAdmin();
+      allow create, update, delete: if false;
     }
 
-    // Public content is readable only after an administrator publishes it.
+    // Audit history is readable by active administrators and appendable only
+    // by trusted backend code using the Admin SDK.
+    match /auditLogs/{eventId} {
+      allow read: if isActiveAdmin();
+      allow create, update, delete: if false;
+    }
+
     match /publicContent/{document=**} {
       allow read: if resource != null && resource.data.published == true;
       allow create, update, delete: if isActiveAdmin();
     }
 
-    // Internal organisation data remains administrator-managed in this
-    // foundation release. Scoped member permissions will be added only after
-    // membership and role records are provisioned and tested.
+    // Internal organisation data remains administrator-managed. Profile and
+    // audit collections are intentionally excluded from this broad match.
     match /{collection}/{document=**} {
       allow read, write: if isActiveAdmin()
         && collection in [
@@ -45,14 +47,12 @@ service cloud.firestore {
           'records',
           'team',
           'settings',
-          'auditLogs',
           'tasks',
           'resources',
           'invitations'
         ];
     }
 
-    // Default deny: every collection not explicitly covered above is private.
     match /{document=**} {
       allow read, write: if false;
     }
