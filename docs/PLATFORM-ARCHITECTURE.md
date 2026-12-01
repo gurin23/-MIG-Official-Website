@@ -103,3 +103,8 @@ Verification recorded on 1 December 2026:
 - Stage 3 data-model and security-baseline documentation is committed in `docs/FIRESTORE-DATA-MODEL.md`.
 
 **Scope note:** This verifies the deployed rules foundation and founder administrator sign-in path. It does not claim that every negative-access test in the Stage 3 acceptance list has been independently executed, nor that member-scoped permissions, automated onboarding, Cloud Functions, Storage rules, or role-specific workspaces are implemented. Those remain future work. The Founder Control Centre and employee approval interface are Stage 4 work and are intentionally excluded from Stage 3.
+
+## Stage 4 — Founder Control Centre
+Stage 4 source implementation is in `functions/` and the Founder-only view in `workspace/`. The callable backend owns profile creation and membership changes; Firestore client rules deny profile and audit writes. The member directory supports approval/rejection, operational role and department assignment, suspension/reactivation, search/filter, and recent audit history.
+
+**Status: implemented in source; Cloud Functions deployment and security verification remain pending.** The Functions deployment workflow is manual. Billing-plan, API, IAM, emulator/security testing, and deployment requirements are tracked in `docs/STAGE-4-FOUNDER-CONTROL-CENTRE.md`.
