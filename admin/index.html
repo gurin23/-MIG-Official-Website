@@ -67,11 +67,28 @@ body{background:var(--bg)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--violet2);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:720px){.mainarea{padding:20px 14px}.topbar{position:sticky;top:0}.bodygrid{min-height:calc(100vh - 76px)}}
+
+/* MIG command search overlay */
+.search-overlay{position:fixed;inset:0;z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:13vh 18px 24px;background:#05030bd9;backdrop-filter:blur(9px)}
+.search-overlay.open{display:flex}
+.search-dialog{width:min(620px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 28px 90px #0009;overflow:hidden}
+.search-dialog-head{padding:19px 22px 12px;border-bottom:1px solid var(--line)}
+.search-dialog-head strong{display:block;font:600 17px 'Space Grotesk';margin-bottom:4px}
+.search-dialog-head span{font-size:12px;color:var(--muted)}
+.search-entry{display:flex;align-items:center;gap:12px;margin:16px 20px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.search-entry input{width:100%;height:54px;background:transparent;border:0;outline:0;color:var(--text);font:15px 'DM Sans',sans-serif}
+.search-results{padding:0 12px 14px;max-height:48vh;overflow:auto}
+.search-result{width:100%;display:flex;align-items:center;gap:13px;padding:13px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.search-result:hover,.search-result:focus-visible{background:var(--panel2);border-color:var(--line);outline:none}
+.search-result .result-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--violetSoft);color:var(--violet2);font-size:17px}
+.search-result strong{display:block;font-size:13px}.search-result small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.search-empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.search-dialog-foot{padding:11px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="migAuthGuard" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#090811;color:#f7f4ff;font:16px system-ui">Verifying administrator access…</div>
-<div class="app"><div class="frame"><div class="workspace">
+<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search MIG workspace"><div class="search-dialog"><div class="search-dialog-head"><strong>Search workspace</strong><span>Find a section in your MIG workspace</span></div><div class="search-entry"><span>⌕</span><input id="workspaceSearchInput" type="search" placeholder="Search pages, projects and records…" autocomplete="off"></div><div class="search-results" id="workspaceSearchResults"></div><div class="search-dialog-foot">↑ ↓ Navigate · Enter Open · Esc Close · Ctrl K Search</div></div></div><div class="app"><div class="frame"><div class="workspace">
 <header class="topbar"><a class="brand" href="../" aria-label="MIG home"><span class="brand-mark">M</span></a>
 <nav class="topnav" id="mainNav"><button class="active" data-view="dashboard">Overview</button><button data-view="departments">Departments</button><button data-view="projects">Projects</button><button data-view="records">Records</button><button data-view="reports">Reports</button><button data-view="settings">Settings</button></nav>
 <div class="topright"><button class="circle-btn" id="searchBtn" title="Search">⌕</button><button class="circle-btn" id="themeBtn" title="Toggle theme">◐</button><button class="circle-btn" title="Workspace notifications">♧</button><div class="avatar" title="Founder workspace">M</div></div></header>
@@ -128,7 +145,13 @@ function exportData(){const a=document.createElement('a'),u=URL.createObjectURL(
 document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)nav(v.dataset.view);const a=e.target.closest('[data-action]');if(a)openForm(a.dataset.action);const f=e.target.closest('[data-project-filter]');if(f){window.projectTab=f.dataset.projectFilter;$$('[data-project-filter]').forEach(b=>b.classList.toggle('active',b===f));render()}const p=e.target.closest('[data-prompt]');if(p){$('#assistantInput').value=p.dataset.prompt;$('#assistantInput').focus()}});
 $('#entryForm').addEventListener('submit',submitForm);$('#modalClose').onclick=closeForm;$('#modalCancel').onclick=closeForm;$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeForm()});
 $('#projectSearch').addEventListener('input',render);$('#projectFilter').addEventListener('change',render);$('#recordSearch').addEventListener('input',render);$('#recordFilter').addEventListener('change',render);$('#themeBtn').onclick=theme;$('#settingsTheme').onclick=theme;$('#exportBtn').onclick=exportData;
-$('#assistantForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#assistantInput').value.trim();if(q)toast('Assistant interface is a design concept; no AI service is connected yet.')});$('#searchBtn').onclick=()=>{const q=prompt('Search MIG workspace pages: overview, projects, departments, records, reports or settings');if(q){const v=q.toLowerCase();const match=['dashboard','projects','departments','records','reports','settings'].find(x=>x.startsWith(v)||x==='dashboard'&&v==='overview');if(match)nav(match);else toast('No matching workspace section')}};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#searchBtn').click()}});
+$('#assistantForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#assistantInput').value.trim();if(q)toast('Assistant interface is a design concept; no AI service is connected yet.')});const searchOverlay=$('#searchOverlay'),searchInput=$('#workspaceSearchInput'),searchResults=$('#workspaceSearchResults');
+const searchPages=[['dashboard','Overview','Organisation overview','▦'],['projects','Projects','Manage MIG projects','◈'],['departments','Departments','Organisation structure and teams','⌘'],['records','Records','Founding and institutional records','▤'],['reports','Reports','Progress reports and reviews','▥'],['settings','Settings','Workspace preferences and export','⚙']];
+function renderSearch(q=''){const v=q.trim().toLowerCase();const matches=searchPages.filter(x=>x.join(' ').toLowerCase().includes(v));searchResults.innerHTML=matches.length?matches.map(x=>'<button class="search-result" type="button" data-search-view="'+x[0]+'"><span class="result-icon">'+x[3]+'</span><span><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span></button>').join(''):'<div class="search-empty">No matching workspace pages.</div>';searchResults.querySelectorAll('[data-search-view]').forEach(b=>b.onclick=()=>{nav(b.dataset.searchView);closeSearch()})}
+function openSearch(){searchOverlay.classList.add('open');renderSearch();searchInput.value='';setTimeout(()=>searchInput.focus(),30)}
+function closeSearch(){searchOverlay.classList.remove('open');$('#searchBtn').focus()}
+$('#searchBtn').onclick=openSearch;searchInput.addEventListener('input',()=>renderSearch(searchInput.value));searchOverlay.addEventListener('click',e=>{if(e.target===searchOverlay)closeSearch()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();if(searchOverlay.classList.contains('open'))closeSearch()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}if(searchOverlay.classList.contains('open')&&e.key==='Enter'){const first=searchResults.querySelector('[data-search-view]');if(first)first.click()}});
 const savedTheme=localStorage.getItem('mig-theme');if(savedTheme)document.documentElement.dataset.theme=savedTheme;save();render();
 </script><script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
