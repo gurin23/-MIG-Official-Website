@@ -1,0 +1,30 @@
+name: Validate MIG Cloud Functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - ".github/workflows/validate-mig-functions.yml"
+  pull_request:
+    paths:
+      - "functions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend dependencies
+        working-directory: functions
+        run: npm install --ignore-scripts
+      - name: Check JavaScript syntax
+        working-directory: functions
+        run: npm run lint
