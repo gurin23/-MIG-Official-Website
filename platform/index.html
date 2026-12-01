@@ -2,6 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1020"><title>Sign in · MIG</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 10%,#30244a,transparent 45%),#080e19;color:#f4f5fb;font:15px/1.6 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:22px}.card{width:min(460px,100%);background:#111c2c;border:1px solid #2b3a52;border-radius:22px;padding:30px;box-shadow:0 24px 70px #0007}.brand{font-weight:850;letter-spacing:.1em;color:#c6a4ff}.brand small{display:block;color:#9eabc0;font-size:10px;letter-spacing:.16em}.card h1{font-size:29px;line-height:1.15;margin:25px 0 7px}.muted{color:#a5b2c5;font-size:13px}.tabs{display:flex;gap:8px;margin:22px 0}.tabs button,.btn{border:1px solid #35445b;border-radius:10px;background:#172439;color:#f4f5fb;padding:11px 14px;font-weight:700;cursor:pointer}.tabs button.active,.btn.primary{background:#c6a4ff;color:#171126;border-color:#c6a4ff}.tabs button{flex:1}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:12px;color:#b9c4d5}.field input{width:100%;padding:12px 13px;border:1px solid #35445b;border-radius:10px;background:#0b1422;color:white;font:inherit}.btn{width:100%;margin-top:10px}.separator{text-align:center;color:#7f8ca1;font-size:12px;margin:16px 0}.message{min-height:24px;color:#ffcc8a;font-size:12px;margin-top:12px}.back{display:inline-block;color:#c6a4ff;margin-top:20px;font-size:13px}.hidden{display:none!important}#recaptcha-container{margin-top:10px}
+
+:root{color-scheme:dark;--mig-bg:#090811;--mig-panel:#151022;--mig-line:#302746;--mig-text:#f7f4ff;--mig-muted:#aaa6c1;--mig-accent:#bd83ff}
+body{background:radial-gradient(ellipse at 15% 10%,#38205d,transparent 48%),var(--mig-bg);color:var(--mig-text)}
+.card{background:var(--mig-panel);border-color:var(--mig-line);box-shadow:0 24px 70px #0008}
+.brand,.back{color:var(--mig-accent)}.brand small{color:var(--mig-muted)}
+.tabs button,.btn{border-color:var(--mig-line);background:#211735;color:var(--mig-text);transition:transform .2s,box-shadow .2s,border-color .2s}
+.tabs button.active,.btn.primary{background:linear-gradient(120deg,#7836df,#bd83ff);color:#fff;border-color:#a66aff}
+.tabs button:hover,.btn:hover{transform:translateY(-3px);box-shadow:0 12px 26px #0006;border-color:#a66aff}
+.field input{background:#0d0a18;border-color:var(--mig-line);color:var(--mig-text)}
+.muted{color:var(--mig-muted)}
 </style></head><body><main class="card"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><h1 id="title">Welcome back</h1><p class="muted" id="subtitle">Sign in to your MIG account. Your access level determines which workspace opens.</p>
 <div class="tabs"><button id="loginTab" class="active" type="button">Login</button><button id="registerTab" type="button">Register</button></div>
 <form id="emailForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" minlength="6" autocomplete="current-password" required></div><button class="btn primary" type="submit" id="emailSubmit">Login</button></form>
