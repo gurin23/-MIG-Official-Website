@@ -34,6 +34,7 @@
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
       <button class="nav-item" data-view="resources"><span>▤</span>Resources</button>
       <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
+      <button class="nav-item" data-view="founder" id="founderNav" hidden><span>✦</span>Founder Control</button>
     </nav>
     <div class="sidebar-bottom">
       <div class="security-note"><strong>Account access</strong><span>Permissions are verified against Firebase.</span></div>
@@ -69,6 +70,12 @@
       <section class="view" id="view-organisation"><div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Official organisation information and structure.</p></div><div class="surface empty-state"><h2>Organisation directory</h2><p>Organisation records will appear here when the approved directory and role permissions are implemented. No placeholder departments or employees are being shown.</p></div></section>
       <section class="view" id="view-projects"><div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Approved projects and work assigned to your access level.</p></div><div class="surface empty-state"><h2>Project workspace</h2><p>Project data is not connected to this shell yet. Existing browser-only records are not being presented as shared organisational data.</p></div></section>
       <section class="view" id="view-resources"><div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Official documents, policies and learning materials.</p></div><div class="surface empty-state"><h2>Resource library</h2><p>The library will be populated from approved organisation documents in a later stage.</p></div></section>
+      <section class="view" id="view-founder">
+        <div class="page-heading"><div class="eyebrow">FOUNDER AUTHORITY</div><h1>Founder Control Centre</h1><p class="muted">Review membership requests and manage approved member roles and status.</p></div>
+        <div class="founder-toolbar"><div><strong id="memberCount">Members</strong><p class="muted">Showing up to 100 most recently created profiles.</p></div><button class="primary-link founder-refresh" id="refreshMembers" type="button">Refresh directory</button></div>
+        <div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Member</th><th>Status</th><th>Role</th><th>Department</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="5">Loading member directory…</td></tr></tbody></table></div>
+        <p class="founder-help muted">Administrator and Founder accounts are protected from ordinary member actions. Administrator authority remains a separate trusted process.</p>
+      </section>
       <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Account and workspace preferences.</p></div><div class="surface empty-state"><h2>Workspace settings</h2><p>Account security and personal preferences will be added after role and profile data are implemented.</p></div></section>
     </div>
     <footer class="app-footer">MIG · Modern Innovation Group <span>Unified workspace foundation</span></footer>
