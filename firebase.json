@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22"
+  },
   "firestore": {
     "rules": "firestore.rules"
   },
@@ -11,7 +15,8 @@
       "**/node_modules/**",
       "README.md",
       "docs/**",
-      "firestore.rules"
+      "firestore.rules",
+      "functions/**"
     ]
   }
 }
