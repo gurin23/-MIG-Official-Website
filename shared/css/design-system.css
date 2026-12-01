@@ -1,0 +1,48 @@
+/* MIG shared design system — global foundations */
+:root{
+  color-scheme:dark;
+  --mig-bg:#090811;
+  --mig-surface:#151022;
+  --mig-surface-raised:#211735;
+  --mig-surface-soft:#1a1428;
+  --mig-border:#302746;
+  --mig-text:#f7f4ff;
+  --mig-muted:#aaa6c1;
+  --mig-accent:#bd83ff;
+  --mig-accent-strong:#7836df;
+  --mig-success:#75d6b0;
+  --mig-warning:#f0c879;
+  --mig-danger:#f28d9a;
+  --mig-radius-sm:9px;
+  --mig-radius-md:14px;
+  --mig-radius-lg:20px;
+  --mig-shadow-sm:0 8px 22px #0003;
+  --mig-shadow-lg:0 20px 55px #0007;
+  --mig-content-width:1440px;
+  --mig-space-1:4px;
+  --mig-space-2:8px;
+  --mig-space-3:12px;
+  --mig-space-4:16px;
+  --mig-space-5:24px;
+  --mig-space-6:32px;
+  --mig-focus:0 0 0 3px #bd83ff66;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{min-width:320px;max-width:100%;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+button,input,select,textarea{font:inherit}
+button,a,[role=button]{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:0;box-shadow:var(--mig-focus)}
+.mig-container{width:min(var(--mig-content-width),calc(100% - 40px));margin-inline:auto}
+.mig-stack{display:flex;flex-direction:column;gap:var(--mig-space-4)}
+.mig-row{display:flex;align-items:center;gap:var(--mig-space-3);min-width:0}
+.mig-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--mig-space-4)}
+.mig-surface{background:var(--mig-surface);border:1px solid var(--mig-border);border-radius:var(--mig-radius-lg);box-shadow:var(--mig-shadow-sm)}
+.mig-muted{color:var(--mig-muted)}
+.mig-interactive{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+@media(hover:hover) and (pointer:fine){.mig-interactive:hover{transform:translateY(-3px);border-color:var(--mig-accent);box-shadow:var(--mig-shadow-lg)}}
+@media(max-width:760px){.mig-container{width:calc(100% - 28px)}.mig-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:480px){.mig-container{width:calc(100% - 24px)}.mig-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mig-row.mig-stack-mobile{align-items:stretch;flex-direction:column}}
+@media(hover:none),(pointer:coarse){.mig-interactive:hover{transform:none;box-shadow:var(--mig-shadow-sm)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
