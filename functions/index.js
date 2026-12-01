@@ -199,3 +199,42 @@ exports.updateMemberStatus = onCall({ region: REGION }, async (request) => {
   });
   return { ok: true };
 });
+
+exports.updateMemberDepartment = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  const departmentId = request.data && request.data.departmentId ? requiredString(request.data.departmentId, "Department ID", 128) : null;
+  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "Founder and administrator accounts are managed separately.");
+  }
+  const ref = db.collection("userProfiles").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can be assigned to a department.");
+    if (departmentId) {
+      const deptSnap = await tx.get(db.collection("departments").doc(departmentId));
+      if (!deptSnap.exists) throw new HttpsError("invalid-argument", "The selected department does not exist.");
+    }
+    const before = snap.data();
+    tx.update(ref, { departmentId, updatedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid });
+    await writeAudit(tx, actor, uid, "member.department_changed", { departmentId: before.departmentId || null }, { departmentId });
+  });
+  return { ok: true };
+});
+
+exports.listAuditLogs = onCall({ region: REGION }, async (request) => {
+  await requireFounder(request);
+  const snap = await db.collection("auditLogs").orderBy("createdAt", "desc").limit(30).get();
+  return {
+    events: snap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        actorUid: String(data.actorUid || ""),
+        targetUid: String(data.targetUid || ""),
+        action: String(data.action || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    })
+  };
+});
