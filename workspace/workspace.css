@@ -46,3 +46,10 @@
 .status-rejected,.status-suspended{color:#ffc4ce;border-color:#704050;background:#3a202b}
 .founder-help{font-size:11px;margin-top:12px}
 @media(max-width:680px){.founder-toolbar{align-items:flex-start;flex-direction:column}.founder-refresh{width:100%;justify-content:center}}
+
+.founder-filters{display:flex;gap:10px;margin:0 0 14px}
+.founder-filters input,.founder-filters select{min-width:0;padding:10px 12px;border:1px solid #493b5e;border-radius:9px;background:#100c1a;color:#eee7fa;font:inherit;font-size:11px}
+.founder-filters input{flex:1}
+.founder-audit{margin-top:30px}
+.founder-audit h2{font-size:16px;margin:0 0 12px}
+@media(max-width:680px){.founder-filters{flex-direction:column}.founder-filters input,.founder-filters select{width:100%}}
