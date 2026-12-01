@@ -68,7 +68,20 @@
         <div class="surface detail-panel"><div class="detail-row"><span>Account status</span><strong id="accountStatus">Authenticated</strong></div><div class="detail-row"><span>Access level</span><strong id="profileAccess">Checking…</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="providerName">—</strong></div><div class="detail-row"><span>User ID</span><code id="userId">—</code></div></div>
       </section>
       <section class="view" id="view-organisation"><div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Official organisation information and structure.</p></div><div class="surface empty-state"><h2>Organisation directory</h2><p>Organisation records will appear here when the approved directory and role permissions are implemented. No placeholder departments or employees are being shown.</p></div></section>
-      <section class="view" id="view-projects"><div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Approved projects and work assigned to your access level.</p></div><div class="surface empty-state"><h2>Project workspace</h2><p>Project data is not connected to this shell yet. Existing browser-only records are not being presented as shared organisational data.</p></div></section>
+      <section class="view" id="view-projects">
+        <div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Manage the official MIG project register. Access is restricted to the verified Founder administrator.</p></div>
+        <div id="projectsRestricted" class="surface empty-state" hidden><h2>Restricted workspace</h2><p>Project records are internal organisational data. Your account does not have permission to view or manage this register.</p></div>
+        <div id="projectsManager" hidden>
+          <form id="projectForm" class="surface project-form">
+            <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder only</span></div>
+            <label for="projectTitle">Project name</label><input id="projectTitle" name="title" maxlength="100" required placeholder="e.g. MIG Digital School">
+            <label for="projectSummary">Project summary</label><textarea id="projectSummary" name="summary" maxlength="600" rows="3" required placeholder="Purpose, intended outcome and scope"></textarea>
+            <div class="project-form-actions"><label class="project-status-label" for="projectStatus">Initial status<select id="projectStatus" name="status"><option value="proposed">Proposed</option><option value="active">Active</option><option value="paused">Paused</option></select></label><button class="primary-link project-submit" type="submit">Create project</button></div>
+          </form>
+          <div class="project-register-heading"><div><h2>Project register</h2><p class="muted" id="projectCount">Loading project records…</p></div><button class="primary-link founder-refresh" id="refreshProjects" type="button">Refresh register</button></div>
+          <div id="projectList" class="project-list"><div class="surface empty-state">Loading project records…</div></div>
+        </div>
+      </section>
       <section class="view" id="view-resources"><div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Official documents, policies and learning materials.</p></div><div class="surface empty-state"><h2>Resource library</h2><p>The library will be populated from approved organisation documents in a later stage.</p></div></section>
       <section class="view" id="view-founder">
         <div class="page-heading"><div class="eyebrow">FOUNDER AUTHORITY</div><h1>Founder Control Centre</h1><p class="muted">Review membership requests and manage approved member roles and status.</p></div>
