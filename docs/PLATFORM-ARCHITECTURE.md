@@ -91,3 +91,15 @@ A user may have scoped permissions in addition to a role. Department and project
 
 ## Stage 3 — Firebase backend foundation
 The Stage 3 baseline is documented in `docs/FIRESTORE-DATA-MODEL.md`. Firestore rules establish private user profiles, trusted admin markers, published public content, admin-only operational collections, and default-deny behaviour. Member-scoped access is intentionally deferred until membership, role and resource-scope records can be enforced and tested.
+
+## Stage 3 — Firebase foundation verification record
+**Status: VERIFIED for the Stage 3 foundation scope.**
+
+Verification recorded on 1 December 2026:
+- Firestore rules deployment workflow completed successfully (GitHub Actions run 12).
+- The founder account was provisioned through the trusted Firebase Console process using its Authentication UID as the `admins/{uid}` document ID.
+- The admin marker contains `active: true` and the matching authenticated email.
+- The founder signed in to MIG Workspace and the application displayed the Administrator role.
+- Stage 3 data-model and security-baseline documentation is committed in `docs/FIRESTORE-DATA-MODEL.md`.
+
+**Scope note:** This verifies the deployed rules foundation and founder administrator sign-in path. It does not claim that every negative-access test in the Stage 3 acceptance list has been independently executed, nor that member-scoped permissions, automated onboarding, Cloud Functions, Storage rules, or role-specific workspaces are implemented. Those remain future work. The Founder Control Centre and employee approval interface are Stage 4 work and are intentionally excluded from Stage 3.
