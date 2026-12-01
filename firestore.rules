@@ -7,32 +7,52 @@ service cloud.firestore {
 
     function isActiveAdmin() {
       return signedIn()
+        && request.auth.token.email != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
     }
 
-    // A user can read only their own admin marker. Clients cannot create or
-    // modify admin records; provision administrators in a trusted environment.
+    // Admin markers are provisioned outside the client by a trusted process.
+    // A signed-in user can inspect only their own marker.
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
     }
 
-    // Publicly readable documents must be explicitly marked as published.
+    // Private account profile. Members may read only their own profile;
+    // administrators may manage profiles. Clients cannot assign their own role.
+    match /userProfiles/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isActiveAdmin());
+      allow list: if isActiveAdmin();
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    // Public content is readable only after an administrator publishes it.
     match /publicContent/{document=**} {
       allow read: if resource != null && resource.data.published == true;
       allow create, update, delete: if isActiveAdmin();
     }
 
-    // Internal workspace collections are restricted to active administrators.
+    // Internal organisation data remains administrator-managed in this
+    // foundation release. Scoped member permissions will be added only after
+    // membership and role records are provisioned and tested.
     match /{collection}/{document=**} {
       allow read, write: if isActiveAdmin()
         && collection in [
-          'projects', 'departments', 'records', 'team', 'settings', 'auditLogs'
+          'projects',
+          'departments',
+          'records',
+          'team',
+          'settings',
+          'auditLogs',
+          'tasks',
+          'resources',
+          'invitations'
         ];
     }
 
-    // Default deny.
+    // Default deny: every collection not explicitly covered above is private.
     match /{document=**} {
       allow read, write: if false;
     }
