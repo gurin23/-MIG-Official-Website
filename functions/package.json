@@ -1,0 +1,12 @@
+{
+  "name": "mig-functions",
+  "private": true,
+  "description": "Trusted backend operations for Modern Innovation Group",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": { "lint": "node --check index.js" },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.2"
+  }
+}
