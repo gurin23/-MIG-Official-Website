@@ -87,3 +87,7 @@ A user may have scoped permissions in addition to a role. Department and project
 - Shared UI helpers are available without replacing existing pages.
 - Existing public URLs continue to work.
 - No demo records are introduced.
+
+
+## Stage 3 — Firebase backend foundation
+The Stage 3 baseline is documented in `docs/FIRESTORE-DATA-MODEL.md`. Firestore rules establish private user profiles, trusted admin markers, published public content, admin-only operational collections, and default-deny behaviour. Member-scoped access is intentionally deferred until membership, role and resource-scope records can be enforced and tested.
