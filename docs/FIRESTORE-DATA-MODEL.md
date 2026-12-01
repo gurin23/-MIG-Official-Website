@@ -54,3 +54,10 @@ A trusted process must create the admin marker and approved user profile. This s
 
 ## Not implemented yet
 This commit does not add Cloud Functions, automated invitations, member self-service profile writes, role-specific dashboards, Storage rules, or task-level permissions. Those require separate implementation and tests before members are granted access.
+
+## Stage 4 addendum — trusted membership administration
+The Stage 4 implementation changes profile and audit write authority: client writes to `userProfiles` and `auditLogs` are denied. Trusted Cloud Functions using the Firebase Admin SDK create pending profiles and perform membership changes. Active administrators may read profiles and audit records; members may read only their own profile.
+
+The Founder Control Centre uses server callables for member listing, approval/rejection, operational role assignment, department assignment, status changes, and recent audit history. The ordinary role allowlist excludes `founder` and `admin`; trusted administrator markers remain a separate provisioning process.
+
+See `docs/STAGE-4-FOUNDER-CONTROL-CENTRE.md` for implementation status, limitations, deployment prerequisites, and verification steps.
