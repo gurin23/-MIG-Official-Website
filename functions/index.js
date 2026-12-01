@@ -1,0 +1,201 @@
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { initializeApp, getApps } = require("firebase-admin/app");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+
+if (!getApps().length) initializeApp();
+const db = getFirestore();
+const REGION = "europe-west1";
+const FOUNDER_EMAIL = "ibrahimgurinmuhammad@gmail.com";
+const ASSIGNABLE_ROLES = [
+  "department_director",
+  "project_manager",
+  "employee",
+  "hr_manager",
+  "finance_manager",
+  "viewer"
+];
+
+function requireUser(request) {
+  if (!request.auth || !request.auth.uid || !request.auth.token.email) {
+    throw new HttpsError("unauthenticated", "Sign in is required.");
+  }
+  return {
+    uid: request.auth.uid,
+    email: String(request.auth.token.email).toLowerCase()
+  };
+}
+
+async function requireFounder(request) {
+  const caller = requireUser(request);
+  if (caller.email !== FOUNDER_EMAIL) {
+    throw new HttpsError("permission-denied", "Founder authority is required.");
+  }
+  const markerRef = db.collection("admins").doc(caller.uid);
+  const marker = await markerRef.get();
+  const data = marker.exists ? marker.data() : {};
+  if (data.active !== true || String(data.email || "").toLowerCase() !== caller.email) {
+    throw new HttpsError("permission-denied", "Your active Founder administrator marker could not be verified.");
+  }
+  return caller;
+}
+
+function requiredString(value, label, max = 160) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
+    throw new HttpsError("invalid-argument", label + " is invalid.");
+  }
+  return value.trim();
+}
+
+async function writeAudit(tx, actor, targetUid, action, before, after) {
+  const auditRef = db.collection("auditLogs").doc();
+  tx.create(auditRef, {
+    actorUid: actor.uid,
+    targetUid,
+    action,
+    before: before || null,
+    after: after || null,
+    createdAt: FieldValue.serverTimestamp()
+  });
+}
+
+exports.createMyPendingProfile = onCall({ region: REGION }, async (request) => {
+  const user = requireUser(request);
+  const profileRef = db.collection("userProfiles").doc(user.uid);
+  const displayName = String(request.auth.token.name || "").trim().slice(0, 120);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(profileRef);
+    if (!snap.exists) {
+      tx.create(profileRef, {
+        uid: user.uid,
+        displayName,
+        email: user.email,
+        status: "pending",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    } else {
+      const current = snap.data();
+      if (String(current.email || "").toLowerCase() !== user.email) {
+        tx.update(profileRef, {
+          email: user.email,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      }
+    }
+  });
+  const result = await profileRef.get();
+  return { status: result.data().status || "pending" };
+});
+
+exports.listMembers = onCall({ region: REGION }, async (request) => {
+  await requireFounder(request);
+  const snap = await db.collection("userProfiles").orderBy("createdAt", "desc").limit(100).get();
+  return {
+    members: snap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        uid: doc.id,
+        displayName: String(data.displayName || ""),
+        email: String(data.email || ""),
+        status: String(data.status || "pending"),
+        role: String(data.role || ""),
+        departmentId: String(data.departmentId || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    })
+  };
+});
+
+exports.listDepartments = onCall({ region: REGION }, async (request) => {
+  await requireFounder(request);
+  const snap = await db.collection("departments").orderBy("name").limit(100).get();
+  return { departments: snap.docs.map((doc) => ({ id: doc.id, name: String(doc.data().name || doc.id) })) };
+});
+
+exports.approveMember = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  const role = requiredString(request.data && request.data.role, "Role", 40);
+  const departmentId = request.data && request.data.departmentId ? requiredString(request.data.departmentId, "Department ID", 128) : null;
+  if (!ASSIGNABLE_ROLES.includes(role)) throw new HttpsError("invalid-argument", "This role cannot be assigned through member approval.");
+  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "Founder and administrator accounts cannot be changed through ordinary member approval.");
+  }
+  const profileRef = db.collection("userProfiles").doc(uid);
+  const deptRef = departmentId ? db.collection("departments").doc(departmentId) : null;
+  await db.runTransaction(async (tx) => {
+    const profileSnap = await tx.get(profileRef);
+    if (!profileSnap.exists) throw new HttpsError("not-found", "Member profile was not found.");
+    const before = profileSnap.data();
+    if (before.status !== "pending") throw new HttpsError("failed-precondition", "Only pending members can be approved.");
+    if (deptRef) {
+      const deptSnap = await tx.get(deptRef);
+      if (!deptSnap.exists) throw new HttpsError("invalid-argument", "The selected department does not exist.");
+    }
+    const after = { status: "active", role, departmentId };
+    tx.update(profileRef, {
+      ...after,
+      reviewedAt: FieldValue.serverTimestamp(),
+      reviewedBy: actor.uid,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    await writeAudit(tx, actor, uid, "member.approved", { status: before.status, role: before.role || null }, after);
+  });
+  return { ok: true };
+});
+
+exports.rejectMember = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "This account cannot be rejected through ordinary member review.");
+  }
+  const ref = db.collection("userProfiles").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Member profile was not found.");
+    const before = snap.data();
+    if (before.status !== "pending") throw new HttpsError("failed-precondition", "Only pending members can be rejected.");
+    tx.update(ref, { status: "rejected", reviewedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid, updatedAt: FieldValue.serverTimestamp() });
+    await writeAudit(tx, actor, uid, "member.rejected", { status: before.status }, { status: "rejected" });
+  });
+  return { ok: true };
+});
+
+exports.updateMemberRole = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  const role = requiredString(request.data && request.data.role, "Role", 40);
+  if (!ASSIGNABLE_ROLES.includes(role)) throw new HttpsError("invalid-argument", "This role cannot be assigned.");
+  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "Founder and administrator roles are managed separately.");
+  }
+  const ref = db.collection("userProfiles").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can have their role changed.");
+    const before = snap.data();
+    tx.update(ref, { role, updatedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid });
+    await writeAudit(tx, actor, uid, "member.role_changed", { role: before.role || null }, { role });
+  });
+  return { ok: true };
+});
+
+exports.updateMemberStatus = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  const status = requiredString(request.data && request.data.status, "Status", 20);
+  if (!["active", "suspended"].includes(status)) throw new HttpsError("invalid-argument", "Status must be active or suspended.");
+  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
+    throw new HttpsError("failed-precondition", "Founder and administrator accounts are managed separately.");
+  }
+  const ref = db.collection("userProfiles").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || !["active", "suspended"].includes(snap.data().status)) throw new HttpsError("failed-precondition", "Only active or suspended members can be changed.");
+    const before = snap.data();
+    tx.update(ref, { status, updatedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid });
+    await writeAudit(tx, actor, uid, status === "suspended" ? "member.suspended" : "member.reactivated", { status: before.status }, { status });
+  });
+  return { ok: true };
+});
