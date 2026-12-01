@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, limit, addDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
 let auth;
+let db;
 let functions;
+let isFounder = false;
 let currentView = "overview";
 let departments = [];
 let memberCache = [];
@@ -30,6 +32,7 @@ function setView(name) {
   $("sidebar").classList.remove("open");
   $("menuToggle").setAttribute("aria-expanded","false");
   if (name === "founder") loadFounderPanel();
+  if (name === "projects") loadProjects();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
@@ -47,6 +50,7 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("providerName").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("userId").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
+  window.migIsFounder = isFounder;
 }
 async function resolveAccess(user, db) {
   const marker = await getDoc(doc(db, "admins", user.uid));
@@ -146,6 +150,97 @@ async function runMemberAction(button) {
     button.disabled = false;
   }
 }
+
+function projectDate(value) {
+  if (!value) return "Date unavailable";
+  const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleDateString();
+}
+function renderProjects(projects) {
+  $("projectCount").textContent = `${projects.length} project record${projects.length === 1 ? "" : "s"}`;
+  if (!projects.length) {
+    $("projectList").innerHTML = '<div class="surface empty-state project-empty"><h2>No projects yet</h2><p>Create the first official MIG project record using the form above. No demonstration records are inserted.</p></div>';
+    return;
+  }
+  $("projectList").innerHTML = projects.map(project => {
+    const status = ["proposed","active","paused","completed","archived"].includes(project.status) ? project.status : "proposed";
+    return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
+      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
+      <h3>${escapeHtml(project.title || "Untitled project")}</h3>
+      <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
+      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button></div>
+    </article>`;
+  }).join("");
+}
+async function loadProjects() {
+  if (!isFounder || !db) {
+    $("projectsManager").hidden = true;
+    $("projectsRestricted").hidden = false;
+    return;
+  }
+  $("projectsRestricted").hidden = true;
+  $("projectsManager").hidden = false;
+  $("projectList").innerHTML = '<div class="surface empty-state">Loading project records from Firestore…</div>';
+  try {
+    const snapshot = await getDocs(query(collection(db,"projects"),limit(50)));
+    const projects = snapshot.docs.map(item => ({id:item.id,...item.data()}));
+    projects.sort((a,b) => {
+      const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
+      return time(b.updatedAt || b.createdAt) - time(a.updatedAt || a.createdAt);
+    });
+    renderProjects(projects);
+  } catch (error) {
+    console.error("MIG project register failed:", error);
+    $("projectCount").textContent = "Project register unavailable";
+    $("projectList").innerHTML = '<div class="surface empty-state"><h2>Could not load projects</h2><p>Firestore denied or could not complete this request. Confirm the active Founder marker, Firestore rules deployment and database availability, then retry.</p></div>';
+    showMessage(error.message || "Could not load project register.");
+  }
+}
+async function createProject(event) {
+  event.preventDefault();
+  if (!isFounder || !auth?.currentUser || !db) return;
+  const title = $("projectTitle").value.trim();
+  const summary = $("projectSummary").value.trim();
+  const status = $("projectStatus").value;
+  if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
+  const submit = $("projectForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    await addDoc(collection(db,"projects"), {
+      title, summary, status,
+      ownerUid: auth.currentUser.uid,
+      ownerName: auth.currentUser.displayName || auth.currentUser.email || "MIG Founder",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    $("projectForm").reset();
+    showMessage("Project saved to the MIG register.");
+    await loadProjects();
+  } catch (error) {
+    console.error("MIG project creation failed:", error);
+    showMessage(error.message || "Project could not be saved.");
+  } finally {
+    submit.disabled = false;
+  }
+}
+async function saveProjectStatus(button) {
+  if (!isFounder || !db) return;
+  const card = button.closest("[data-project-id]");
+  const id = card?.dataset.projectId;
+  const status = card?.querySelector("[data-project-status]")?.value;
+  if (!id || !["proposed","active","paused","completed","archived"].includes(status)) return;
+  button.disabled = true;
+  try {
+    await updateDoc(doc(db,"projects",id), {status,updatedAt:serverTimestamp()});
+    showMessage("Project status updated.");
+    await loadProjects();
+  } catch (error) {
+    console.error("MIG project update failed:", error);
+    showMessage(error.message || "Project status could not be updated.");
+    button.disabled = false;
+  }
+}
+
 async function start() {
   if (!firebaseReady) {
     $("loading").textContent = "Firebase configuration is incomplete. Please contact the platform administrator.";
@@ -154,7 +249,7 @@ async function start() {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    const db = getFirestore(app);
+    db = getFirestore(app);
     functions = getFunctions(app,"europe-west1");
     onAuthStateChanged(auth, async (user) => {
       if (!user) { showSignIn(); return; }
@@ -169,6 +264,7 @@ async function start() {
         } catch (profileError) {
           console.warn("Pending profile setup is not available yet:", profileError);
         }
+        isFounder = access.isFounder;
         setAccount(user, access.isAdmin, access.isFounder, profile);
         showWorkspace();
       } catch (error) {
@@ -188,6 +284,12 @@ $("menuToggle").addEventListener("click", () => {
   $("menuToggle").setAttribute("aria-expanded", String(open));
 });
 $("refreshMembers").addEventListener("click", loadFounderPanel);
+$("projectForm").addEventListener("submit", createProject);
+$("refreshProjects").addEventListener("click", loadProjects);
+$("projectList").addEventListener("click", event => {
+  const button = event.target.closest("[data-save-project-status]");
+  if (button) saveProjectStatus(button);
+});
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
 $("memberRows").addEventListener("click", (event) => {
