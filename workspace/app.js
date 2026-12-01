@@ -11,6 +11,7 @@ let auth;
 let functions;
 let currentView = "overview";
 let departments = [];
+let memberCache = [];
 
 function showMessage(message) {
   const toast = $("message");
@@ -72,38 +73,52 @@ function roleOptions(selected) {
 function departmentOptions(selected) {
   return '<option value="">No department</option>' + departments.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===selected?"selected":""}>${escapeHtml(d.name)}</option>`).join("");
 }
+function renderMemberRows() {
+  const query = $("memberSearch").value.trim().toLowerCase();
+  const statusFilter = $("memberStatusFilter").value;
+  const members = memberCache.filter(member => {
+    const matchesText = !query || (member.displayName+" "+member.email+" "+member.uid).toLowerCase().includes(query);
+    return matchesText && (statusFilter === "all" || member.status === statusFilter);
+  });
+  if (!members.length) {
+    $("memberRows").innerHTML = '<tr><td colspan="5">No members match this filter.</td></tr>';
+    return;
+  }
+  $("memberRows").innerHTML = members.map(member => {
+    const uid = escapeHtml(member.uid);
+    const status = escapeHtml(member.status);
+    const protectedAccount = member.uid === auth.currentUser.uid;
+    let actions = '<span class="muted">No action available</span>';
+    if (!protectedAccount && member.status === "pending") {
+      actions = `<button class="table-action approve" data-action="approve" data-uid="${uid}">Approve</button><button class="table-action reject" data-action="reject" data-uid="${uid}">Reject</button>`;
+    } else if (!protectedAccount && member.status === "active") {
+      actions = `<button class="table-action" data-action="change-role" data-uid="${uid}">Save role</button><button class="table-action" data-action="change-department" data-uid="${uid}">Save dept.</button><button class="table-action reject" data-action="suspend" data-uid="${uid}">Suspend</button>`;
+    } else if (!protectedAccount && member.status === "suspended") {
+      actions = `<button class="table-action approve" data-action="reactivate" data-uid="${uid}">Reactivate</button>`;
+    }
+    return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small></td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
+  }).join("");
+}
 async function loadFounderPanel() {
   if (!functions) return;
   $("memberRows").innerHTML = '<tr><td colspan="5">Loading member directory…</td></tr>';
+  $("auditRows").innerHTML = '<tr><td colspan="4">Loading audit history…</td></tr>';
   try {
-    const [memberResult, departmentResult] = await Promise.all([
+    const [memberResult, departmentResult, auditResult] = await Promise.all([
       httpsCallable(functions,"listMembers")({}),
-      httpsCallable(functions,"listDepartments")({})
+      httpsCallable(functions,"listDepartments")({}),
+      httpsCallable(functions,"listAuditLogs")({})
     ]);
-    const members = memberResult.data.members || [];
+    memberCache = memberResult.data.members || [];
     departments = departmentResult.data.departments || [];
-    $("memberCount").textContent = `${members.length} member profile${members.length===1?"":"s"}`;
-    if (!members.length) {
-      $("memberRows").innerHTML = '<tr><td colspan="5">No member profiles yet. New registrations will appear here after the account signs in.</td></tr>';
-      return;
-    }
-    $("memberRows").innerHTML = members.map(member => {
-      const uid = escapeHtml(member.uid);
-      const status = escapeHtml(member.status);
-      const protectedAccount = member.uid === auth.currentUser.uid;
-      let actions = '<span class="muted">No action available</span>';
-      if (!protectedAccount && member.status === "pending") {
-        actions = `<button class="table-action approve" data-action="approve" data-uid="${uid}">Approve</button><button class="table-action reject" data-action="reject" data-uid="${uid}">Reject</button>`;
-      } else if (!protectedAccount && member.status === "active") {
-        actions = `<button class="table-action" data-action="change-role" data-uid="${uid}">Save role</button><button class="table-action reject" data-action="suspend" data-uid="${uid}">Suspend</button>`;
-      } else if (!protectedAccount && member.status === "suspended") {
-        actions = `<button class="table-action approve" data-action="reactivate" data-uid="${uid}">Reactivate</button>`;
-      }
-      return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small></td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
-    }).join("");
+    $("memberCount").textContent = `${memberCache.length} member profile${memberCache.length===1?"":"s"}`;
+    renderMemberRows();
+    const events = auditResult.data.events || [];
+    $("auditRows").innerHTML = events.length ? events.map(event => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("") : '<tr><td colspan="4">No administrative activity recorded yet.</td></tr>';
   } catch (error) {
     console.error("Founder member directory failed:", error);
     $("memberRows").innerHTML = '<tr><td colspan="5">The member directory could not load. Confirm that Stage 4 Cloud Functions have been deployed and try again.</td></tr>';
+    $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is unavailable until the backend is deployed.</td></tr>';
     showMessage(error.message || "Could not load member directory.");
   }
 }
@@ -113,12 +128,13 @@ async function runMemberAction(button) {
   const role = row.querySelector(".member-role")?.value;
   const departmentId = row.querySelector(".member-department")?.value || null;
   const action = button.dataset.action;
-  const names = {approve:"approveMember",reject:"rejectMember","change-role":"updateMemberRole",suspend:"updateMemberStatus",reactivate:"updateMemberStatus"};
+  const names = {approve:"approveMember",reject:"rejectMember","change-role":"updateMemberRole","change-department":"updateMemberDepartment",suspend:"updateMemberStatus",reactivate:"updateMemberStatus"};
   const callable = httpsCallable(functions,names[action]);
   button.disabled = true;
   try {
     if (action === "approve") await callable({uid,role,departmentId});
     else if (action === "change-role") await callable({uid,role});
+    else if (action === "change-department") await callable({uid,departmentId});
     else if (action === "suspend") await callable({uid,status:"suspended"});
     else if (action === "reactivate") await callable({uid,status:"active"});
     else await callable({uid});
@@ -172,6 +188,8 @@ $("menuToggle").addEventListener("click", () => {
   $("menuToggle").setAttribute("aria-expanded", String(open));
 });
 $("refreshMembers").addEventListener("click", loadFounderPanel);
+$("memberSearch").addEventListener("input", renderMemberRows);
+$("memberStatusFilter").addEventListener("change", renderMemberRows);
 $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
