@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090811">
+<meta name="description" content="Unified workspace for Modern Innovation Group.">
+<title>Workspace · Modern Innovation Group</title>
+<link rel="stylesheet" href="../shared/css/design-system.css">
+<link rel="stylesheet" href="./workspace.css">
+<script defer src="../shared/js/routes.js"></script>
+<script defer src="../shared/js/components.js"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<div id="loading" class="loading-screen" role="status">Verifying your MIG account…</div>
+<div id="signedOut" class="gate" hidden>
+  <section class="gate-card">
+    <div class="brand-mark">MIG</div>
+    <p class="eyebrow">MODERN INNOVATION GROUP</p>
+    <h1>Sign in to your workspace</h1>
+    <p class="muted">Your account is required to access the organisation workspace.</p>
+    <a class="primary-link" href="../platform/">Continue to sign in</a>
+  </section>
+</div>
+<div id="workspace" class="app-layout" hidden>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="../" aria-label="MIG home"><span class="brand-symbol">M</span><span><strong>MIG</strong><small>MODERN INNOVATION GROUP</small></span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="nav-list" aria-label="Workspace navigation">
+      <button class="nav-item active" data-view="overview"><span>◫</span>Overview</button>
+      <button class="nav-item" data-view="profile"><span>◎</span>My profile</button>
+      <button class="nav-item" data-view="organisation"><span>⌘</span>Organisation</button>
+      <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
+      <button class="nav-item" data-view="resources"><span>▤</span>Resources</button>
+      <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="security-note"><strong>Account access</strong><span>Permissions are verified against Firebase.</span></div>
+      <button class="signout" id="signOut">↪ Sign out</button>
+    </div>
+  </aside>
+  <main class="main-panel">
+    <header class="topbar">
+      <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <div><div class="eyebrow">MODERN INNOVATION GROUP</div><div class="top-title" id="pageTitle">Overview</div></div>
+      <div class="account-chip"><span class="avatar" id="avatar">M</span><span class="account-copy"><strong id="accountName">Loading…</strong><small id="accountRole">Checking access</small></span></div>
+    </header>
+    <div class="content-area">
+      <section class="view active" id="view-overview">
+        <div class="welcome">
+          <div><div class="eyebrow">YOUR ORGANISATION WORKSPACE</div><h1>Welcome to MIG.</h1><p class="muted">A single place for your work, organisation information and resources.</p></div>
+          <span class="role-pill" id="rolePill">Verifying role</span>
+        </div>
+        <div class="section-heading"><h2>Workspace</h2><p>Available areas for your account</p></div>
+        <div class="workspace-grid">
+          <button class="workspace-card" data-open="profile"><span class="card-icon">◎</span><strong>My profile</strong><small>View your signed-in account details and access status.</small><span class="card-arrow">Open →</span></button>
+          <button class="workspace-card" data-open="organisation"><span class="card-icon">⌘</span><strong>Organisation</strong><small>Explore the structure and official organisation information.</small><span class="card-arrow">Open →</span></button>
+          <button class="workspace-card" data-open="projects"><span class="card-icon">◇</span><strong>Projects</strong><small>Workspace for approved MIG projects and updates.</small><span class="card-arrow">Open →</span></button>
+          <button class="workspace-card" data-open="resources"><span class="card-icon">▤</span><strong>Resources</strong><small>Policies, documents and learning resources.</small><span class="card-arrow">Open →</span></button>
+        </div>
+        <div class="notice"><strong>Platform status</strong><p>This is the unified workspace foundation. Live project records, team data, announcements and role-specific tools will be connected in the next implementation stage. No sample records are being displayed.</p></div>
+      </section>
+      <section class="view" id="view-profile">
+        <div class="page-heading"><div class="eyebrow">ACCOUNT</div><h1>My profile</h1><p class="muted">Your authenticated account information.</p></div>
+        <div class="surface profile-panel"><div class="profile-avatar" id="profileAvatar">M</div><div><h2 id="profileName">Loading…</h2><p class="muted" id="profileEmail">—</p><span class="role-pill" id="profileRole">Checking access</span></div></div>
+        <div class="surface detail-panel"><div class="detail-row"><span>Account status</span><strong id="accountStatus">Authenticated</strong></div><div class="detail-row"><span>Access level</span><strong id="profileAccess">Checking…</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="providerName">—</strong></div><div class="detail-row"><span>User ID</span><code id="userId">—</code></div></div>
+      </section>
+      <section class="view" id="view-organisation"><div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Official organisation information and structure.</p></div><div class="surface empty-state"><h2>Organisation directory</h2><p>Organisation records will appear here when the approved directory and role permissions are implemented. No placeholder departments or employees are being shown.</p></div></section>
+      <section class="view" id="view-projects"><div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Approved projects and work assigned to your access level.</p></div><div class="surface empty-state"><h2>Project workspace</h2><p>Project data is not connected to this shell yet. Existing browser-only records are not being presented as shared organisational data.</p></div></section>
+      <section class="view" id="view-resources"><div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Official documents, policies and learning materials.</p></div><div class="surface empty-state"><h2>Resource library</h2><p>The library will be populated from approved organisation documents in a later stage.</p></div></section>
+      <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Account and workspace preferences.</p></div><div class="surface empty-state"><h2>Workspace settings</h2><p>Account security and personal preferences will be added after role and profile data are implemented.</p></div></section>
+    </div>
+    <footer class="app-footer">MIG · Modern Innovation Group <span>Unified workspace foundation</span></footer>
+  </main>
+</div>
+<div id="message" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
