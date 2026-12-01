@@ -1,6 +1,6 @@
 # MIG Website — Project Status
 
-Last updated: 30 November 2026
+Last updated: 1 December 2026
 
 ## Implemented in this repository
 
@@ -30,7 +30,9 @@ The repository now contains:
 - GitHub Actions deployment has not yet been verified against the live Firebase project.
 - Firebase Authentication providers have not been fully tested against the live MIG project.
 - The intended administrator UID marker has not been confirmed as provisioned.
-- Workspace projects, departments, records and reports remain in browser-local storage; they are not shared or synchronised with Firestore.
+- **Projects:** the Stage 4 Founder workspace now reads, creates and updates project records in the Firestore `projects` collection. Access is restricted to the verified Founder administrator by the existing Firestore rules. This frontend integration has been committed; live database behaviour still requires emulator/live-project testing.
+- Departments, records and reports are not yet fully integrated as shared Firestore-backed modules.
+- Project mutations currently use the authenticated Firestore Web SDK and the existing administrator-only rules. Project-specific server-side audit events are not yet implemented.
 - The noticeboard and assistant interface are placeholders.
 - Account recovery, member profile management, server-side validation and audit logging are incomplete.
 - No full production security or accessibility review has been completed.
@@ -45,6 +47,18 @@ The repository now contains:
 6. Replace browser-local workspace storage with authenticated cloud operations.
 7. Add member profile and noticeboard functionality with explicit access rules.
 8. Complete mobile, accessibility, security and recovery testing before launch.
+
+## Stage 4 project register
+
+The Founder Projects view uses the Firestore Web SDK to:
+
+- List up to 50 project documents.
+- Create a project with title, summary, status, owner identity and server timestamps.
+- Update project status through an allowlisted set: proposed, active, paused, completed or archived.
+- Escape user-provided text before rendering it into the page.
+- Hide the management interface from accounts that do not pass the Founder access check.
+
+The `projects` collection remains protected by the existing `isActiveAdmin()` Firestore rule. The client-side Founder check is a user-interface gate only; Firestore Security Rules remain the actual access boundary. Project writes do not yet create dedicated audit-log events.
 
 ## Security model
 
