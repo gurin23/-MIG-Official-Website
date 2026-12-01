@@ -31,7 +31,10 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
-</style></head><body><main class="card"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><h1 id="title">Welcome back</h1><p class="muted" id="subtitle">Sign in to your MIG account. Your access level determines which workspace opens.</p>
+</style><link rel="stylesheet" href="../shared/css/design-system.css">
+<script defer src="../shared/js/routes.js"></script>
+<script defer src="../shared/js/components.js"></script>
+</head><body><main class="card"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><h1 id="title">Welcome back</h1><p class="muted" id="subtitle">Sign in to your MIG account. Your access level determines which workspace opens.</p>
 <div class="tabs"><button id="loginTab" class="active" type="button">Login</button><button id="registerTab" type="button">Register</button></div>
 <form id="emailForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" minlength="6" autocomplete="current-password" required></div><button class="btn primary" type="submit" id="emailSubmit">Login</button></form>
 <div class="separator">OR</div><button class="btn" id="googleBtn" type="button">Continue with Google</button>
