@@ -48,6 +48,25 @@ td{font-size:13px;padding:14px 16px}
 .note{font-size:13px;padding:13px 16px}
 .empty{font-size:14px;padding:32px 20px}
 @media(max-width:720px){.mainarea{padding:20px 14px}.heading h1{font-size:26px}.topnav button{font-size:12px}.stats{gap:9px}.stat{min-height:105px;padding:12px}.stat-value{font-size:28px}}
+
+/* Full-screen desktop workspace: remove the nested device/tablet frame */
+html,body{min-height:100%;width:100%}
+body{background:var(--bg)}
+.app{min-height:100vh;padding:0}
+.frame{width:100%;max-width:none;min-height:100vh;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.workspace{min-height:100vh;border:0;border-radius:0;background:var(--bg);overflow:visible}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:#0b0a13ed}
+.bodygrid{min-height:calc(100vh - 76px)}
+.mainarea{padding:34px clamp(22px,3vw,54px)}
+/* Cursor-reactive lift: navigation, controls and content surfaces float on hover */
+.topnav button,.rail button,.circle-btn,.btn,.ai-action{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background .22s ease,color .22s ease}
+.topnav button:hover,.rail button:hover,.circle-btn:hover,.btn:hover,.ai-action:hover{transform:translateY(-4px);box-shadow:0 12px 26px #0006}
+.stat,.panel,.ai-panel,.card,.deptrow,.recordrow{transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease,border-color .24s ease}
+.stat:hover,.panel:hover,.ai-panel:hover,.card:hover,.deptrow:hover,.recordrow:hover{transform:translateY(-6px);box-shadow:0 18px 38px #0007;border-color:#8050bb}
+.stat:first-child:hover{box-shadow:0 18px 42px #6d31b755}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--violet2);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:720px){.mainarea{padding:20px 14px}.topbar{position:sticky;top:0}.bodygrid{min-height:calc(100vh - 76px)}}
 </style>
 </head>
 <body>
