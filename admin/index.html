@@ -13,6 +13,41 @@
 @media(max-width:1050px){.dashboard{grid-template-columns:1fr}.rightstack{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:720px){.app{padding:0}.frame{border:0;border-radius:0;padding:0;min-height:100vh}.workspace{border:0;border-radius:0}.topbar{padding:0 12px;gap:10px}.topnav{max-width:none}.topnav button{padding:8px 11px}.topright .circle-btn:nth-child(-n+2){display:none}.bodygrid{grid-template-columns:38px minmax(0,1fr)}.mainarea{padding:14px 11px}.heading{align-items:flex-start}.heading h1{font-size:20px}.stats{gap:6px}.stat{padding:10px;min-height:83px}.stat-value{font-size:23px}.dashboard{grid-template-columns:1fr}.rightstack{grid-template-columns:1fr}.split{grid-template-columns:1fr 1fr}.content-grid,.settingsgrid{grid-template-columns:1fr}}
 @media(max-width:430px){.topbar{height:57px}.brand{min-width:25px}.topnav button{font-size:9px;padding:7px 9px}.avatar{width:29px;height:29px}.stats{grid-template-columns:repeat(2,1fr)}.stats .stat:last-child{grid-column:span 2}.heading{flex-direction:column}.heading .btn{align-self:flex-start}.split{grid-template-columns:1fr}.ai-panel{min-height:0}}
+
+/* Readability and clean-start adjustments */
+body{font-size:15px;line-height:1.65}
+.topbar{height:76px;padding:0 28px}
+.brand{font-size:24px}
+.topnav button{font-size:14px;padding:11px 19px}
+.bodygrid{grid-template-columns:64px minmax(0,1fr)}
+.rail button{width:42px;height:42px;font-size:18px}
+.mainarea{padding:30px}
+.heading h1{font-size:32px}
+.heading p{font-size:15px}
+.kicker{font-size:12px}
+.btn{font-size:14px;padding:11px 16px}
+.stats{gap:16px;margin-bottom:18px}
+.stat{min-height:125px;padding:18px 20px}
+.stat-label{font-size:14px}
+.stat-value{font-size:36px}
+.stat-foot{font-size:12px}
+.dashboard{gap:16px}
+.panel-head{padding:17px 20px 12px}
+.panel-head h2{font-size:16px}
+.panel-head p,.analytics-copy{font-size:13px}
+.panel-body{padding:14px 20px 18px}
+.task strong,.grow strong{font-size:14px}
+.task small,.grow small{font-size:12px}
+th{font-size:11px;padding:12px 16px}
+td{font-size:13px;padding:14px 16px}
+.card{padding:20px}
+.card h3{font-size:17px}
+.card p{font-size:13px}
+.field{font-size:14px;padding:12px 14px}
+.deptrow,.recordrow{padding:16px}
+.note{font-size:13px;padding:13px 16px}
+.empty{font-size:14px;padding:32px 20px}
+@media(max-width:720px){.mainarea{padding:20px 14px}.heading h1{font-size:26px}.topnav button{font-size:12px}.stats{gap:9px}.stat{min-height:105px;padding:12px}.stat-value{font-size:28px}}
 </style>
 </head>
 <body>
@@ -34,48 +69,28 @@
 <article class="panel"><div class="panel-head"><div><h2>Priority tasks</h2><p>Next actions for the founder's workspace</p></div><button class="btn" data-view="records">View all</button></div><div class="panel-body"><div class="tasks" id="taskList"></div></div></article>
 <article class="ai-panel"><div class="ai-top"><small>MIG INTELLIGENCE · CONCEPT</small><h2>How can I help you?</h2><div class="ai-pills"><span>Workspace guide</span><span>Project planning</span><span>Research support</span></div></div><div class="ai-actions"><button class="ai-action" data-prompt="Help me structure a MIG project."><span>✧</span>Project planning</button><button class="ai-action" data-prompt="Help me organise MIG records."><span>◈</span>Records assistant</button><button class="ai-action" data-prompt="Suggest next steps for MIG."><span>⌘</span>Next steps</button><button class="ai-action" data-prompt="Explain the MIG workspace sections."><span>▤</span>Workspace guide</button></div><form class="ai-input" id="assistantForm"><input id="assistantInput" placeholder="Ask about your workspace…" aria-label="Ask about your workspace"><button aria-label="Send">➤</button></form></article>
 <article class="panel"><div class="panel-head"><div><h2>Departments</h2><p>Proposed organisational functions</p></div><button class="btn" data-view="departments">See all ↗</button></div><div class="panel-body" id="departmentPeek"></div></article>
-</div></div><div class="footnote">MIG is an early-stage, pre-incorporation project. Figures and entries marked as sample data are illustrative, not audited organisational results.</div>
+</div></div><div class="footnote">Only verified information entered by authorised users should be treated as an official MIG record.</div>
 </section>
 <section class="view" id="view-projects"><div class="heading"><div><div class="kicker">Portfolio management</div><h1>Projects</h1><p>Track products, internal initiatives, priorities and delivery progress.</p></div><button class="btn primary" data-action="project">＋ Add project</button></div><div class="toolbar"><input class="field" id="projectSearch" placeholder="Search projects…"><select class="field" id="projectFilter"><option value="all">All statuses</option><option>In progress</option><option>Planned</option><option>Review</option><option>Paused</option></select></div><div class="content-grid" id="projectGrid"></div></section>
 <section class="view" id="view-departments"><div class="heading"><div><div class="kicker">Organisation design</div><h1>Departments</h1><p>Proposed functions and responsibilities. Roles remain unassigned unless stated.</p></div><button class="btn primary" data-action="department">＋ Add department</button></div><div class="note">This is a proposed structure for an early-stage organisation, not a statement that these departments are staffed or formally established.</div><div id="departmentGrid"></div></section>
 <section class="view" id="view-records"><div class="heading"><div><div class="kicker">Institutional memory</div><h1>Records</h1><p>Keep founding notes, decisions, product information and governance records organised.</p></div><button class="btn primary" data-action="record">＋ New record</button></div><div class="toolbar"><input class="field" id="recordSearch" placeholder="Search records…"><select class="field" id="recordFilter"><option value="all">All categories</option><option>Journal</option><option>Decision</option><option>Product</option><option>Team</option><option>Finance</option><option>Governance</option></select></div><div id="recordList"></div></section>
 <section class="view" id="view-reports"><div class="heading"><div><div class="kicker">Review & accountability</div><h1>Reports</h1><p>Summarise progress, risks, lessons and upcoming priorities.</p></div><button class="btn primary" data-action="report">＋ Create report</button></div><div class="note">Reports are local working drafts until reviewed and verified.</div><div class="content-grid" id="reportGrid"></div></section>
-<section class="view" id="view-settings"><div class="heading"><div><div class="kicker">Workspace preferences</div><h1>Settings</h1><p>Manage appearance and export a local backup of workspace data.</p></div></div><div class="note">This prototype stores entries in this browser only. It has no authentication, server database, role-based permissions or cloud sync. Do not enter confidential personal or financial information.</div><div class="settingsgrid"><article class="card"><h3>Organisation profile</h3><p>Modern Innovation Group · Early-stage / pre-incorporation.</p></article><article class="card"><h3>Appearance</h3><p>Switch between dark and light workspace themes.</p><button class="btn" id="settingsTheme">Toggle theme</button></article><article class="card"><h3>Export workspace</h3><p>Download projects, departments, records and reports as JSON.</p><button class="btn primary" id="exportBtn">↓ Export backup</button></article><article class="card"><h3>Restore sample data</h3><p>Replace local changes with the original demo workspace.</p><button class="btn" id="resetBtn">Restore demo</button></article></div></section>
+<section class="view" id="view-settings"><div class="heading"><div><div class="kicker">Workspace preferences</div><h1>Settings</h1><p>Manage appearance and export a local backup of workspace data.</p></div></div><div class="note">This prototype stores entries in this browser only. It has no authentication, server database, role-based permissions or cloud sync. Do not enter confidential personal or financial information.</div><div class="settingsgrid"><article class="card"><h3>Organisation profile</h3><p>Modern Innovation Group · Early-stage / pre-incorporation.</p></article><article class="card"><h3>Appearance</h3><p>Switch between dark and light workspace themes.</p><button class="btn" id="settingsTheme">Toggle theme</button></article><article class="card"><h3>Export workspace</h3><p>Download projects, departments, records and reports as JSON.</p><button class="btn primary" id="exportBtn">↓ Export backup</button></article><article class="card"><h3>Workspace data status</h3><p>The workspace starts empty. Entries are currently saved in this browser only; cloud synchronisation is not yet implemented.</p></article></div></section>
 </main></div></div></div></div>
 <div class="modalback" id="modalBackdrop" role="dialog" aria-modal="true"><form class="modal" id="entryForm"><div class="modalhead"><h2 id="modalTitle">New item</h2><button type="button" class="circle-btn" id="modalClose">×</button></div><div class="modalbody" id="modalFields"></div><div class="modalfoot"><button type="button" class="btn" id="modalCancel">Cancel</button><button class="btn primary" type="submit">Save item</button></div></form></div><div class="toast" id="toast" role="status"></div>
 <script>
-const KEY='mig-workspace-v2';
-const LEGACY_KEY='mig-workspace-v1';
-const seed={projects:[
-{id:'p1',name:'MIG Data Sub',description:'A digital platform concept for data subscriptions and reseller workflows.',status:'In progress',priority:'High',progress:38,department:'Product & Engineering'},
-{id:'p2',name:'MIG School AI',description:'An education-focused platform concept for guided learning and school support.',status:'Planned',priority:'High',progress:12,department:'Education & Learning'},
-{id:'p3',name:'MIG Founder Portal',description:'The public-facing home and organisational entry point for MIG.',status:'In progress',priority:'Medium',progress:72,department:'Product & Engineering'},
-{id:'p4',name:'MIG Research Library',description:'A structured place for research notes, references and strategy documents.',status:'Review',priority:'Medium',progress:55,department:'Research & Strategy'}],
-departments:[
-{id:'d1',name:'Product & Engineering',description:'Build and maintain digital products, software systems and technical infrastructure.',lead:'To be appointed',members:0,icon:'⌘'},
-{id:'d2',name:'Education & Learning',description:'Develop digital learning experiences, educational content and academy programmes.',lead:'To be appointed',members:0,icon:'▤'},
-{id:'d3',name:'Research & Strategy',description:'Explore problems, validate ideas, document evidence and guide long-term direction.',lead:'To be appointed',members:0,icon:'⌕'},
-{id:'d4',name:'Operations & Governance',description:'Maintain records, internal processes, planning, coordination and accountability.',lead:'Founder-led',members:1,icon:'◈'}],
-records:[
-{id:'r1',title:'MIG founding direction',category:'Governance',description:'MIG is intended to grow as a global technology group, building useful digital products and learning platforms.',date:'2026-11-26'},
-{id:'r2',title:'Product portfolio baseline',category:'Product',description:'Initial portfolio includes MIG Data Sub, MIG School AI and the MIG Founder Portal.',date:'2026-11-25'},
-{id:'r3',title:'Founding team approach',category:'Decision',description:'Start with a small founding group, combining online and in-person collaboration alongside school commitments.',date:'2026-11-24'},
-{id:'r4',title:'Founders journal — first principles',category:'Journal',description:'Build deliberately, document important decisions and prioritise useful working products over appearances.',date:'2026-11-22'},
-{id:'r5',title:'Financial register setup',category:'Finance',description:'Create a place to record approved budgets and expenses. No amounts have been entered in this sample.',date:'2026-11-20'}],
-reports:[
-{id:'q1',title:'Founding progress overview',period:'November 2026',status:'Draft',summary:'A sample monthly review structure covering the website, product portfolio, organisational records and immediate priorities.',date:'2026-11-29'},
-{id:'q2',title:'Product portfolio review',period:'Q4 2026',status:'Draft',summary:'A template for reviewing product direction, scope, current state, risks and next milestones.',date:'2026-11-27'}],
-activity:[{icon:'▦',title:'MIG Data Sub added to the project portfolio',time:'Sample activity · 26 Nov'},{icon:'▤',title:'Founding direction recorded',time:'Sample activity · 26 Nov'},{icon:'⌘',title:'Department structure outlined',time:'Sample activity · 24 Nov'}]};
+const KEY='mig-workspace-v3';
+const seed={projects:[],departments:[],records:[],reports:[],activity:[]};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let data=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(LEGACY_KEY));if(d?.projects&&d?.departments&&d?.records&&d?.reports)return d}catch(e){}return structuredClone(seed)})();
+let data=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d?.projects&&d?.departments&&d?.records&&d?.reports)return d}catch(e){}return structuredClone(seed)})();
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2200)}
 function nav(v){$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));render();window.scrollTo({top:0,behavior:'smooth'})}
 function status(s){return s==='In progress'?'active':s==='Planned'?'planned':s==='Review'?'review':''}
 function render(){const active=data.projects.filter(p=>p.status==='In progress').length;$('#stats').innerHTML=[['Projects',data.projects.length,'◈','Across the portfolio'],['In progress',active,'↗','Currently moving'],['Departments',data.departments.length,'⌘','Proposed functions']].map((x,i)=>'<article class="stat"><div class="stat-label">'+x[0]+'<span class="stat-icon">'+x[2]+'</span></div><div class="stat-value">'+x[1]+'</div><div class="stat-foot">'+x[3]+' · <b>Workspace</b></div></article>').join('');
-$('#activityChart').innerHTML=[30,52,42,70,48,83,61].map((h,i)=>'<div class="barcol"><div class="bar" style="--h:'+h+'%"></div><span class="barlabel">'+['M','T','W','T','F','S','S'][i]+'</span></div>').join('');
-$('#taskList').innerHTML=[['Review the founding charter','Governance · Next priority'],['Confirm project milestones','Portfolio · Planning'],['Update the product register','Records · Documentation']].map(x=>'<div class="task"><i class="ring"></i><div><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div><span class="taskmeta">To do</span></div>').join('');
+$('#activityChart').innerHTML=data.activity.length?'<div class="empty">Activity will appear here as real workspace records are created.</div>':'<div class="empty">No activity recorded yet.</div>';
+$('#taskList').innerHTML='<div class="empty">No tasks have been added yet. Add real work items when the task register is ready.</div>';
 const priority=[...data.projects].sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority]??3)-({High:0,Medium:1,Low:2}[b.priority]??3));const f=window.projectTab||'all';const filtered=priority.filter(p=>f==='all'||p.status===f);$('#priorityProjects').innerHTML=filtered.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+esc(p.department)+'</td><td><span class="status '+status(p.status)+'">'+esc(p.status)+'</span></td><td><span class="progress"><i style="width:'+Math.max(0,Math.min(100,Number(p.progress)||0))+'%"></i></span>'+Number(p.progress||0)+'%</td></tr>').join('')||'<tr><td colspan="4" class="empty">No projects in this view.</td></tr>';
 $('#departmentPeek').innerHTML=data.departments.slice(0,4).map(d=>'<div class="deptrow"><div class="symbol">'+esc(d.icon||'⌘')+'</div><div class="grow"><strong>'+esc(d.name)+'</strong><small>'+esc(d.lead||'Lead not assigned')+'</small></div></div>').join('');
 const q=($('#projectSearch')?.value||'').toLowerCase(),pf=$('#projectFilter')?.value||'all';$('#projectGrid').innerHTML=data.projects.filter(p=>(p.name+' '+p.description+' '+p.department).toLowerCase().includes(q)&&(pf==='all'||p.status===pf)).map(p=>'<article class="card"><span class="status '+status(p.status)+'">'+esc(p.status)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><small>'+esc(p.department)+' · '+esc(p.priority)+' priority</small><div style="margin-top:12px"><span class="progress"><i style="width:'+p.progress+'%"></i></span>'+p.progress+'%</div></article>').join('')||'<div class="empty">No matching projects.</div>';
@@ -90,10 +105,10 @@ function closeForm(){$('#modalBackdrop').classList.remove('open');$('#entryForm'
 function submitForm(e){e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget).entries()),id=activeForm[0]+Date.now();if(activeForm==='project')data.projects.unshift({...v,id,progress:Math.max(0,Math.min(100,Number(v.progress)||0))});if(activeForm==='department')data.departments.unshift({...v,id,members:Number(v.members)||0,icon:'⌘'});if(activeForm==='record')data.records.unshift({...v,id});if(activeForm==='report')data.reports.unshift({...v,id,date:new Date().toISOString().slice(0,10)});data.activity.unshift({title:'New '+activeForm+' added',time:'Just now'});save();closeForm();render();toast('Saved to this browser workspace')}
 function theme(){const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;localStorage.setItem('mig-theme',t)}
 function exportData(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({organisation:'Modern Innovation Group',exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'}));a.href=u;a.download='mig-workspace-backup.json';a.click();URL.revokeObjectURL(u);toast('Workspace backup exported')}
-function restore(){if(confirm('Restore the original sample workspace? Local changes will be replaced.')){data=structuredClone(seed);save();render();toast('Sample data restored')}}
+
 document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)nav(v.dataset.view);const a=e.target.closest('[data-action]');if(a)openForm(a.dataset.action);const f=e.target.closest('[data-project-filter]');if(f){window.projectTab=f.dataset.projectFilter;$$('[data-project-filter]').forEach(b=>b.classList.toggle('active',b===f));render()}const p=e.target.closest('[data-prompt]');if(p){$('#assistantInput').value=p.dataset.prompt;$('#assistantInput').focus()}});
 $('#entryForm').addEventListener('submit',submitForm);$('#modalClose').onclick=closeForm;$('#modalCancel').onclick=closeForm;$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeForm()});
-$('#projectSearch').addEventListener('input',render);$('#projectFilter').addEventListener('change',render);$('#recordSearch').addEventListener('input',render);$('#recordFilter').addEventListener('change',render);$('#themeBtn').onclick=theme;$('#settingsTheme').onclick=theme;$('#exportBtn').onclick=exportData;$('#resetBtn').onclick=restore;
+$('#projectSearch').addEventListener('input',render);$('#projectFilter').addEventListener('change',render);$('#recordSearch').addEventListener('input',render);$('#recordFilter').addEventListener('change',render);$('#themeBtn').onclick=theme;$('#settingsTheme').onclick=theme;$('#exportBtn').onclick=exportData;
 $('#assistantForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#assistantInput').value.trim();if(q)toast('Assistant interface is a design concept; no AI service is connected yet.')});$('#searchBtn').onclick=()=>{const q=prompt('Search MIG workspace pages: overview, projects, departments, records, reports or settings');if(q){const v=q.toLowerCase();const match=['dashboard','projects','departments','records','reports','settings'].find(x=>x.startsWith(v)||x==='dashboard'&&v==='overview');if(match)nav(match);else toast('No matching workspace section')}};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#searchBtn').click()}});
 const savedTheme=localStorage.getItem('mig-theme');if(savedTheme)document.documentElement.dataset.theme=savedTheme;save();render();
 </script><script type="module">
