@@ -84,6 +84,87 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .search-result strong{display:block;font-size:13px}.search-result small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .search-empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
 .search-dialog-foot{padding:11px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+
+/* Stage 1 responsive pass — overrides desktop sizing safely */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:90px}
+body{width:100%;overflow-x:hidden}
+.app,.frame,.workspace{width:100%;max-width:none}
+.mainarea,.view,.panel,.card,.stat,.deptrow,.recordrow{min-width:0}
+.tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{min-width:560px}
+button,.btn,.circle-btn,.rail button,.topnav button{touch-action:manipulation}
+.btn,.circle-btn{min-height:42px}
+.field,.formfield input,.formfield select,.formfield textarea{min-height:44px;font-size:16px}
+@media(max-width:900px){
+ .app{padding:0}
+ .frame{padding:0;border:0;border-radius:0}
+ .workspace{border:0;border-radius:0}
+ .mainarea{padding:24px clamp(14px,3vw,28px)}
+ .dashboard{grid-template-columns:minmax(0,1fr)}
+ .rightstack{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .topbar{height:auto;min-height:64px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px}
+ .brand{font-size:21px;min-width:30px}
+ .topnav{order:3;flex:0 0 100%;width:100%;max-width:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+ .topnav::-webkit-scrollbar{display:none}
+ .topnav button{flex:0 0 auto;min-height:42px;padding:9px 13px;font-size:12px}
+ .topright{margin-left:auto}
+ .topright .circle-btn{display:grid!important;place-items:center}
+ .bodygrid{display:flex;flex-direction:column;min-height:calc(100vh - 110px)}
+ .rail{order:0;position:sticky;top:0;z-index:15;flex-direction:row;justify-content:flex-start;overflow-x:auto;white-space:nowrap;padding:8px 12px;border-right:0;border-bottom:1px solid #211d32;scrollbar-width:none}
+ .rail::-webkit-scrollbar{display:none}
+ .rail button{flex:0 0 42px;width:42px;height:42px}
+ .rail .push{display:none}
+ .mainarea{padding:20px 14px}
+ .heading{align-items:flex-start;flex-wrap:wrap}
+ .heading h1{font-size:26px}
+ .heading p{font-size:13px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .stats .stat:last-child{grid-column:auto}
+ .stat{min-height:104px;padding:12px}
+ .stat-value{font-size:28px}
+ .dashboard,.rightstack,.content-grid,.settingsgrid{grid-template-columns:minmax(0,1fr)}
+ .split{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .panel-head{align-items:flex-start;flex-wrap:wrap}
+ .modalback{padding:12px;align-items:flex-end}
+ .modal{width:100%;max-height:88svh}
+ .modalbody{max-height:60svh}
+ .toast{left:12px;right:12px;bottom:12px;text-align:center}
+ .search-overlay{padding:8vh 12px 16px}
+ .search-dialog{width:100%;border-radius:16px}
+ .search-entry input{font-size:16px}
+}
+@media(max-width:430px){
+ .topbar{gap:8px}
+ .topright{gap:5px}
+ .topright .circle-btn{width:38px;height:38px}
+ .avatar{width:38px;height:38px}
+ .mainarea{padding:16px 11px}
+ .heading{gap:10px}
+ .heading h1{font-size:23px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-height:96px;padding:10px}
+ .stat-label{font-size:11px}
+ .stat-value{font-size:25px}
+ .split{grid-template-columns:minmax(0,1fr)}
+ .ai-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .deptrow,.recordrow{align-items:flex-start;flex-wrap:wrap}
+ .modalfoot{flex-wrap:wrap}
+ .modalfoot .btn{flex:1}
+ .search-dialog-foot{font-size:10px}
+}
+@media(max-width:350px){
+ .topnav button{padding:8px 10px;font-size:11px}
+ .stats{grid-template-columns:minmax(0,1fr)}
+ .stat{min-height:88px}
+ .ai-actions{grid-template-columns:minmax(0,1fr)}
+}
+@media(hover:none),(pointer:coarse){
+ .stat:hover,.panel:hover,.ai-panel:hover,.card:hover,.deptrow:hover,.recordrow:hover,.topnav button:hover,.rail button:hover,.circle-btn:hover,.btn:hover,.ai-action:hover{transform:none;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
