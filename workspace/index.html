@@ -67,7 +67,12 @@
         <div class="surface profile-panel"><div class="profile-avatar" id="profileAvatar">M</div><div><h2 id="profileName">Loading…</h2><p class="muted" id="profileEmail">—</p><span class="role-pill" id="profileRole">Checking access</span></div></div>
         <div class="surface detail-panel"><div class="detail-row"><span>Account status</span><strong id="accountStatus">Authenticated</strong></div><div class="detail-row"><span>Access level</span><strong id="profileAccess">Checking…</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="providerName">—</strong></div><div class="detail-row"><span>User ID</span><code id="userId">—</code></div></div>
       </section>
-      <section class="view" id="view-organisation"><div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Official organisation information and structure.</p></div><div class="surface empty-state"><h2>Organisation directory</h2><p>Organisation records will appear here when the approved directory and role permissions are implemented. No placeholder departments or employees are being shown.</p></div></section>
+      <section class="view" id="view-organisation">
+        <div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Published organisation structure and departments.</p></div>
+        <form id="departmentForm" class="surface module-form" hidden><h2>Publish a department</h2><label for="departmentName">Department name</label><input id="departmentName" maxlength="80" required placeholder="e.g. Engineering"><label for="departmentSummary">Purpose</label><textarea id="departmentSummary" maxlength="400" rows="2" required placeholder="What this department is responsible for"></textarea><button class="primary-link" type="submit">Publish department</button></form>
+        <div class="module-toolbar"><h2>Departments</h2><button class="primary-link founder-refresh" id="refreshDepartments" type="button">Refresh</button></div>
+        <div id="departmentList" class="module-list"><div class="surface empty-state">Loading published departments…</div></div>
+      </section>
       <section class="view" id="view-projects">
         <div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Manage the official MIG project register. Access is restricted to the verified Founder administrator.</p></div>
         <div id="projectsRestricted" class="surface empty-state" hidden><h2>Restricted workspace</h2><p>Project records are internal organisational data. Your account does not have permission to view or manage this register.</p></div>
@@ -82,7 +87,12 @@
           <div id="projectList" class="project-list"><div class="surface empty-state">Loading project records…</div></div>
         </div>
       </section>
-      <section class="view" id="view-resources"><div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Official documents, policies and learning materials.</p></div><div class="surface empty-state"><h2>Resource library</h2><p>The library will be populated from approved organisation documents in a later stage.</p></div></section>
+      <section class="view" id="view-resources">
+        <div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Published policies, guides and learning materials.</p></div>
+        <form id="resourceForm" class="surface module-form" hidden><h2>Publish a resource</h2><label for="resourceTitle">Resource title</label><input id="resourceTitle" maxlength="120" required placeholder="Resource title"><label for="resourceSummary">Description</label><textarea id="resourceSummary" maxlength="600" rows="2" required placeholder="What is this resource for?"></textarea><label for="resourceUrl">Resource link (HTTPS)</label><input id="resourceUrl" type="url" required placeholder="https://…"><button class="primary-link" type="submit">Publish resource</button></form>
+        <div class="module-toolbar"><h2>Resource library</h2><button class="primary-link founder-refresh" id="refreshResources" type="button">Refresh</button></div>
+        <div id="resourceList" class="module-list"><div class="surface empty-state">Loading published resources…</div></div>
+      </section>
       <section class="view" id="view-founder">
         <div class="page-heading"><div class="eyebrow">FOUNDER AUTHORITY</div><h1>Founder Control Centre</h1><p class="muted">Review membership requests and manage approved member roles and status.</p></div>
         <div class="founder-toolbar"><div><strong id="memberCount">Members</strong><p class="muted">Showing up to 100 most recently created profiles.</p></div><button class="primary-link founder-refresh" id="refreshMembers" type="button">Refresh directory</button></div>
@@ -91,7 +101,10 @@
         <section class="founder-audit"><h2>Recent administrative activity</h2><div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Action</th><th>Actor UID</th><th>Target UID</th><th>Time</th></tr></thead><tbody id="auditRows"><tr><td colspan="4">Loading audit history…</td></tr></tbody></table></div></section>
         <p class="founder-help muted">Administrator and Founder accounts are protected from ordinary member actions. Administrator authority remains a separate trusted process.</p>
       </section>
-      <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Account and workspace preferences.</p></div><div class="surface empty-state"><h2>Workspace settings</h2><p>Account security and personal preferences will be added after role and profile data are implemented.</p></div></section>
+      <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Manage your account display name and review security information.</p></div>
+        <form id="profileSettingsForm" class="surface module-form"><h2>Personal profile</h2><label for="displayNameInput">Display name</label><input id="displayNameInput" maxlength="80" required><p class="muted">This updates your Firebase Authentication profile. Your sign-in email and password are not changed here.</p><button class="primary-link" type="submit">Save profile</button></form>
+        <div class="surface detail-panel"><div class="detail-row"><span>Signed-in email</span><strong id="settingsEmail">—</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="settingsProvider">—</strong></div><div class="detail-row"><span>Account UID</span><code id="settingsUid">—</code></div></div>
+      </section>
     </div>
     <footer class="app-footer">MIG · Modern Innovation Group <span>Unified workspace foundation</span></footer>
   </main>
