@@ -197,3 +197,57 @@ body{min-width:320px}
   html{scroll-behavior:auto}
   .sidebar-backdrop,.back-to-top,.workspace-card,.project-card,.module-card{transition:none}
 }
+
+
+/* Stage 4 refinement follow-up — consistent sizing and native control styling */
+.content-area{
+  box-sizing:border-box;
+  width:100%;
+  max-width:1360px;
+}
+.project-form{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  margin-inline:auto;
+  border-color:rgba(190,151,235,.24);
+  background:linear-gradient(145deg,rgba(26,19,40,.98),rgba(17,13,27,.98));
+  box-shadow:0 18px 46px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.project-form input,
+.project-form textarea,
+.project-form select,
+.project-status-label select,
+.project-card select,
+.founder-filters select{
+  box-sizing:border-box;
+  color-scheme:dark;
+  accent-color:#a96aff;
+}
+.project-form select option,
+.project-status-label select option,
+.project-card select option,
+.founder-filters select option{
+  background:#171121;
+  color:#f3edf9;
+}
+#projectForm select{
+  min-height:48px;
+  padding:11px 42px 11px 14px;
+  border:1px solid rgba(190,151,235,.32);
+  border-radius:12px;
+  background-color:#171121;
+  color:#f7f4ff;
+  color-scheme:dark;
+  font-size:13px;
+}
+#projectForm select:focus-visible,
+.project-form input:focus-visible,
+.project-form textarea:focus-visible{
+  outline:2px solid #bd83ff;
+  outline-offset:2px;
+}
+@media(max-width:680px){
+  .content-area{width:100%;max-width:100%}
+  .project-form{padding:17px}
+}
