@@ -99,14 +99,36 @@ async function loadMyProjects() {
   }
 }
 function showWorkspace() {
+  window.__migWorkspaceReady = true;
   $("loading").hidden = true;
   $("signedOut").hidden = true;
   $("workspace").hidden = false;
 }
 function showSignIn() {
+  window.__migWorkspaceReady = true;
   $("loading").hidden = true;
   $("workspace").hidden = true;
   $("signedOut").hidden = false;
+}
+function showStartupError(message) {
+  window.__migWorkspaceReady = true;
+  const loading = $("loading");
+  loading.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = "MIG workspace could not start";
+  const detail = document.createElement("p");
+  detail.textContent = message;
+  const signIn = document.createElement("a");
+  signIn.href = "../platform/";
+  signIn.className = "primary-link";
+  signIn.textContent = "Return to sign in";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "primary-link";
+  retry.style.marginLeft = "8px";
+  retry.textContent = "Reload workspace";
+  retry.addEventListener("click", () => location.reload());
+  loading.append(heading, detail, signIn, retry);
 }
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -452,7 +474,7 @@ async function saveProfileSettings(event) {
 
 async function start() {
   if (!firebaseReady) {
-    $("loading").textContent = "Firebase configuration is incomplete. Please contact the platform administrator.";
+    showStartupError("Firebase configuration is incomplete. Please contact the platform administrator.");
     return;
   }
   try {
@@ -497,12 +519,15 @@ async function start() {
         if (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role]) setView("my-workspace");
       } catch (error) {
         console.error("MIG access verification failed:", error);
-        $("loading").textContent = "We could not verify your access. Please refresh or contact the platform administrator.";
+        showStartupError("We could not verify your access. Check your connection and Firebase permissions, then try again. If the problem continues, contact the platform administrator.");
       }
+    }, (error) => {
+      console.error("MIG authentication state listener failed:", error);
+      showStartupError("Firebase Authentication could not confirm your session. Check your connection and reload the workspace.");
     });
   } catch (error) {
     console.error("MIG workspace initialisation failed:", error);
-    $("loading").textContent = "The workspace could not start. Check the Firebase configuration and reload.";
+    showStartupError("The workspace could not initialise. Check the Firebase configuration and reload.");
   }
 }
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
