@@ -29,6 +29,7 @@
     <div class="workspace-label">WORKSPACE</div>
     <nav class="nav-list" aria-label="Workspace navigation">
       <button class="nav-item active" data-view="overview"><span>◫</span>Overview</button>
+      <button class="nav-item" data-view="my-workspace" id="roleWorkspaceNav" hidden><span>▦</span>My Workspace</button>
       <button class="nav-item" data-view="profile"><span>◎</span>My profile</button>
       <button class="nav-item" data-view="organisation"><span>⌘</span>Organisation</button>
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
@@ -62,6 +63,7 @@
         </div>
         <div class="notice"><strong>Platform status</strong><p>This is the unified workspace foundation. Live project records, team data, announcements and role-specific tools will be connected in the next implementation stage. No sample records are being displayed.</p></div>
       </section>
+      <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
       <section class="view" id="view-profile">
         <div class="page-heading"><div class="eyebrow">ACCOUNT</div><h1>My profile</h1><p class="muted">Your authenticated account information.</p></div>
         <div class="surface profile-panel"><div class="profile-avatar" id="profileAvatar">M</div><div><h2 id="profileName">Loading…</h2><p class="muted" id="profileEmail">—</p><span class="role-pill" id="profileRole">Checking access</span></div></div>
@@ -81,6 +83,8 @@
             <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder only</span></div>
             <label for="projectTitle">Project name</label><input id="projectTitle" name="title" maxlength="100" required placeholder="e.g. MIG Digital School">
             <label for="projectSummary">Project summary</label><textarea id="projectSummary" name="summary" maxlength="600" rows="3" required placeholder="Purpose, intended outcome and scope"></textarea>
+            <label for="projectDiscipline">Primary discipline</label><select id="projectDiscipline" name="discipline" required><option value="software">Software Engineering</option><option value="artificial_intelligence">Artificial Intelligence</option><option value="hardware">Hardware & Electronics</option><option value="robotics">Robotics & Automation</option><option value="research">Research & Development</option><option value="cybersecurity">Cybersecurity</option><option value="product_design">Product & Industrial Design</option><option value="business_operations">Business & Operations</option><option value="other">Other / Multidisciplinary</option></select>
+            <p class="muted">Projects can involve several disciplines. Select the primary discipline; cross-functional team support is part of the MIG project model.</p>
             <div class="project-form-actions"><label class="project-status-label" for="projectStatus">Initial status<select id="projectStatus" name="status"><option value="proposed">Proposed</option><option value="active">Active</option><option value="paused">Paused</option></select></label><button class="primary-link project-submit" type="submit">Create project</button></div>
           </form>
           <div class="project-register-heading"><div><h2>Project register</h2><p class="muted" id="projectCount">Loading project records…</p></div><button class="primary-link founder-refresh" id="refreshProjects" type="button">Refresh register</button></div>
