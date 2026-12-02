@@ -37,6 +37,12 @@ The repository now contains:
 - Account recovery, member profile management, server-side validation and audit logging are incomplete.
 - No full production security or accessibility review has been completed.
 
+## Stage 4 branch update — role-based and multidisciplinary project foundation
+
+The `stage-4-frontend-integration` branch now includes a role-specific workspace view for approved member profiles, member routing after approval, primary project discipline metadata, optional project team UID assignment, and a Firestore rule allowing approved members to read only projects whose `teamUids` explicitly includes them. The supported disciplines include software, AI, hardware/electronics, robotics, R&D, cybersecurity, product/industrial design and business operations. See `docs/MIG-ROLE-AND-PROJECT-MODEL.md`.
+
+This branch update is not live on the production website. The project remains in Stage 4: the operational HR, finance, task, department and administrator workflows are not complete; scoped security and emulator/browser verification remain outstanding.
+
 ## Recommended next milestones
 
 1. Configure the GitHub Actions service-account secret and verify rules deployment.
