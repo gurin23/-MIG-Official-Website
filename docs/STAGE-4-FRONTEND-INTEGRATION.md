@@ -42,6 +42,24 @@ Local emulator support is configured for:
 
 Emulators are used only on `localhost` or `127.0.0.1` when the page URL includes `?emulator=1`. Hosted sessions continue to use the normal Firebase configuration. The workspace connects to the Auth, Firestore and Functions emulators; the sign-in page connects to Auth and Firestore emulators.
 
+## Additional workspace modules integrated
+
+### 4. Organisation directory
+- The Organisation view reads published department records from `publicContent`.
+- Founder-only publishing form creates department entries with a title, purpose, publisher UID and server timestamps.
+- Empty and error states are displayed without inserting demonstration departments.
+
+### 5. Resource library
+- The Resources view reads published resource entries from `publicContent`.
+- Founder-only publishing form accepts a title, description and HTTPS link.
+- Resource links open in a separate tab with `noopener noreferrer`.
+- Only published records are queried by the client; Firestore Rules restrict writes to the active administrator.
+
+### 6. Personal profile settings
+- The Settings view allows the signed-in user to update their Firebase Authentication display name.
+- The view displays the current sign-in email, provider and account UID.
+- Email and password changes are deliberately not exposed in this basic settings form.
+
 ## Security boundaries
 
 - The client-side Founder check controls presentation only; it is not the security boundary.
