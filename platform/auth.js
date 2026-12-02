@@ -1,12 +1,29 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore,doc,getDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore,doc,getDoc,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig,firebaseReady } from "../firebase-config.js";
 const ADMIN_EMAIL="ibrahimgurinmuhammad@gmail.com";
 const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.search).get("mode")==="register"?"register":"login";let confirmation=null,recaptcha=null,auth=null,db=null;
 function msg(s){$("message").textContent=s}
 function setMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
-async function routeUser(user){try{const a=await getDoc(doc(db,"admins",user.uid));const isAdmin=user.email?.toLowerCase()===ADMIN_EMAIL&&a.exists()&&a.data().active===true&&a.data().email?.toLowerCase()===ADMIN_EMAIL;location.replace(isAdmin?"../workspace/":"../member/");}catch(e){console.error(e);msg("Signed in, but your access level could not be checked. Check Firestore setup.");}}
+async function routeUser(user) {
+  try {
+    const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
+    const isAdmin =
+      user.email?.toLowerCase() === ADMIN_EMAIL &&
+      adminSnapshot.exists() &&
+      adminSnapshot.data().active === true &&
+      adminSnapshot.data().email?.toLowerCase() === ADMIN_EMAIL;
+    const localEmulator =
+      ["localhost", "127.0.0.1"].includes(location.hostname) &&
+      new URLSearchParams(location.search).get("emulator") === "1";
+    const destination = isAdmin ? "../workspace/" : "../member/";
+    location.replace(localEmulator ? `${destination}?emulator=1` : destination);
+  } catch (error) {
+    console.error(error);
+    msg("Signed in, but your access level could not be checked. Check Firestore setup.");
+  }
+}
 function errorText(e){
  const map={
  "auth/invalid-credential":"The email or password is incorrect. If this is a new account, choose Register first.",
@@ -37,12 +54,29 @@ function errorText(e){
 }
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
 if(!firebaseReady){msg("Firebase configuration is incomplete. Configure firebase-config.js before registering or signing in.");$("emailSubmit").disabled=$("googleBtn").disabled=$("sendCode").disabled=true;}
-else{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,user=>{if(user)routeUser(user);});}
+else {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  const useEmulators =
+    ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    new URLSearchParams(location.search).get("emulator") === "1";
+  if (useEmulators) {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099");
+    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+    console.info("MIG Platform: Connected to local Firebase emulators.");
+  } else {
+    console.info("MIG Platform: Using configured Firebase services.");
+  }
+  onAuthStateChanged(auth, user => {
+    if (user) routeUser(user);
+  });
+}
 $("emailForm").addEventListener("submit",async e=>{
  e.preventDefault();msg("");
  if(!auth){msg("Firebase did not initialise. Check firebase-config.js and reload.");return;}
  const submit=$("emailSubmit");submit.disabled=true;
- const old=submit.textContent;submit.textContent=mode==="register"?"Creating account…":"Signing in…";
+ const old=submit.textContent;submit.textContent=mode==="register"?"Creating account...":"Signing in...";
  try{
   if(mode==="register")await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
@@ -51,7 +85,7 @@ $("emailForm").addEventListener("submit",async e=>{
 });
 $("googleBtn").onclick=async()=>{
  if(!auth){msg("Firebase did not initialise. Check firebase-config.js and reload.");return;}
- const btn=$("googleBtn");btn.disabled=true;btn.textContent="Opening Google sign-in…";
+ const btn=$("googleBtn");btn.disabled=true;btn.textContent="Opening Google sign-in...";
  try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,provider);}
  catch(err){console.error("MIG Google sign-in error:",err);msg(errorText(err));}
  finally{btn.disabled=false;btn.textContent="Continue with Google";}
