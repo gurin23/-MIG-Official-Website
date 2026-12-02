@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, limit, addDoc, updateDoc, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
@@ -33,6 +33,8 @@ function setView(name) {
   $("menuToggle").setAttribute("aria-expanded","false");
   if (name === "founder") loadFounderPanel();
   if (name === "projects") loadProjects();
+  if (name === "organisation") loadDepartments();
+  if (name === "resources") loadResources();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
@@ -49,6 +51,10 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("accountStatus").textContent = profile && profile.status ? profile.status : "Authenticated";
   $("providerName").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("userId").textContent = user.uid;
+  $("displayNameInput").value = user.displayName || "";
+  $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
+  $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
+  $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
   window.migIsFounder = isFounder;
 }
@@ -241,6 +247,87 @@ async function saveProjectStatus(button) {
   }
 }
 
+
+function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
+  if (!items.length) {
+    target.innerHTML = `<div class="surface empty-state"><h2>${emptyTitle}</h2><p>${emptyText}</p></div>`;
+    return;
+  }
+  target.innerHTML = items.map(item => {
+    const link = kind === "resource" && /^https:\/\//i.test(item.url || "")
+      ? `<a class="module-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`
+      : "";
+    return `<article class="surface module-card"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small></article>`;
+  }).join("");
+}
+async function loadDepartments() {
+  const target = $("departmentList");
+  if (!db) return;
+  target.innerHTML = '<div class="surface empty-state">Loading departments…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "department");
+    items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
+    renderPublishedCards(target,items,"No published departments","The organisation directory has no published department records yet.","department");
+  } catch (error) {
+    console.error("MIG departments failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Directory unavailable</h2><p>Could not load published departments. Check Firestore connectivity and access rules.</p></div>';
+    showMessage(error.message || "Could not load departments.");
+  }
+}
+async function loadResources() {
+  const target = $("resourceList");
+  if (!db) return;
+  target.innerHTML = '<div class="surface empty-state">Loading resources…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "resource");
+    items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
+    renderPublishedCards(target,items,"No published resources","The resource library is empty until an administrator publishes its first item.","resource");
+  } catch (error) {
+    console.error("MIG resources failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load published resources. Check Firestore connectivity and access rules.</p></div>';
+    showMessage(error.message || "Could not load resources.");
+  }
+}
+async function publishDepartment(event) {
+  event.preventDefault();
+  if (!isFounder || !db) return;
+  const title = $("departmentName").value.trim();
+  const summary = $("departmentSummary").value.trim();
+  if (!title || !summary) return;
+  try {
+    await addDoc(collection(db,"publicContent"),{type:"department",title,summary,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+    $("departmentForm").reset(); showMessage("Department published."); await loadDepartments();
+  } catch(error) { console.error(error); showMessage(error.message || "Department could not be published."); }
+}
+async function publishResource(event) {
+  event.preventDefault();
+  if (!isFounder || !db) return;
+  const title = $("resourceTitle").value.trim();
+  const summary = $("resourceSummary").value.trim();
+  const url = $("resourceUrl").value.trim();
+  if (!title || !summary || !/^https:\/\//i.test(url)) { showMessage("Use a valid HTTPS resource link."); return; }
+  try {
+    await addDoc(collection(db,"publicContent"),{type:"resource",title,summary,url,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+    $("resourceForm").reset(); showMessage("Resource published."); await loadResources();
+  } catch(error) { console.error(error); showMessage(error.message || "Resource could not be published."); }
+}
+async function saveProfileSettings(event) {
+  event.preventDefault();
+  if (!auth?.currentUser) return;
+  const displayName = $("displayNameInput").value.trim();
+  if (!displayName) { showMessage("Enter a display name."); return; }
+  try {
+    await updateProfile(auth.currentUser,{displayName});
+    $("accountName").textContent = displayName;
+    $("profileName").textContent = displayName;
+    $("avatar").textContent = displayName.slice(0,1).toUpperCase();
+    $("profileAvatar").textContent = displayName.slice(0,1).toUpperCase();
+    showMessage("Profile display name updated.");
+  } catch(error) { console.error(error); showMessage(error.message || "Profile could not be updated."); }
+}
+
 async function start() {
   if (!firebaseReady) {
     $("loading").textContent = "Firebase configuration is incomplete. Please contact the platform administrator.";
@@ -277,6 +364,8 @@ async function start() {
         }
         isFounder = access.isFounder;
         setAccount(user, access.isAdmin, access.isFounder, profile);
+        $("departmentForm").hidden = !access.isFounder;
+        $("resourceForm").hidden = !access.isFounder;
         showWorkspace();
       } catch (error) {
         console.error("MIG access verification failed:", error);
