@@ -104,25 +104,50 @@ function renderMemberRows() {
   }).join("");
 }
 async function loadFounderPanel() {
-  if (!functions) return;
+  if (!db || !auth?.currentUser || !isFounder) return;
   $("memberRows").innerHTML = '<tr><td colspan="5">Loading member directory…</td></tr>';
   $("auditRows").innerHTML = '<tr><td colspan="4">Loading audit history…</td></tr>';
   try {
-    const [memberResult, departmentResult, auditResult] = await Promise.all([
-      httpsCallable(functions,"listMembers")({}),
-      httpsCallable(functions,"listDepartments")({}),
-      httpsCallable(functions,"listAuditLogs")({})
+    // Read-only directory data is fetched under the existing admin-only rules.
+    // Callable Functions remain responsible for privileged member mutations.
+    const [memberSnapshot, departmentSnapshot, auditSnapshot] = await Promise.all([
+      getDocs(query(collection(db,"userProfiles"),limit(100))),
+      getDocs(query(collection(db,"departments"),limit(100))),
+      getDocs(query(collection(db,"auditLogs"),limit(30)))
     ]);
-    memberCache = memberResult.data.members || [];
-    departments = departmentResult.data.departments || [];
+    memberCache = memberSnapshot.docs.map(item => {
+      const data = item.data();
+      return {
+        uid: item.id,
+        displayName: String(data.displayName || ""),
+        email: String(data.email || ""),
+        status: String(data.status || "pending"),
+        role: String(data.role || ""),
+        departmentId: String(data.departmentId || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+    departments = departmentSnapshot.docs.map(item => ({
+      id: item.id,
+      name: String(item.data().name || item.id)
+    })).sort((a,b) => a.name.localeCompare(b.name));
     $("memberCount").textContent = `${memberCache.length} member profile${memberCache.length===1?"":"s"}`;
     renderMemberRows();
-    const events = auditResult.data.events || [];
+    const events = auditSnapshot.docs.map(item => {
+      const data = item.data();
+      return {
+        id: item.id,
+        actorUid: String(data.actorUid || ""),
+        targetUid: String(data.targetUid || ""),
+        action: String(data.action || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
     $("auditRows").innerHTML = events.length ? events.map(event => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("") : '<tr><td colspan="4">No administrative activity recorded yet.</td></tr>';
   } catch (error) {
     console.error("Founder member directory failed:", error);
-    $("memberRows").innerHTML = '<tr><td colspan="5">The member directory could not load. Confirm that Stage 4 Cloud Functions have been deployed and try again.</td></tr>';
-    $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is unavailable until the backend is deployed.</td></tr>';
+    $("memberRows").innerHTML = '<tr><td colspan="5">The member directory could not load. Check the active Founder marker and Firestore read rules, then refresh.</td></tr>';
+    $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is unavailable. Check the Firestore connection and admin access.</td></tr>';
     showMessage(error.message || "Could not load member directory.");
   }
 }
