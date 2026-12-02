@@ -251,3 +251,52 @@ body{min-width:320px}
   .content-area{width:100%;max-width:100%}
   .project-form{padding:17px}
 }
+
+
+/* MIG custom select — replaces the inconsistent operating-system popup */
+.mig-select{position:relative;width:100%;min-width:0}
+.mig-select>select{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+.mig-select-trigger{
+  width:100%;min-height:50px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:12px 16px;border:1px solid rgba(190,151,235,.34);
+  border-radius:13px;background:linear-gradient(145deg,#1b1428,#151020);
+  color:#f7f1ff;text-align:left;font:500 13px/1.4 inherit;cursor:pointer;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.mig-select-trigger:hover,.mig-select.open .mig-select-trigger{
+  border-color:#a66be8;background:#211632;
+  box-shadow:0 0 0 3px rgba(166,107,232,.13);
+}
+.mig-select-trigger:focus-visible{outline:2px solid #d2a9ff;outline-offset:3px}
+.mig-select-chevron{font-size:20px;color:#cda8f5;transition:transform .18s ease}
+.mig-select.open .mig-select-chevron{transform:rotate(180deg)}
+.mig-select-menu{
+  position:absolute;z-index:60;top:calc(100% + 9px);left:0;right:0;
+  max-height:min(320px,45vh);overflow:auto;padding:7px;
+  border:1px solid rgba(190,151,235,.28);border-radius:15px;
+  background:rgba(21,15,33,.98);backdrop-filter:blur(20px);
+  box-shadow:0 22px 55px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.025);
+  transform-origin:top center;animation:mig-menu-in .16s ease-out;
+}
+.mig-select-menu[hidden]{display:none}
+.mig-select-option{
+  display:flex;width:100%;align-items:center;min-height:42px;
+  padding:10px 12px;border:0;border-radius:9px;
+  background:transparent;color:#d9d0e8;text-align:left;
+  font:500 13px/1.4 inherit;cursor:pointer;
+  transition:background .14s ease,color .14s ease;
+}
+.mig-select-option:hover,.mig-select-option:focus-visible{
+  outline:none;background:rgba(160,99,222,.17);color:#fff;
+}
+.mig-select-option.selected{
+  background:linear-gradient(100deg,rgba(132,66,204,.32),rgba(100,54,151,.18));
+  color:#e5caff;font-weight:700;
+}
+@keyframes mig-menu-in{from{opacity:0;transform:translateY(-5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.mig-select-trigger,.mig-select-chevron,.mig-select-option{transition:none}.mig-select-menu{animation:none}}
