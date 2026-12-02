@@ -25,18 +25,44 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Profile writes are performed only by trusted Cloud Functions/Admin SDK.
+    // Members may create only their own pending profile. Only an active
+    // administrator may review or change an existing member profile.
     match /userProfiles/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create, update, delete: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == "pending"
+        && !("role" in request.resource.data)
+        && request.resource.data.keys().hasOnly(["uid","displayName","email","status","createdAt","updatedAt"]);
+      allow update: if isActiveAdmin()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.displayName == resource.data.displayName
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "status","role","departmentId","reviewedAt","reviewedBy","updatedAt"
+        ])
+        && request.resource.data.status in ["pending","active","rejected","suspended"]
+        && (!("role" in request.resource.data)
+          || request.resource.data.role in ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"]);
+      allow delete: if false;
     }
 
-    // Audit history is readable by active administrators and appendable only
-    // by trusted backend code using the Admin SDK.
+    // Audit entries are append-only and can be created only by an active
+    // administrator acting as themselves. Clients cannot edit or erase history.
     match /auditLogs/{eventId} {
       allow read: if isActiveAdmin();
-      allow create, update, delete: if false;
+      allow create: if isActiveAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.targetUid is string
+        && request.resource.data.action is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly([
+          "actorUid","targetUid","action","before","after","createdAt"
+        ]);
+      allow update, delete: if false;
     }
 
     // Approved project members can read only projects that explicitly include their UID.
