@@ -94,3 +94,18 @@ These are syntax and formatting checks only. They do not demonstrate that the br
 ## Stage gate
 
 **Stage 4 is not yet declared complete.** The frontend integration and local emulator wiring are documented and static checks have passed, but end-to-end emulator and browser verification remains outstanding. Stage 5 (Testing and Security) must not be treated as started or completed by this document. Once the Stage 4 checks above pass, record the evidence and formally close Stage 4 before moving to Stage 5.
+
+
+## Multidisciplinary, project-centred workspace foundation — 2 December 2026
+
+### Organisational model
+MIG is not limited to software development. The project model supports software engineering, artificial intelligence, hardware and electronics, robotics and automation, research and development, cybersecurity, product and industrial design, business and operations, and multidisciplinary projects. Each project records a primary `discipline`, while `projectType: "cross-functional"` and `teamUids` establish the intended cross-discipline collaboration model.
+
+### Role-based workspace experience
+The shared workspace now includes a role-specific dashboard view for approved profiles with these assignable roles: Department Director, Project Manager, Employee, HR Manager, Finance Manager and Viewer. Founder and Administrator remain separately trusted roles. Each role view has distinct responsibilities and navigation content while using the same authentication, organisation shell and project system. A member account is routed from the member portal to the shared workspace only after its profile is active and has an assigned role.
+
+### Project assignments
+The shared workspace includes a project assignment view for approved members. It queries projects whose `teamUids` array includes the signed-in UID. Project creation now records a primary discipline and initializes the cross-functional team field. The Founder project register remains the organisation-wide management interface.
+
+### Important limits
+This is the frontend and data-contract foundation, not a claim that all department tools, task workflows, finance/HR records, team assignment controls, or role-scoped backend permissions are complete. Existing operational Firestore rules remain restrictive. Project team reads and role-specific writes must be implemented and verified in the next security pass before any confidential records are exposed. No production deployment or billing changes are included.
