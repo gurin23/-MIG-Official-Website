@@ -300,3 +300,20 @@ body{min-width:320px}
 }
 @keyframes mig-menu-in{from{opacity:0;transform:translateY(-5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.mig-select-trigger,.mig-select-chevron,.mig-select-option{transition:none}.mig-select-menu{animation:none}}
+
+
+/* Persistent account sign-out action */
+.sign-out-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:38px;padding:0 13px;border:1px solid rgba(190,151,235,.34);
+  border-radius:11px;background:rgba(111,63,157,.16);color:#e8d8fa;
+  font:600 12px/1 inherit;cursor:pointer;white-space:nowrap;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.sign-out-button:hover{background:rgba(137,79,193,.28);border-color:#a66be8}
+.sign-out-button:focus-visible{outline:2px solid #d2a9ff;outline-offset:3px}
+.sign-out-button span:first-child{font-size:17px;transform:rotate(45deg)}
+@media(max-width:680px){
+  .account-chip{gap:7px}.account-copy strong{max-width:125px}
+  .sign-out-button{min-height:36px;padding:0 9px;font-size:11px}
+}
