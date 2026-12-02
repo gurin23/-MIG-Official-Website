@@ -14,6 +14,16 @@ let isFounder = false;
 let currentView = "overview";
 let departments = [];
 let memberCache = [];
+let currentRole = "viewer";
+let currentProfile = null;
+const ROLE_WORKSPACES = {
+  department_director: {title:"Department Director Workspace",intro:"Lead your department, coordinate its people and align departmental work with MIG projects.",modules:[["Department operations","Review your department, goals and assigned responsibilities."],["Team coordination","Coordinate members and cross-functional contributions."],["Project oversight","Follow projects connected to your department."],["Department reporting","Prepare progress updates for organisational leadership."]]},
+  project_manager: {title:"Project Manager Workspace",intro:"Coordinate delivery across software, AI, hardware, research and other disciplines.",modules:[["Project portfolio","Monitor projects you lead and their milestones."],["Team coordination","Coordinate specialists from multiple departments."],["Tasks and delivery","Organise responsibilities, deadlines and dependencies."],["Risks and reporting","Track blockers and prepare project updates."]]},
+  employee: {title:"Employee Workspace",intro:"Your assigned work, project teams and professional development in MIG.",modules:[["My assignments","Review the work assigned to you."],["Project teams","Collaborate with specialists across MIG."],["Shared resources","Find approved project documentation and resources."],["Progress updates","Submit work and communicate blockers."]]},
+  hr_manager: {title:"Human Resources Workspace",intro:"Support MIG people operations, recruitment, onboarding and development.",modules:[["People directory","Work with authorised employee information."],["Recruitment","Coordinate applications and hiring workflows."],["Onboarding","Support new member onboarding and training."],["People development","Coordinate skills and development programmes."]]},
+  finance_manager: {title:"Finance Workspace",intro:"Support responsible financial planning and project-level financial oversight.",modules:[["Financial overview","Review authorised financial summaries."],["Project budgets","Coordinate approved project budget records."],["Expenses and procurement","Track authorised expense and purchasing workflows."],["Financial reporting","Prepare finance reports for approved stakeholders."]]},
+  viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]]}
+};
 
 function showMessage(message) {
   const toast = $("message");
@@ -27,16 +37,19 @@ function setView(name) {
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
-  const labels = {overview:"Overview",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
+  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = labels[name] || "Workspace";
   $("sidebar").classList.remove("open");
   $("menuToggle").setAttribute("aria-expanded","false");
   if (name === "founder") loadFounderPanel();
+  if (name === "my-workspace") loadMyProjects();
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
+  currentProfile = profile || null;
+  currentRole = isFounder ? "founder" : isAdmin ? "admin" : (profile && profile.role) || "viewer";
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
   const role = isFounder ? "Founder" : isAdmin ? "Administrator" : (profile && profile.role) || "Member";
   $("accountName").textContent = identity;
@@ -57,12 +70,35 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
   window.migIsFounder = isFounder;
+  $("roleWorkspaceNav").hidden = !(profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]);
+  if (profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]) renderRoleWorkspace(currentRole);
 }
 async function resolveAccess(user, db) {
   const marker = await getDoc(doc(db, "admins", user.uid));
   const data = marker.exists() ? marker.data() : {};
   const isAdmin = Boolean(user.email?.toLowerCase() === ADMIN_EMAIL && data.active === true && data.email?.toLowerCase() === ADMIN_EMAIL);
   return { isAdmin, isFounder: isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL };
+}
+function renderRoleWorkspace(role) {
+  const config = ROLE_WORKSPACES[role];
+  if (!config) return;
+  $("roleWorkspaceTitle").textContent = config.title;
+  $("roleWorkspaceIntro").textContent = config.intro;
+  $("roleWorkspaceModules").innerHTML = config.modules.map(([title,description]) => `<article class="workspace-card role-module"><span class="card-icon">◇</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></article>`).join("");
+}
+async function loadMyProjects() {
+  const target = $("myProjectList");
+  if (!db || !auth?.currentUser) return;
+  if (currentRole === "founder" || currentRole === "admin") { target.innerHTML = '<div class="surface empty-state">Use the organisation-wide project register to review all projects.</div>'; return; }
+  target.innerHTML = '<div class="surface empty-state">Loading project assignments…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50)));
+    const assigned = snap.docs.map(d => ({id:d.id,...d.data()}));
+    renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here.","project");
+  } catch(error) {
+    console.error("MIG assigned projects failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Your account may not yet have project access configured. Ask the project lead to confirm your assignment.</p></div>';
+  }
 }
 function showWorkspace() {
   $("loading").hidden = true;
@@ -170,8 +206,9 @@ function renderProjects(projects) {
   }
   $("projectList").innerHTML = projects.map(project => {
     const status = ["proposed","active","paused","completed","archived"].includes(project.status) ? project.status : "proposed";
+    const discipline = String(project.discipline || "other").replaceAll("_"," ");
     return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
-      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
+      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
       <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button></div>
@@ -208,6 +245,7 @@ async function createProject(event) {
   const title = $("projectTitle").value.trim();
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
+  const discipline = $("projectDiscipline").value;
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
@@ -386,6 +424,7 @@ $("menuToggle").addEventListener("click", () => {
 $("refreshMembers").addEventListener("click", loadFounderPanel);
 $("projectForm").addEventListener("submit", createProject);
 $("refreshProjects").addEventListener("click", loadProjects);
+$("refreshMyProjects").addEventListener("click", loadMyProjects);
 $("projectList").addEventListener("click", event => {
   const button = event.target.closest("[data-save-project-status]");
   if (button) saveProjectStatus(button);
