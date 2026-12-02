@@ -40,8 +40,7 @@ function setView(name) {
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = labels[name] || "Workspace";
-  $("sidebar").classList.remove("open");
-  $("menuToggle").setAttribute("aria-expanded","false");
+  closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (name === "my-workspace") loadMyProjects();
   if (name === "projects") loadProjects();
@@ -421,10 +420,28 @@ async function start() {
 }
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
+function closeMobileNavigation() {
+  $("sidebar").classList.remove("open");
+  $("sidebarBackdrop").classList.remove("active");
+  $("menuToggle").setAttribute("aria-expanded","false");
+}
 $("menuToggle").addEventListener("click", () => {
   const open = $("sidebar").classList.toggle("open");
-  $("menuToggle").setAttribute("aria-expanded", String(open));
+  $("sidebarBackdrop").classList.toggle("active",open);
+  $("menuToggle").setAttribute("aria-expanded",String(open));
 });
+$("sidebarBackdrop").addEventListener("click",closeMobileNavigation);
+document.addEventListener("keydown",event => {
+  if(event.key === "Escape") closeMobileNavigation();
+});
+const backToTop = $("backToTop");
+const updateBackToTop = () => { backToTop.hidden = window.scrollY < 420; };
+window.addEventListener("scroll",updateBackToTop,{passive:true});
+backToTop.addEventListener("click",() => {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:0,behavior:reducedMotion ? "auto" : "smooth"});
+});
+updateBackToTop();
 $("refreshMembers").addEventListener("click", loadFounderPanel);
 $("projectForm").addEventListener("submit", createProject);
 $("refreshProjects").addEventListener("click", loadProjects);
