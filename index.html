@@ -67,8 +67,63 @@ img,svg,video{max-width:100%;height:auto}
 <article class="focus"><div class="number">06</div><h3>Research & Strategy</h3><p>Understand users, preserve decisions and plan for sustainable growth.</p></article>
 </div></div></section>
 <section id="principles"><div class="wrap"><div class="section-head"><div><div class="eyebrow">03 / Principles</div><h2>Build with discipline. Grow with integrity.</h2></div></div><div class="duo"><article class="panel"><h3>How we work</h3><p>MIG is at an early founding stage. The work today is about learning, documenting, prototyping and building a responsible foundation. We value useful, demonstrable progress over claims that cannot yet be supported.</p></article><article class="panel"><h3>Our values</h3><p>These principles guide our decisions and collaborations.</p><div class="values"><span>Innovation</span><span>Excellence</span><span>Integrity</span><span>Learning</span><span>Collaboration</span><span>Responsibility</span></div></article></div></div></section>
-<section id="ecosystem"><div class="wrap"><div class="section-head"><div><div class="eyebrow">04 / MIG ecosystem</div><h2>One group. Multiple areas of innovation.</h2></div><p class="muted">These are areas MIG intends to develop, presented as a roadmap rather than claims that every service is already operational.</p></div><div class="focus-grid"><article class="focus"><div class="number">PRODUCT 01</div><h3>MIG Digital School</h3><p>A future learning platform for structured digital education.</p></article><article class="focus"><div class="number">PRODUCT 02</div><h3>MIG Data Sub</h3><p>A digital data-subscription platform concept within the MIG portfolio.</p></article><article class="focus"><div class="number">PRODUCT 03</div><h3>MIG Life</h3><p>An interactive digital-world concept exploring simulation and community experiences.</p></article></div></div></section><section id="organisation"><div class="wrap"><div class="section-head"><div><div class="eyebrow">05 / Organisation</div><h2>Designed to grow with the work.</h2></div><p class="muted">Proposed functions provide structure for future teams and responsibilities.</p></div><div class="focus-grid"><article class="focus"><div class="number">FUNCTION 01</div><h3>Engineering & Technology</h3><p>Software, infrastructure, product engineering and technical quality.</p></article><article class="focus"><div class="number">FUNCTION 02</div><h3>Research & Innovation</h3><p>Research, experimentation, responsible AI and new ideas.</p></article><article class="focus"><div class="number">FUNCTION 03</div><h3>Education & Development</h3><p>Learning programmes and skills development.</p></article><article class="focus"><div class="number">FUNCTION 04</div><h3>Operations & Governance</h3><p>Planning, records, policies and organisational coordination.</p></article><article class="focus"><div class="number">FUNCTION 05</div><h3>Design & Experience</h3><p>Brand, product design, accessibility and user experience.</p></article><article class="focus"><div class="number">FUNCTION 06</div><h3>Partnerships & Growth</h3><p>Community, collaboration, communications and sustainable growth.</p></article></div></div></section><section id="contact"><div class="wrap"><div class="eyebrow">06 / The next chapter</div><h2 style="font-size:clamp(30px,4vw,46px);letter-spacing:-.04em;margin:10px 0">A foundation for what comes next.</h2><p class="muted" style="max-width:620px">Join the MIG member space to view your account and organisation information. Administrator tools are available only to separately approved accounts.</p><div class="actions"><a class="btn" href="platform/?mode=register">Create an account</a><a class="btn secondary" href="platform/?mode=login">Login ↗</a></div></div></section>
+<section id="ecosystem"><div class="wrap"><div class="section-head"><div><div class="eyebrow">04 / MIG ecosystem</div><h2>One group. Multiple areas of innovation.</h2></div><p class="muted">These are areas MIG intends to develop, presented as a roadmap rather than claims that every service is already operational.</p></div><div class="focus-grid"><article class="focus"><div class="number">PRODUCT 01</div><h3>MIG Digital School</h3><p>A future learning platform for structured digital education.</p></article><article class="focus"><div class="number">PRODUCT 02</div><h3>MIG Data Sub</h3><p>A digital data-subscription platform concept within the MIG portfolio.</p></article><article class="focus"><div class="number">PRODUCT 03</div><h3>MIG Life</h3><p>An interactive digital-world concept exploring simulation and community experiences.</p></article></div></div></section><section id="organisation"><div class="wrap"><div class="section-head"><div><div class="eyebrow">05 / Organisation</div><h2>Designed to grow with the work.</h2></div><p class="muted">Proposed functions provide structure for future teams and responsibilities.</p></div><div class="focus-grid"><article class="focus"><div class="number">FUNCTION 01</div><h3>Engineering & Technology</h3><p>Software, infrastructure, product engineering and technical quality.</p></article><article class="focus"><div class="number">FUNCTION 02</div><h3>Research & Innovation</h3><p>Research, experimentation, responsible AI and new ideas.</p></article><article class="focus"><div class="number">FUNCTION 03</div><h3>Education & Development</h3><p>Learning programmes and skills development.</p></article><article class="focus"><div class="number">FUNCTION 04</div><h3>Operations & Governance</h3><p>Planning, records, policies and organisational coordination.</p></article><article class="focus"><div class="number">FUNCTION 05</div><h3>Design & Experience</h3><p>Brand, product design, accessibility and user experience.</p></article><article class="focus"><div class="number">FUNCTION 06</div><h3>Partnerships & Growth</h3><p>Community, collaboration, communications and sustainable growth.</p></article></div><div class="section-head" style="margin-top:42px"><div><div class="eyebrow">OFFICIAL DIRECTORY</div><h2>Published departments.</h2></div><p class="muted">Departments approved for publication by MIG leadership appear here automatically.</p></div><div id="publicDepartmentList" class="focus-grid" aria-live="polite"><article class="focus"><p class="muted">Loading published departments…</p></article></div></div></section><section id="contact"><div class="wrap"><div class="eyebrow">06 / The next chapter</div><h2 style="font-size:clamp(30px,4vw,46px);letter-spacing:-.04em;margin:10px 0">A foundation for what comes next.</h2><p class="muted" style="max-width:620px">Join the MIG member space to view your account and organisation information. Administrator tools are available only to separately approved accounts.</p><div class="actions"><a class="btn" href="platform/?mode=register">Create an account</a><a class="btn secondary" href="platform/?mode=login">Login ↗</a></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-row"><span><strong style="color:var(--ink)">MIG — Modern Innovation Group</strong><br>The beginning of something bigger.</span><span>© <span id="year"></span> MIG · Global technology organisation</span></div></footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const target = document.getElementById("publicDepartmentList");
+function showDirectoryMessage(message) {
+  const card = document.createElement("article");
+  card.className = "focus";
+  const text = document.createElement("p");
+  text.className = "muted";
+  text.textContent = message;
+  card.append(text);
+  target.replaceChildren(card);
+}
+async function loadPublicDepartments() {
+  try {
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const snapshot = await getDocs(query(
+      collection(db, "publicContent"),
+      where("published", "==", true),
+      limit(100)
+    ));
+    const departments = snapshot.docs
+      .map((item) => ({ id: item.id, ...item.data() }))
+      .filter((item) => item.type === "department")
+      .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+
+    if (!departments.length) {
+      showDirectoryMessage("No departments have been published yet. Please check back later.");
+      return;
+    }
+
+    const cards = departments.map((department, index) => {
+      const article = document.createElement("article");
+      article.className = "focus";
+      const number = document.createElement("div");
+      number.className = "number";
+      number.textContent = "DEPARTMENT " + String(index + 1).padStart(2, "0");
+      const heading = document.createElement("h3");
+      heading.textContent = department.title || "Department";
+      const description = document.createElement("p");
+      description.textContent = department.summary || "More information will be provided soon.";
+      article.append(number, heading, description);
+      return article;
+    });
+    target.replaceChildren(...cards);
+  } catch (error) {
+    console.error("MIG public department directory failed:", error);
+    showDirectoryMessage("The department directory is temporarily unavailable. Please try again later.");
+  }
+}
+loadPublicDepartments();
+</script>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body></html>
