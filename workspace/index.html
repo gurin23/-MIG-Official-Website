@@ -10,10 +10,19 @@
 <link rel="stylesheet" href="./workspace.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-<script type="module" src="./app.js?v=20261202-2"></script>
+<script type="module" src="./app.js?v=20261203-1"></script>
 </head>
 <body>
 <div id="loading" class="loading-screen" role="status">Verifying your MIG account…</div>
+<script>
+  window.__migWorkspaceReady = false;
+  window.setTimeout(() => {
+    if (window.__migWorkspaceReady) return;
+    const loading = document.getElementById("loading");
+    if (!loading) return;
+    loading.innerHTML = '<strong>MIG workspace is taking longer than expected.</strong><p>The application script may not have loaded, or Firebase may be unreachable. Check your connection and try again.</p><a class="primary-link" href="../platform/">Return to sign in</a> <button class="primary-link" type="button" onclick="location.reload()">Reload workspace</button>';
+  }, 15000);
+</script>
 <div id="signedOut" class="gate" hidden>
   <section class="gate-card">
     <div class="brand-mark">MIG</div>
