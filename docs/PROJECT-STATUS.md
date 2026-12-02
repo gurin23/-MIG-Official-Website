@@ -1,6 +1,6 @@
 # MIG Website — Project Status
 
-Last updated: 1 December 2026
+Last updated: 2 December 2026
 
 ## Implemented in this repository
 
@@ -47,6 +47,14 @@ The repository now contains:
 6. Replace browser-local workspace storage with authenticated cloud operations.
 7. Add member profile and noticeboard functionality with explicit access rules.
 8. Complete mobile, accessibility, security and recovery testing before launch.
+
+## Local integration and verification status
+
+The local development configuration now supports Firebase Emulator Suite for Authentication, Firestore and Cloud Functions. Emulator connections are activated only when the site is served from `localhost` or `127.0.0.1` with the `?emulator=1` query parameter. Normal hosted sessions continue to use the configured Firebase services. The sign-in route preserves this local-only parameter when redirecting to the Founder workspace or member portal.
+
+Local emulator ports: Authentication `9099`, Firestore `8080`, Cloud Functions `5001`, Emulator UI `4000`.
+
+Static validation recorded during this integration: JavaScript syntax checks passed for `platform/auth.js` and `workspace/app.js`; `firebase.json` parsed successfully; Git whitespace checks passed. These checks do not prove browser behaviour or successful Firestore operations.
 
 ## Stage 4 project register
 
