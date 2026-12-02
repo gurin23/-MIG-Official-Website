@@ -109,3 +109,17 @@ The shared workspace includes a project assignment view for approved members. It
 
 ### Important limits
 This is the frontend and data-contract foundation, not a claim that all department tools, task workflows, finance/HR records, team assignment controls, or role-scoped backend permissions are complete. Existing operational Firestore rules remain restrictive. Project team reads and role-specific writes must be implemented and verified in the next security pass before any confidential records are exposed. No production deployment or billing changes are included.
+
+
+## Floating shell and responsive interaction refinement — 2 December 2026
+
+A first focused UI refinement has been added on the `stage-4-floating-ui-refinement` branch:
+
+- Desktop workspace navigation is presented as a contained floating panel with a clear viewport inset, border, depth and backdrop treatment.
+- The workspace header remains available as a floating sticky surface without covering the content region.
+- Mobile navigation opens as an inset drawer with a dimmed backdrop; it closes from the backdrop or Escape key, and view navigation closes it consistently.
+- A floating back-to-top control appears only after the page has been scrolled, with reduced-motion support.
+- Toast notifications are layered above page content and positioned separately from the floating scroll control, including mobile safe-area spacing.
+- Focus-visible states and reduced-motion preferences are respected.
+
+This is a visual and interaction foundation only. It does not close Stage 4. Browser testing is still required at desktop, tablet and mobile widths, including long Founder tables, drawer focus/keyboard behaviour, toast overlap and actual device safe areas.
