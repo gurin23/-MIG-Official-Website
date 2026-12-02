@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, limit, addDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
+import { getAuth, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, limit, addDoc, updateDoc, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -250,7 +250,18 @@ async function start() {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    functions = getFunctions(app,"europe-west1");
+    functions = getFunctions(app, "europe-west1");
+    const useEmulators =
+      ["localhost", "127.0.0.1"].includes(location.hostname) &&
+      new URLSearchParams(location.search).get("emulator") === "1";
+    if (useEmulators) {
+      connectAuthEmulator(auth, "http://127.0.0.1:9099");
+      connectFirestoreEmulator(db, "127.0.0.1", 8080);
+      connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+      console.info("MIG: Connected to local Firebase emulators.");
+    } else {
+      console.info("MIG: Using configured Firebase services.");
+    }
     onAuthStateChanged(auth, async (user) => {
       if (!user) { showSignIn(); return; }
       try {
