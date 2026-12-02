@@ -434,6 +434,83 @@ $("sidebarBackdrop").addEventListener("click",closeMobileNavigation);
 document.addEventListener("keydown",event => {
   if(event.key === "Escape") closeMobileNavigation();
 });
+function setupMigDisciplineSelect() {
+  const native = $("projectDiscipline");
+  const control = $("projectDisciplineControl");
+  const trigger = $("projectDisciplineTrigger");
+  const valueLabel = $("projectDisciplineValue");
+  const menu = $("projectDisciplineMenu");
+  if (!native || !control || !trigger || !menu) return;
+
+  const options = Array.from(native.options);
+  let activeIndex = Math.max(0, options.findIndex(option => option.value === native.value));
+
+  menu.innerHTML = options.map((option, index) =>
+    `<button class="mig-select-option" type="button" role="option" data-index="${index}" data-value="${escapeHtml(option.value)}" aria-selected="${option.selected}">${escapeHtml(option.textContent)}</button>`
+  ).join("");
+
+  const optionButtons = () => Array.from(menu.querySelectorAll(".mig-select-option"));
+  function syncSelection() {
+    const selectedIndex = Math.max(0, options.findIndex(option => option.value === native.value));
+    activeIndex = selectedIndex;
+    valueLabel.textContent = options[selectedIndex].textContent;
+    optionButtons().forEach((button, index) => {
+      button.setAttribute("aria-selected", String(index === selectedIndex));
+      button.classList.toggle("selected", index === selectedIndex);
+    });
+  }
+  function closeMenu(returnFocus = false) {
+    menu.hidden = true;
+    control.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+    if (returnFocus) trigger.focus();
+  }
+  function openMenu() {
+    menu.hidden = false;
+    control.classList.add("open");
+    trigger.setAttribute("aria-expanded", "true");
+    const selected = optionButtons()[activeIndex];
+    selected?.scrollIntoView({block:"nearest"});
+  }
+  function choose(index) {
+    const option = options[index];
+    if (!option) return;
+    native.value = option.value;
+    native.dispatchEvent(new Event("change", {bubbles:true}));
+    syncSelection();
+    closeMenu(true);
+  }
+
+  optionButtons().forEach(button => {
+    button.addEventListener("click", () => choose(Number(button.dataset.index)));
+    button.addEventListener("pointerenter", () => { activeIndex = Number(button.dataset.index); });
+  });
+  trigger.addEventListener("click", () => menu.hidden ? openMenu() : closeMenu());
+  trigger.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (menu.hidden) openMenu();
+      activeIndex = (activeIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+      optionButtons()[activeIndex]?.scrollIntoView({block:"nearest"});
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      activeIndex = event.key === "Home" ? 0 : options.length - 1;
+      if (menu.hidden) openMenu();
+      optionButtons()[activeIndex]?.scrollIntoView({block:"nearest"});
+    } else if (event.key === "Enter" || event.key === " ") {
+      if (!menu.hidden) { event.preventDefault(); choose(activeIndex); }
+    } else if (event.key === "Escape" && !menu.hidden) {
+      event.preventDefault(); closeMenu(true);
+    }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!control.contains(event.target)) closeMenu();
+  });
+  $("projectForm")?.addEventListener("reset", () => requestAnimationFrame(syncSelection));
+  native.addEventListener("change", syncSelection);
+  syncSelection();
+}
+
 const backToTop = $("backToTop");
 const updateBackToTop = () => { backToTop.hidden = window.scrollY < 420; };
 window.addEventListener("scroll",updateBackToTop,{passive:true});
@@ -461,4 +538,5 @@ $("signOut").addEventListener("click", async () => {
   try { await signOut(auth); location.replace("../platform/"); }
   catch (error) { console.error(error); showMessage("Sign out failed. Please try again."); }
 });
+setupMigDisciplineSelect();
 start();
