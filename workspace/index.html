@@ -29,6 +29,7 @@
     <div class="workspace-label">WORKSPACE</div>
     <nav class="nav-list" aria-label="Workspace navigation">
       <button class="nav-item active" data-view="overview"><span>◫</span>Overview</button>
+      <button class="nav-item" data-view="my-workspace" id="roleWorkspaceNav" hidden><span>▦</span>My Workspace</button>
       <button class="nav-item" data-view="profile"><span>◎</span>My profile</button>
       <button class="nav-item" data-view="organisation"><span>⌘</span>Organisation</button>
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
@@ -38,14 +39,15 @@
     </nav>
     <div class="sidebar-bottom">
       <div class="security-note"><strong>Account access</strong><span>Permissions are verified against Firebase.</span></div>
-      <button class="signout" id="signOut">↪ Sign out</button>
+      <button class="signout" id="signOutSidebar" type="button">↪ Sign out</button>
     </div>
   </aside>
+  <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
   <main class="main-panel">
     <header class="topbar">
       <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <div><div class="eyebrow">MODERN INNOVATION GROUP</div><div class="top-title" id="pageTitle">Overview</div></div>
-      <div class="account-chip"><span class="avatar" id="avatar">M</span><span class="account-copy"><strong id="accountName">Loading…</strong><small id="accountRole">Checking access</small></span></div>
+      <div class="account-chip"><span class="avatar" id="avatar">M</span><span class="account-copy"><strong id="accountName">Loading…</strong><small id="accountRole">Checking access</small></span><button class="sign-out-button" id="signOutHeader" type="button" title="Sign out"><span aria-hidden="true">↗</span><span>Sign out</span></button></div>
     </header>
     <div class="content-area">
       <section class="view active" id="view-overview">
@@ -62,12 +64,18 @@
         </div>
         <div class="notice"><strong>Platform status</strong><p>This is the unified workspace foundation. Live project records, team data, announcements and role-specific tools will be connected in the next implementation stage. No sample records are being displayed.</p></div>
       </section>
+      <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
       <section class="view" id="view-profile">
         <div class="page-heading"><div class="eyebrow">ACCOUNT</div><h1>My profile</h1><p class="muted">Your authenticated account information.</p></div>
         <div class="surface profile-panel"><div class="profile-avatar" id="profileAvatar">M</div><div><h2 id="profileName">Loading…</h2><p class="muted" id="profileEmail">—</p><span class="role-pill" id="profileRole">Checking access</span></div></div>
         <div class="surface detail-panel"><div class="detail-row"><span>Account status</span><strong id="accountStatus">Authenticated</strong></div><div class="detail-row"><span>Access level</span><strong id="profileAccess">Checking…</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="providerName">—</strong></div><div class="detail-row"><span>User ID</span><code id="userId">—</code></div></div>
       </section>
-      <section class="view" id="view-organisation"><div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Official organisation information and structure.</p></div><div class="surface empty-state"><h2>Organisation directory</h2><p>Organisation records will appear here when the approved directory and role permissions are implemented. No placeholder departments or employees are being shown.</p></div></section>
+      <section class="view" id="view-organisation">
+        <div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Published organisation structure and departments.</p></div>
+        <form id="departmentForm" class="surface module-form" hidden><h2>Publish a department</h2><label for="departmentName">Department name</label><input id="departmentName" maxlength="80" required placeholder="e.g. Engineering"><label for="departmentSummary">Purpose</label><textarea id="departmentSummary" maxlength="400" rows="2" required placeholder="What this department is responsible for"></textarea><button class="primary-link" type="submit">Publish department</button></form>
+        <div class="module-toolbar"><h2>Departments</h2><button class="primary-link founder-refresh" id="refreshDepartments" type="button">Refresh</button></div>
+        <div id="departmentList" class="module-list"><div class="surface empty-state">Loading published departments…</div></div>
+      </section>
       <section class="view" id="view-projects">
         <div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Manage the official MIG project register. Access is restricted to the verified Founder administrator.</p></div>
         <div id="projectsRestricted" class="surface empty-state" hidden><h2>Restricted workspace</h2><p>Project records are internal organisational data. Your account does not have permission to view or manage this register.</p></div>
@@ -76,13 +84,30 @@
             <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder only</span></div>
             <label for="projectTitle">Project name</label><input id="projectTitle" name="title" maxlength="100" required placeholder="e.g. MIG Digital School">
             <label for="projectSummary">Project summary</label><textarea id="projectSummary" name="summary" maxlength="600" rows="3" required placeholder="Purpose, intended outcome and scope"></textarea>
+            <label id="projectDisciplineLabel">Primary discipline</label>
+            <div class="mig-select" id="projectDisciplineControl">
+              <select id="projectDiscipline" name="discipline" required tabindex="-1" aria-hidden="true">
+                <option value="software">Software Engineering</option><option value="artificial_intelligence">Artificial Intelligence</option><option value="hardware">Hardware & Electronics</option><option value="robotics">Robotics & Automation</option><option value="research">Research & Development</option><option value="cybersecurity">Cybersecurity</option><option value="product_design">Product & Industrial Design</option><option value="business_operations">Business & Operations</option><option value="other">Other / Multidisciplinary</option>
+              </select>
+              <button class="mig-select-trigger" id="projectDisciplineTrigger" type="button" aria-labelledby="projectDisciplineLabel projectDisciplineValue" aria-haspopup="listbox" aria-expanded="false">
+                <span id="projectDisciplineValue">Software Engineering</span><span class="mig-select-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div class="mig-select-menu" id="projectDisciplineMenu" role="listbox" aria-labelledby="projectDisciplineLabel" hidden></div>
+            </div>
+            <p class="muted">Projects can involve several disciplines. Select the primary discipline; cross-functional team support is part of the MIG project model.</p>
+            <label for="projectTeamUids">Project team member UIDs (optional)</label><input id="projectTeamUids" name="teamUids" maxlength="2000" placeholder="Paste approved member UIDs, separated by commas"><p class="muted">Use member UIDs from Founder Control. Only approved members should be assigned.</p>
             <div class="project-form-actions"><label class="project-status-label" for="projectStatus">Initial status<select id="projectStatus" name="status"><option value="proposed">Proposed</option><option value="active">Active</option><option value="paused">Paused</option></select></label><button class="primary-link project-submit" type="submit">Create project</button></div>
           </form>
           <div class="project-register-heading"><div><h2>Project register</h2><p class="muted" id="projectCount">Loading project records…</p></div><button class="primary-link founder-refresh" id="refreshProjects" type="button">Refresh register</button></div>
           <div id="projectList" class="project-list"><div class="surface empty-state">Loading project records…</div></div>
         </div>
       </section>
-      <section class="view" id="view-resources"><div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Official documents, policies and learning materials.</p></div><div class="surface empty-state"><h2>Resource library</h2><p>The library will be populated from approved organisation documents in a later stage.</p></div></section>
+      <section class="view" id="view-resources">
+        <div class="page-heading"><div class="eyebrow">KNOWLEDGE</div><h1>Resources</h1><p class="muted">Published policies, guides and learning materials.</p></div>
+        <form id="resourceForm" class="surface module-form" hidden><h2>Publish a resource</h2><label for="resourceTitle">Resource title</label><input id="resourceTitle" maxlength="120" required placeholder="Resource title"><label for="resourceSummary">Description</label><textarea id="resourceSummary" maxlength="600" rows="2" required placeholder="What is this resource for?"></textarea><label for="resourceUrl">Resource link (HTTPS)</label><input id="resourceUrl" type="url" required placeholder="https://…"><button class="primary-link" type="submit">Publish resource</button></form>
+        <div class="module-toolbar"><h2>Resource library</h2><button class="primary-link founder-refresh" id="refreshResources" type="button">Refresh</button></div>
+        <div id="resourceList" class="module-list"><div class="surface empty-state">Loading published resources…</div></div>
+      </section>
       <section class="view" id="view-founder">
         <div class="page-heading"><div class="eyebrow">FOUNDER AUTHORITY</div><h1>Founder Control Centre</h1><p class="muted">Review membership requests and manage approved member roles and status.</p></div>
         <div class="founder-toolbar"><div><strong id="memberCount">Members</strong><p class="muted">Showing up to 100 most recently created profiles.</p></div><button class="primary-link founder-refresh" id="refreshMembers" type="button">Refresh directory</button></div>
@@ -91,11 +116,15 @@
         <section class="founder-audit"><h2>Recent administrative activity</h2><div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Action</th><th>Actor UID</th><th>Target UID</th><th>Time</th></tr></thead><tbody id="auditRows"><tr><td colspan="4">Loading audit history…</td></tr></tbody></table></div></section>
         <p class="founder-help muted">Administrator and Founder accounts are protected from ordinary member actions. Administrator authority remains a separate trusted process.</p>
       </section>
-      <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Account and workspace preferences.</p></div><div class="surface empty-state"><h2>Workspace settings</h2><p>Account security and personal preferences will be added after role and profile data are implemented.</p></div></section>
+      <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Manage your account display name and review security information.</p></div>
+        <form id="profileSettingsForm" class="surface module-form"><h2>Personal profile</h2><label for="displayNameInput">Display name</label><input id="displayNameInput" maxlength="80" required><p class="muted">This updates your Firebase Authentication profile. Your sign-in email and password are not changed here.</p><button class="primary-link" type="submit">Save profile</button></form>
+        <div class="surface detail-panel"><div class="detail-row"><span>Signed-in email</span><strong id="settingsEmail">—</strong></div><div class="detail-row"><span>Authentication provider</span><strong id="settingsProvider">—</strong></div><div class="detail-row"><span>Account UID</span><code id="settingsUid">—</code></div></div>
+      </section>
     </div>
     <footer class="app-footer">MIG · Modern Innovation Group <span>Unified workspace foundation</span></footer>
   </main>
 </div>
+<button class="back-to-top" id="backToTop" type="button" aria-label="Back to top" title="Back to top" hidden><span aria-hidden="true">↑</span></button>
 <div id="message" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

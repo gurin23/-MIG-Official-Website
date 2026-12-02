@@ -79,3 +79,241 @@
 .project-card-actions select{flex:1;min-width:0}
 .project-empty{grid-column:1/-1}
 @media(max-width:680px){.project-list{grid-template-columns:1fr}.project-form-actions,.project-form-heading,.project-register-heading{align-items:stretch;flex-direction:column}.project-submit,.project-register-heading .founder-refresh{width:100%;justify-content:center}}
+
+/* Stage 4 organisation, resource and account settings modules */
+.module-form{padding:20px;margin:0 0 20px;display:grid;gap:9px}
+.module-form h2,.module-toolbar h2{font-size:16px;margin:0 0 5px}
+.module-form label{font-size:11px;font-weight:700;color:#d9cce9}
+.module-form input,.module-form textarea{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #493b5e;border-radius:9px;background:#100c1a;color:#eee7fa;font:inherit;font-size:12px}
+.module-form textarea{resize:vertical;min-height:70px}
+.module-form .primary-link{justify-self:start;margin:5px 0 0;border:0;cursor:pointer;font:inherit;font-size:11px}
+.module-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 13px}
+.module-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.module-card{padding:18px;min-width:0}
+.module-card h3{font-size:15px;margin:0 0 8px;overflow-wrap:anywhere}
+.module-card p{font-size:12px;color:var(--mig-muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.module-card small{display:block;color:var(--mig-muted);font-size:10px;margin-top:12px}
+.module-link{display:inline-block;color:#d8b7ff;font-size:12px;font-weight:700;text-decoration:none}
+.module-link:hover{text-decoration:underline}
+@media(max-width:680px){.module-list{grid-template-columns:1fr}.module-toolbar{align-items:stretch;flex-direction:column}}
+
+/* Role-based workspace and multidisciplinary project metadata */
+.role-module{cursor:default;min-height:145px}
+.role-module:hover{transform:none}
+#projectForm select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--mig-line);border-radius:10px;background:var(--mig-panel2);color:var(--mig-text);font:inherit;font-size:12px}
+#projectForm>.muted{font-size:11px;margin:0 0 8px}
+.project-card-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.project-card-meta small{text-transform:capitalize}
+
+
+/* Stage 4 UI refinement — purposeful floating shell and responsive controls */
+:root{
+  --mig-float-bg:rgba(17,12,27,.88);
+  --mig-float-border:rgba(190,151,235,.2);
+  --mig-float-shadow:0 22px 60px rgba(0,0,0,.34);
+}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{min-width:320px}
+.app-layout{grid-template-columns:270px minmax(0,1fr);gap:0}
+.sidebar{
+  position:sticky;top:16px;height:calc(100vh - 32px);height:calc(100dvh - 32px);
+  box-sizing:border-box;margin:16px 0 16px 16px;padding:22px 15px 14px;
+  border:1px solid var(--mig-float-border);border-radius:22px;
+  background:linear-gradient(160deg,rgba(27,19,42,.97),rgba(12,9,20,.96));
+  box-shadow:var(--mig-float-shadow);backdrop-filter:blur(18px);
+}
+.brand{padding-bottom:24px}
+.nav-list{gap:7px}
+.nav-item{min-height:44px;border-radius:12px}
+.nav-item:focus-visible,.signout:focus-visible,.mobile-menu:focus-visible,
+.primary-link:focus-visible,.workspace-card:focus-visible,.back-to-top:focus-visible{
+  outline:2px solid #d5b2ff;outline-offset:3px;
+}
+.main-panel{min-height:100vh}
+.topbar{
+  position:sticky;top:12px;z-index:12;box-sizing:border-box;
+  min-height:74px;margin:12px clamp(14px,2.3vw,32px) 0;
+  padding:12px clamp(16px,2.5vw,34px);
+  border:1px solid var(--mig-float-border);border-radius:18px;
+  background:var(--mig-float-bg);backdrop-filter:blur(18px);
+  box-shadow:0 14px 42px rgba(0,0,0,.2);
+}
+.content-area{padding-top:clamp(24px,3.2vw,42px)}
+.welcome,.surface,.notice,.workspace-card,.project-card{
+  box-shadow:0 10px 30px rgba(0,0,0,.12);
+}
+.workspace-card,.project-card,.module-card,.surface,.notice{
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.workspace-card:hover,.project-card:hover,.module-card:hover{
+  transform:translateY(-2px);border-color:#76539b;
+  box-shadow:0 18px 38px rgba(0,0,0,.24);
+}
+.sidebar-backdrop{display:none}
+.back-to-top{
+  position:fixed;z-index:30;right:26px;bottom:24px;
+  width:48px;height:48px;display:grid;place-items:center;
+  border:1px solid rgba(218,190,255,.38);border-radius:16px;
+  background:linear-gradient(145deg,#bd83ff,#7836df);
+  color:#170d28;font:800 23px/1 system-ui;cursor:pointer;
+  box-shadow:0 12px 32px rgba(0,0,0,.34);
+  transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease;
+}
+.back-to-top:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(0,0,0,.42)}
+.back-to-top[hidden]{display:none}
+.toast{z-index:40;bottom:86px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 12px 34px rgba(0,0,0,.28)}
+@media(max-width:850px){
+  .app-layout{grid-template-columns:230px minmax(0,1fr)}
+  .sidebar{margin-left:12px}
+  .topbar{margin-inline:14px}
+}
+@media(max-width:680px){
+  .app-layout{display:block}
+  .sidebar{
+    position:fixed;z-index:22;left:12px;top:12px;
+    width:min(300px,calc(100vw - 24px));height:calc(100vh - 24px);height:calc(100dvh - 24px);
+    margin:0;padding:20px 14px 14px;border-radius:22px;
+    border:1px solid var(--mig-float-border);
+    background:rgba(16,11,25,.96);backdrop-filter:blur(22px);
+    box-shadow:0 28px 80px rgba(0,0,0,.58);
+  }
+  .sidebar-backdrop{
+    position:fixed;inset:0;z-index:21;display:block;
+    border:0;background:rgba(4,3,8,.62);backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .2s ease,visibility .2s ease;
+  }
+  .sidebar-backdrop.active{opacity:1;visibility:visible;pointer-events:auto}
+  .topbar{top:8px;min-height:66px;margin:8px 10px 0;padding:10px 12px;border-radius:16px}
+  .content-area{padding:20px 14px 34px}
+  .back-to-top{right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:15px}
+  .toast{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+  .account-copy strong{max-width:112px}
+}
+@media(hover:none){
+  .workspace-card:hover,.project-card:hover,.module-card:hover,.back-to-top:hover{transform:none;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .sidebar-backdrop,.back-to-top,.workspace-card,.project-card,.module-card{transition:none}
+}
+
+
+/* Stage 4 refinement follow-up — consistent sizing and native control styling */
+.content-area{
+  box-sizing:border-box;
+  width:100%;
+  max-width:1360px;
+}
+.project-form{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  margin-inline:auto;
+  border-color:rgba(190,151,235,.24);
+  background:linear-gradient(145deg,rgba(26,19,40,.98),rgba(17,13,27,.98));
+  box-shadow:0 18px 46px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.project-form input,
+.project-form textarea,
+.project-form select,
+.project-status-label select,
+.project-card select,
+.founder-filters select{
+  box-sizing:border-box;
+  color-scheme:dark;
+  accent-color:#a96aff;
+}
+.project-form select option,
+.project-status-label select option,
+.project-card select option,
+.founder-filters select option{
+  background:#171121;
+  color:#f3edf9;
+}
+#projectForm select{
+  min-height:48px;
+  padding:11px 42px 11px 14px;
+  border:1px solid rgba(190,151,235,.32);
+  border-radius:12px;
+  background-color:#171121;
+  color:#f7f4ff;
+  color-scheme:dark;
+  font-size:13px;
+}
+#projectForm select:focus-visible,
+.project-form input:focus-visible,
+.project-form textarea:focus-visible{
+  outline:2px solid #bd83ff;
+  outline-offset:2px;
+}
+@media(max-width:680px){
+  .content-area{width:100%;max-width:100%}
+  .project-form{padding:17px}
+}
+
+
+/* MIG custom select — replaces the inconsistent operating-system popup */
+.mig-select{position:relative;width:100%;min-width:0}
+.mig-select>select{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+.mig-select-trigger{
+  width:100%;min-height:50px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:12px 16px;border:1px solid rgba(190,151,235,.34);
+  border-radius:13px;background:linear-gradient(145deg,#1b1428,#151020);
+  color:#f7f1ff;text-align:left;font-family:inherit;font-size:13px;line-height:1.4;font-weight:500;cursor:pointer;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.mig-select-trigger:hover,.mig-select.open .mig-select-trigger{
+  border-color:#a66be8;background:#211632;
+  box-shadow:0 0 0 3px rgba(166,107,232,.13);
+}
+.mig-select-trigger:focus-visible{outline:2px solid #d2a9ff;outline-offset:3px}
+.mig-select-chevron{font-size:20px;color:#cda8f5;transition:transform .18s ease}
+.mig-select.open .mig-select-chevron{transform:rotate(180deg)}
+.mig-select-menu{
+  position:absolute;z-index:60;top:calc(100% + 9px);left:0;right:0;
+  max-height:min(320px,45vh);overflow:auto;padding:7px;
+  border:1px solid rgba(190,151,235,.28);border-radius:15px;
+  background:rgba(21,15,33,.98);backdrop-filter:blur(20px);
+  box-shadow:0 22px 55px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.025);
+  transform-origin:top center;animation:mig-menu-in .16s ease-out;
+}
+.mig-select-menu[hidden]{display:none}
+.mig-select-option{
+  display:flex;width:100%;align-items:center;min-height:42px;
+  padding:10px 12px;border:0;border-radius:9px;
+  background:transparent;color:#d9d0e8;text-align:left;
+  font-family:inherit;font-size:13px;line-height:1.4;font-weight:500;cursor:pointer;
+  transition:background .14s ease,color .14s ease;
+}
+.mig-select-option:hover,.mig-select-option:focus-visible{
+  outline:none;background:rgba(160,99,222,.17);color:#fff;
+}
+.mig-select-option.selected{
+  background:linear-gradient(100deg,rgba(132,66,204,.32),rgba(100,54,151,.18));
+  color:#e5caff;font-weight:700;
+}
+@keyframes mig-menu-in{from{opacity:0;transform:translateY(-5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.mig-select-trigger,.mig-select-chevron,.mig-select-option{transition:none}.mig-select-menu{animation:none}}
+
+
+/* Persistent account sign-out action */
+.sign-out-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:38px;padding:0 13px;border:1px solid rgba(190,151,235,.34);
+  border-radius:11px;background:rgba(111,63,157,.16);color:#e8d8fa;
+  font:600 12px/1 inherit;cursor:pointer;white-space:nowrap;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.sign-out-button:hover{background:rgba(137,79,193,.28);border-color:#a66be8}
+.sign-out-button:focus-visible{outline:2px solid #d2a9ff;outline-offset:3px}
+.sign-out-button span:first-child{font-size:17px;transform:rotate(45deg)}
+@media(max-width:680px){
+  .account-chip{gap:7px}.account-copy strong{max-width:125px}
+  .sign-out-button{min-height:36px;padding:0 9px;font-size:11px}
+}

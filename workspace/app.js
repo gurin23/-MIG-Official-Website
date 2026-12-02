@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, limit, addDoc, updateDoc, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
+import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, writeBatch, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,11 +8,21 @@ const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
 let auth;
 let db;
-let functions;
 let isFounder = false;
 let currentView = "overview";
 let departments = [];
 let memberCache = [];
+let currentRole = "viewer";
+let currentProfile = null;
+const ROLE_WORKSPACES = {
+  department_director: {title:"Department Director Workspace",intro:"Lead your department, coordinate its people and align departmental work with MIG projects.",modules:[["Department operations","Review your department, goals and assigned responsibilities."],["Team coordination","Coordinate members and cross-functional contributions."],["Project oversight","Follow projects connected to your department."],["Department reporting","Prepare progress updates for organisational leadership."]]},
+  project_manager: {title:"Project Manager Workspace",intro:"Coordinate delivery across software, AI, hardware, research and other disciplines.",modules:[["Project portfolio","Monitor projects you lead and their milestones."],["Team coordination","Coordinate specialists from multiple departments."],["Tasks and delivery","Organise responsibilities, deadlines and dependencies."],["Risks and reporting","Track blockers and prepare project updates."]]},
+  employee: {title:"Employee Workspace",intro:"Your assigned work, project teams and professional development in MIG.",modules:[["My assignments","Review the work assigned to you."],["Project teams","Collaborate with specialists across MIG."],["Shared resources","Find approved project documentation and resources."],["Progress updates","Submit work and communicate blockers."]]},
+  hr_manager: {title:"Human Resources Workspace",intro:"Support MIG people operations, recruitment, onboarding and development.",modules:[["People directory","Work with authorised employee information."],["Recruitment","Coordinate applications and hiring workflows."],["Onboarding","Support new member onboarding and training."],["People development","Coordinate skills and development programmes."]]},
+  finance_manager: {title:"Finance Workspace",intro:"Support responsible financial planning and project-level financial oversight.",modules:[["Financial overview","Review authorised financial summaries."],["Project budgets","Coordinate approved project budget records."],["Expenses and procurement","Track authorised expense and purchasing workflows."],["Financial reporting","Prepare finance reports for approved stakeholders."]]},
+  admin: {title:"Administrator Workspace",intro:"Manage authorised platform and organisational operations.",modules:[["Member administration","Review authorised member and access requests."],["Department directory","Maintain approved organisational structure."],["Platform operations","Monitor workspace settings and service health."],["Audit and governance","Review administrative activity and approved records."]]},
+  viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]]}
+};
 
 function showMessage(message) {
   const toast = $("message");
@@ -27,14 +36,18 @@ function setView(name) {
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
-  const labels = {overview:"Overview",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
+  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = labels[name] || "Workspace";
-  $("sidebar").classList.remove("open");
-  $("menuToggle").setAttribute("aria-expanded","false");
+  closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
+  if (name === "my-workspace") loadMyProjects();
   if (name === "projects") loadProjects();
+  if (name === "organisation") loadDepartments();
+  if (name === "resources") loadResources();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
+  currentProfile = profile || null;
+  currentRole = isFounder ? "founder" : isAdmin ? "admin" : (profile && profile.role) || "viewer";
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
   const role = isFounder ? "Founder" : isAdmin ? "Administrator" : (profile && profile.role) || "Member";
   $("accountName").textContent = identity;
@@ -49,14 +62,41 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("accountStatus").textContent = profile && profile.status ? profile.status : "Authenticated";
   $("providerName").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("userId").textContent = user.uid;
+  $("displayNameInput").value = user.displayName || "";
+  $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
+  $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
+  $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
   window.migIsFounder = isFounder;
+  $("roleWorkspaceNav").hidden = !(profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]);
+  if (profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]) renderRoleWorkspace(currentRole);
 }
 async function resolveAccess(user, db) {
   const marker = await getDoc(doc(db, "admins", user.uid));
   const data = marker.exists() ? marker.data() : {};
   const isAdmin = Boolean(user.email?.toLowerCase() === ADMIN_EMAIL && data.active === true && data.email?.toLowerCase() === ADMIN_EMAIL);
   return { isAdmin, isFounder: isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL };
+}
+function renderRoleWorkspace(role) {
+  const config = ROLE_WORKSPACES[role];
+  if (!config) return;
+  $("roleWorkspaceTitle").textContent = config.title;
+  $("roleWorkspaceIntro").textContent = config.intro;
+  $("roleWorkspaceModules").innerHTML = config.modules.map(([title,description]) => `<article class="workspace-card role-module"><span class="card-icon">◇</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></article>`).join("");
+}
+async function loadMyProjects() {
+  const target = $("myProjectList");
+  if (!db || !auth?.currentUser) return;
+  if (currentRole === "founder" || currentRole === "admin") { target.innerHTML = '<div class="surface empty-state">Use the organisation-wide project register to review all projects.</div>'; return; }
+  target.innerHTML = '<div class="surface empty-state">Loading project assignments…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50)));
+    const assigned = snap.docs.map(d => ({id:d.id,...d.data()}));
+    renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here.","project");
+  } catch(error) {
+    console.error("MIG assigned projects failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Your account may not yet have project access configured. Ask the project lead to confirm your assignment.</p></div>';
+  }
 }
 function showWorkspace() {
   $("loading").hidden = true;
@@ -111,6 +151,13 @@ async function loadFounderPanel() {
   // Load the member directory independently so an unavailable optional
   // departments or audit query cannot hide valid member profiles.
   try {
+    // Directory reads use Firestore's existing admin-only rules. This keeps
+    // read-only administration available without requiring callable Functions.
+    const [memberSnapshot, departmentSnapshot, auditSnapshot] = await Promise.all([
+      getDocs(query(collection(db,"userProfiles"),limit(100))),
+      getDocs(query(collection(db,"departments"),limit(100))),
+      getDocs(query(collection(db,"auditLogs"),limit(30)))
+    ]);
     const memberSnapshot = await getDocs(query(collection(db,"userProfiles"),limit(100)));
     memberCache = memberSnapshot.docs.map(item => {
       const data = item.data();
@@ -124,11 +171,35 @@ async function loadFounderPanel() {
         createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
       };
     }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+stage-4-frontend-integration
+    departments = departmentSnapshot.docs.map(item => ({
+      id: item.id,
+      name: String(item.data().name || item.id)
+    })).sort((a,b) => a.name.localeCompare(b.name));
+    $("memberCount").textContent = `${memberCache.length} member profile${memberCache.length===1?"":"s"}`;
+    renderMemberRows();
+    const events = auditSnapshot.docs.map(item => {
+      const data = item.data();
+      return {
+        id: item.id,
+        actorUid: String(data.actorUid || ""),
+        targetUid: String(data.targetUid || ""),
+        action: String(data.action || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+    $("auditRows").innerHTML = events.length ? events.map(event => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("") : '<tr><td colspan="4">No administrative activity recorded yet.</td></tr>';
+  } catch (error) {
+    console.error("Founder member directory failed:", error);
+    $("memberRows").innerHTML = '<tr><td colspan="5">The member directory could not load. Check the active Founder marker and Firestore read rules, then refresh.</td></tr>';
+    $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is unavailable. Check the Firestore connection and admin access.</td></tr>';
+
     $("memberCount").textContent = `${memberCache.length} member profile${memberCache.length===1?"":"s"}`;
     renderMemberRows();
   } catch (error) {
     console.error("Founder member directory failed:", error);
     $("memberRows").innerHTML = '<tr><td colspan="5">Member profiles could not be read. Check the signed-in Founder account and Firestore permissions.</td></tr>';
+ main
     showMessage(error.message || "Could not load member directory.");
   }
 
@@ -167,16 +238,45 @@ async function runMemberAction(button) {
   const role = row.querySelector(".member-role")?.value;
   const departmentId = row.querySelector(".member-department")?.value || null;
   const action = button.dataset.action;
-  const names = {approve:"approveMember",reject:"rejectMember","change-role":"updateMemberRole","change-department":"updateMemberDepartment",suspend:"updateMemberStatus",reactivate:"updateMemberStatus"};
-  const callable = httpsCallable(functions,names[action]);
   button.disabled = true;
   try {
-    if (action === "approve") await callable({uid,role,departmentId});
-    else if (action === "change-role") await callable({uid,role});
-    else if (action === "change-department") await callable({uid,departmentId});
-    else if (action === "suspend") await callable({uid,status:"suspended"});
-    else if (action === "reactivate") await callable({uid,status:"active"});
-    else await callable({uid});
+    const profileRef = doc(db,"userProfiles",uid);
+    const profileSnap = await getDoc(profileRef);
+    if (!profileSnap.exists()) throw new Error("Member profile was not found.");
+    const before = profileSnap.data();
+    const patch = {updatedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid};
+    let auditAction = "";
+    if (action === "approve") {
+      if (before.status !== "pending" || !ROLES.includes(role)) throw new Error("Only pending members can be approved with an allowed role.");
+      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
+      Object.assign(patch,{status:"active",role,departmentId:departmentId || null,reviewedAt:serverTimestamp()});
+      auditAction = "member.approved";
+    } else if (action === "reject") {
+      if (before.status !== "pending") throw new Error("Only pending members can be rejected.");
+      Object.assign(patch,{status:"rejected",reviewedAt:serverTimestamp()});
+      auditAction = "member.rejected";
+    } else if (action === "change-role") {
+      if (before.status !== "active" || !ROLES.includes(role)) throw new Error("Only active members can receive an allowed role.");
+      patch.role = role; auditAction = "member.role_changed";
+    } else if (action === "change-department") {
+      if (before.status !== "active") throw new Error("Only active members can change department.");
+      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
+      patch.departmentId = departmentId; auditAction = "member.department_changed";
+    } else if (action === "suspend" || action === "reactivate") {
+      if (!["active","suspended"].includes(before.status)) throw new Error("Only active or suspended members can be changed.");
+      patch.status = action === "suspend" ? "suspended" : "active";
+      auditAction = action === "suspend" ? "member.suspended" : "member.reactivated";
+    } else throw new Error("Unsupported member action.");
+    const batch = writeBatch(db);
+    batch.update(profileRef,patch);
+    const auditRef = doc(collection(db,"auditLogs"));
+    batch.set(auditRef,{
+      actorUid:auth.currentUser.uid,targetUid:uid,action:auditAction,
+      before:{status:before.status,role:before.role || null},
+      after:{status:patch.status || before.status,role:patch.role || before.role || null},
+      createdAt:serverTimestamp()
+    });
+    await batch.commit();
     showMessage(action === "approve" ? "Member approved." : action === "reject" ? "Member rejected." : "Member record updated.");
     await loadFounderPanel();
   } catch (error) {
@@ -199,8 +299,9 @@ function renderProjects(projects) {
   }
   $("projectList").innerHTML = projects.map(project => {
     const status = ["proposed","active","paused","completed","archived"].includes(project.status) ? project.status : "proposed";
+    const discipline = String(project.discipline || "other").replaceAll("_"," ");
     return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
-      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
+      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
       <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button></div>
@@ -237,12 +338,15 @@ async function createProject(event) {
   const title = $("projectTitle").value.trim();
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
+  const discipline = $("projectDiscipline").value;
+  const teamUids = $("projectTeamUids").value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean).filter((value,index,array) => array.indexOf(value) === index).slice(0,30);
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
     await addDoc(collection(db,"projects"), {
-      title, summary, status,
+      title, summary, status, discipline, teamUids,
+      projectType: "cross-functional",
       ownerUid: auth.currentUser.uid,
       ownerName: auth.currentUser.displayName || auth.currentUser.email || "MIG Founder",
       createdAt: serverTimestamp(),
@@ -276,6 +380,87 @@ async function saveProjectStatus(button) {
   }
 }
 
+
+function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
+  if (!items.length) {
+    target.innerHTML = `<div class="surface empty-state"><h2>${emptyTitle}</h2><p>${emptyText}</p></div>`;
+    return;
+  }
+  target.innerHTML = items.map(item => {
+    const link = kind === "resource" && /^https:\/\//i.test(item.url || "")
+      ? `<a class="module-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`
+      : "";
+    return `<article class="surface module-card"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small></article>`;
+  }).join("");
+}
+async function loadDepartments() {
+  const target = $("departmentList");
+  if (!db) return;
+  target.innerHTML = '<div class="surface empty-state">Loading departments…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "department");
+    items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
+    renderPublishedCards(target,items,"No published departments","The organisation directory has no published department records yet.","department");
+  } catch (error) {
+    console.error("MIG departments failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Directory unavailable</h2><p>Could not load published departments. Check Firestore connectivity and access rules.</p></div>';
+    showMessage(error.message || "Could not load departments.");
+  }
+}
+async function loadResources() {
+  const target = $("resourceList");
+  if (!db) return;
+  target.innerHTML = '<div class="surface empty-state">Loading resources…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "resource");
+    items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
+    renderPublishedCards(target,items,"No published resources","The resource library is empty until an administrator publishes its first item.","resource");
+  } catch (error) {
+    console.error("MIG resources failed:",error);
+    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load published resources. Check Firestore connectivity and access rules.</p></div>';
+    showMessage(error.message || "Could not load resources.");
+  }
+}
+async function publishDepartment(event) {
+  event.preventDefault();
+  if (!isFounder || !db) return;
+  const title = $("departmentName").value.trim();
+  const summary = $("departmentSummary").value.trim();
+  if (!title || !summary) return;
+  try {
+    await addDoc(collection(db,"publicContent"),{type:"department",title,summary,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+    $("departmentForm").reset(); showMessage("Department published."); await loadDepartments();
+  } catch(error) { console.error(error); showMessage(error.message || "Department could not be published."); }
+}
+async function publishResource(event) {
+  event.preventDefault();
+  if (!isFounder || !db) return;
+  const title = $("resourceTitle").value.trim();
+  const summary = $("resourceSummary").value.trim();
+  const url = $("resourceUrl").value.trim();
+  if (!title || !summary || !/^https:\/\//i.test(url)) { showMessage("Use a valid HTTPS resource link."); return; }
+  try {
+    await addDoc(collection(db,"publicContent"),{type:"resource",title,summary,url,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+    $("resourceForm").reset(); showMessage("Resource published."); await loadResources();
+  } catch(error) { console.error(error); showMessage(error.message || "Resource could not be published."); }
+}
+async function saveProfileSettings(event) {
+  event.preventDefault();
+  if (!auth?.currentUser) return;
+  const displayName = $("displayNameInput").value.trim();
+  if (!displayName) { showMessage("Enter a display name."); return; }
+  try {
+    await updateProfile(auth.currentUser,{displayName});
+    $("accountName").textContent = displayName;
+    $("profileName").textContent = displayName;
+    $("avatar").textContent = displayName.slice(0,1).toUpperCase();
+    $("profileAvatar").textContent = displayName.slice(0,1).toUpperCase();
+    showMessage("Profile display name updated.");
+  } catch(error) { console.error(error); showMessage(error.message || "Profile could not be updated."); }
+}
+
 async function start() {
   if (!firebaseReady) {
     $("loading").textContent = "Firebase configuration is incomplete. Please contact the platform administrator.";
@@ -285,14 +470,12 @@ async function start() {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    functions = getFunctions(app, "europe-west1");
     const useEmulators =
       ["localhost", "127.0.0.1"].includes(location.hostname) &&
       new URLSearchParams(location.search).get("emulator") === "1";
     if (useEmulators) {
       connectAuthEmulator(auth, "http://127.0.0.1:9099");
       connectFirestoreEmulator(db, "127.0.0.1", 8080);
-      connectFunctionsEmulator(functions, "127.0.0.1", 5001);
       console.info("MIG: Connected to local Firebase emulators.");
     } else {
       console.info("MIG: Using configured Firebase services.");
@@ -303,16 +486,26 @@ async function start() {
         const access = await resolveAccess(user, db);
         let profile = null;
         try {
-          const createProfile = httpsCallable(functions,"createMyPendingProfile");
-          await createProfile({});
-          const profileSnap = await getDoc(doc(db,"userProfiles",user.uid));
+          const profileRef = doc(db,"userProfiles",user.uid);
+          let profileSnap = await getDoc(profileRef);
+          if (!profileSnap.exists() && !access.isFounder) {
+            await setDoc(profileRef, {
+              uid: user.uid, displayName: String(user.displayName || "").slice(0,120),
+              email: String(user.email || "").toLowerCase(), status: "pending",
+              createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+            });
+            profileSnap = await getDoc(profileRef);
+          }
           profile = profileSnap.exists() ? profileSnap.data() : null;
         } catch (profileError) {
           console.warn("Pending profile setup is not available yet:", profileError);
         }
         isFounder = access.isFounder;
         setAccount(user, access.isAdmin, access.isFounder, profile);
+        $("departmentForm").hidden = !access.isFounder;
+        $("resourceForm").hidden = !access.isFounder;
         showWorkspace();
+        if (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role]) setView("my-workspace");
       } catch (error) {
         console.error("MIG access verification failed:", error);
         $("loading").textContent = "We could not verify your access. Please refresh or contact the platform administrator.";
@@ -325,13 +518,109 @@ async function start() {
 }
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
+function closeMobileNavigation() {
+  $("sidebar").classList.remove("open");
+  $("sidebarBackdrop").classList.remove("active");
+  $("menuToggle").setAttribute("aria-expanded","false");
+}
 $("menuToggle").addEventListener("click", () => {
   const open = $("sidebar").classList.toggle("open");
-  $("menuToggle").setAttribute("aria-expanded", String(open));
+  $("sidebarBackdrop").classList.toggle("active",open);
+  $("menuToggle").setAttribute("aria-expanded",String(open));
 });
+$("sidebarBackdrop").addEventListener("click",closeMobileNavigation);
+document.addEventListener("keydown",event => {
+  if(event.key === "Escape") closeMobileNavigation();
+});
+function setupMigDisciplineSelect() {
+  const native = $("projectDiscipline");
+  const control = $("projectDisciplineControl");
+  const trigger = $("projectDisciplineTrigger");
+  const valueLabel = $("projectDisciplineValue");
+  const menu = $("projectDisciplineMenu");
+  if (!native || !control || !trigger || !menu) return;
+
+  const options = Array.from(native.options);
+  let activeIndex = Math.max(0, options.findIndex(option => option.value === native.value));
+
+  menu.innerHTML = options.map((option, index) =>
+    `<button class="mig-select-option" type="button" role="option" data-index="${index}" data-value="${escapeHtml(option.value)}" aria-selected="${option.selected}">${escapeHtml(option.textContent)}</button>`
+  ).join("");
+
+  const optionButtons = () => Array.from(menu.querySelectorAll(".mig-select-option"));
+  function syncSelection() {
+    const selectedIndex = Math.max(0, options.findIndex(option => option.value === native.value));
+    activeIndex = selectedIndex;
+    valueLabel.textContent = options[selectedIndex].textContent;
+    optionButtons().forEach((button, index) => {
+      button.setAttribute("aria-selected", String(index === selectedIndex));
+      button.classList.toggle("selected", index === selectedIndex);
+    });
+  }
+  function closeMenu(returnFocus = false) {
+    menu.hidden = true;
+    control.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+    if (returnFocus) trigger.focus();
+  }
+  function openMenu() {
+    menu.hidden = false;
+    control.classList.add("open");
+    trigger.setAttribute("aria-expanded", "true");
+    const selected = optionButtons()[activeIndex];
+    selected?.scrollIntoView({block:"nearest"});
+  }
+  function choose(index) {
+    const option = options[index];
+    if (!option) return;
+    native.value = option.value;
+    native.dispatchEvent(new Event("change", {bubbles:true}));
+    syncSelection();
+    closeMenu(true);
+  }
+
+  optionButtons().forEach(button => {
+    button.addEventListener("click", () => choose(Number(button.dataset.index)));
+    button.addEventListener("pointerenter", () => { activeIndex = Number(button.dataset.index); });
+  });
+  trigger.addEventListener("click", () => menu.hidden ? openMenu() : closeMenu());
+  trigger.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (menu.hidden) openMenu();
+      activeIndex = (activeIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+      optionButtons()[activeIndex]?.scrollIntoView({block:"nearest"});
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      activeIndex = event.key === "Home" ? 0 : options.length - 1;
+      if (menu.hidden) openMenu();
+      optionButtons()[activeIndex]?.scrollIntoView({block:"nearest"});
+    } else if (event.key === "Enter" || event.key === " ") {
+      if (!menu.hidden) { event.preventDefault(); choose(activeIndex); }
+    } else if (event.key === "Escape" && !menu.hidden) {
+      event.preventDefault(); closeMenu(true);
+    }
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!control.contains(event.target)) closeMenu();
+  });
+  $("projectForm")?.addEventListener("reset", () => requestAnimationFrame(syncSelection));
+  native.addEventListener("change", syncSelection);
+  syncSelection();
+}
+
+const backToTop = $("backToTop");
+const updateBackToTop = () => { backToTop.hidden = window.scrollY < 420; };
+window.addEventListener("scroll",updateBackToTop,{passive:true});
+backToTop.addEventListener("click",() => {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:0,behavior:reducedMotion ? "auto" : "smooth"});
+});
+updateBackToTop();
 $("refreshMembers").addEventListener("click", loadFounderPanel);
 $("projectForm").addEventListener("submit", createProject);
 $("refreshProjects").addEventListener("click", loadProjects);
+$("refreshMyProjects").addEventListener("click", loadMyProjects);
 $("projectList").addEventListener("click", event => {
   const button = event.target.closest("[data-save-project-status]");
   if (button) saveProjectStatus(button);
@@ -342,9 +631,20 @@ $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
 });
-$("signOut").addEventListener("click", async () => {
+async function handleSignOut() {
   if (!auth) return;
-  try { await signOut(auth); location.replace("../platform/"); }
-  catch (error) { console.error(error); showMessage("Sign out failed. Please try again."); }
-});
+  const buttons = [$("signOutSidebar"), $("signOutHeader")].filter(Boolean);
+  buttons.forEach(button => { button.disabled = true; button.setAttribute("aria-busy","true"); });
+  try {
+    await signOut(auth);
+    location.replace("../platform/?emulator=1");
+  } catch (error) {
+    console.error("MIG sign out failed:", error);
+    buttons.forEach(button => { button.disabled = false; button.removeAttribute("aria-busy"); });
+    showMessage(error.message || "Sign out failed. Please try again.");
+  }
+}
+$("signOutSidebar")?.addEventListener("click", handleSignOut);
+$("signOutHeader")?.addEventListener("click", handleSignOut);
+setupMigDisciplineSelect();
 start();

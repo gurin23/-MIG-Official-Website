@@ -40,4 +40,53 @@ body{overflow-x:hidden}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-</head><body><main class="shell"><header class="top"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><button class="btn" id="logout">Sign out</button></header><section class="hero"><div class="eyebrow">MEMBER SPACE</div><h1>Welcome to MIG.</h1><p class="muted">Your starting point for organisation information, learning and collaboration.</p></section><div class="layout"><section class="panel"><h2>Your account</h2><p class="muted">Your signed-in identity and access status.</p><div class="profile"><div class="avatar" id="avatar">M</div><div><strong id="identity">Loading account…</strong><div class="muted" id="provider">Verifying membership</div></div></div><span class="status">Member access</span><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';import{getAuth,onAuthStateChanged,signOut}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';import{getFirestore,doc,getDoc}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';import{firebaseConfig,firebaseReady}from'../firebase-config.js';const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';if(!firebaseReady){document.getElementById('identity').textContent='Firebase is not configured';document.getElementById('provider').textContent='Configure Firebase to sign in.';}else{const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);onAuthStateChanged(auth,async user=>{if(!user){location.replace('../platform/');return;}try{const a=await getDoc(doc(db,'admins',user.uid));if(user.email?.toLowerCase()===ADMIN_EMAIL&&a.exists()&&a.data().active===true&&a.data().email?.toLowerCase()===ADMIN_EMAIL){location.replace('../admin/');return;}const identity=user.email||user.phoneNumber||'MIG member';document.getElementById('identity').textContent=identity;document.getElementById('avatar').textContent=identity.slice(0,1).toUpperCase();document.getElementById('provider').textContent='Signed in · Member account';}catch(e){document.getElementById('provider').textContent='Could not verify account access. Please refresh.';console.error(e);}});document.getElementById('logout').onclick=()=>signOut(auth).then(()=>location.replace('../platform/'));}</script></body></html>
+</head><body><main class="shell"><header class="top"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><button class="btn" id="logout">Sign out</button></header><section class="hero"><div class="eyebrow">MEMBER SPACE</div><h1>Welcome to MIG.</h1><p class="muted">Your starting point for organisation information, learning and collaboration.</p></section><div class="layout"><section class="panel"><h2>Your account</h2><p class="muted">Your signed-in identity and access status.</p><div class="profile"><div class="avatar" id="avatar">M</div><div><strong id="identity">Loading account…</strong><div class="muted" id="provider">Verifying membership</div></div></div><span class="status">Member access</span><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import{getAuth,onAuthStateChanged,signOut,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import{getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import{firebaseConfig,firebaseReady}from'../firebase-config.js';
+const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
+const $=id=>document.getElementById(id);
+if(!firebaseReady){
+ $('identity').textContent='Firebase is not configured';
+ $('provider').textContent='Configure Firebase to sign in.';
+}else{
+ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+ const useEmulators=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('emulator')==='1';
+ if(useEmulators){connectAuthEmulator(auth,'http://127.0.0.1:9099');connectFirestoreEmulator(db,'127.0.0.1',8080);}
+ onAuthStateChanged(auth,async user=>{
+  if(!user){location.replace('../platform/'+(useEmulators?'?emulator=1':''));return;}
+  try{
+   const adminSnap=await getDoc(doc(db,'admins',user.uid));
+   if(user.email?.toLowerCase()===ADMIN_EMAIL&&adminSnap.exists()&&adminSnap.data().active===true&&adminSnap.data().email?.toLowerCase()===ADMIN_EMAIL){
+    location.replace('../workspace/'+(useEmulators?'?emulator=1':''));return;
+   }
+   const profileRef=doc(db,'userProfiles',user.uid);
+   let profileSnap=await getDoc(profileRef);
+   if(!profileSnap.exists()){
+    await setDoc(profileRef,{
+     uid:user.uid,
+     displayName:String(user.displayName||'').slice(0,120),
+     email:String(user.email||'').toLowerCase(),
+     status:'pending',
+     createdAt:serverTimestamp(),
+     updatedAt:serverTimestamp()
+    });
+    profileSnap=await getDoc(profileRef);
+   }
+   const profile=profileSnap.exists()?profileSnap.data():null;
+   if(profile?.status==='active'&&profile.role){
+    location.replace('../workspace/'+(useEmulators?'?emulator=1':''));return;
+   }
+   const identity=user.displayName||user.email||user.phoneNumber||'MIG member';
+   $('identity').textContent=identity;
+   $('avatar').textContent=identity.slice(0,1).toUpperCase();
+   $('provider').textContent=profile?.status==='pending'?'Membership awaiting Founder approval':profile?.status==='rejected'?'Your membership request was not approved':profile?.status==='suspended'?'Your membership is currently suspended':'Member account · access not yet approved';
+  }catch(error){
+   console.error('MIG membership profile setup failed:',error);
+   $('provider').textContent=error.code==='permission-denied'?'Your membership profile could not be saved. Check Firestore security rules.':'Membership status could not be checked. Please refresh.';
+  }
+ });
+ $('logout').onclick=()=>signOut(auth).then(()=>location.replace('../platform/'+(useEmulators?'?emulator=1':'')));
+}
+</script></body></html>

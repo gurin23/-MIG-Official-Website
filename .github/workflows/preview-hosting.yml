@@ -1,0 +1,32 @@
+name: Deploy MIG Preview to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - stage-4-floating-ui-refinement
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: mig-preview-hosting
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Deploy isolated MIG preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Deploy preview channel (not production)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIG }}
+          projectId: modern-innovation-group
+          channelId: stage-4-floating-ui
+          expires: 7d

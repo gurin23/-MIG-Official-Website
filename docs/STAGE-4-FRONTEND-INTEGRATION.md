@@ -42,6 +42,24 @@ Local emulator support is configured for:
 
 Emulators are used only on `localhost` or `127.0.0.1` when the page URL includes `?emulator=1`. Hosted sessions continue to use the normal Firebase configuration. The workspace connects to the Auth, Firestore and Functions emulators; the sign-in page connects to Auth and Firestore emulators.
 
+## Additional workspace modules integrated
+
+### 4. Organisation directory
+- The Organisation view reads published department records from `publicContent`.
+- Founder-only publishing form creates department entries with a title, purpose, publisher UID and server timestamps.
+- Empty and error states are displayed without inserting demonstration departments.
+
+### 5. Resource library
+- The Resources view reads published resource entries from `publicContent`.
+- Founder-only publishing form accepts a title, description and HTTPS link.
+- Resource links open in a separate tab with `noopener noreferrer`.
+- Only published records are queried by the client; Firestore Rules restrict writes to the active administrator.
+
+### 6. Personal profile settings
+- The Settings view allows the signed-in user to update their Firebase Authentication display name.
+- The view displays the current sign-in email, provider and account UID.
+- Email and password changes are deliberately not exposed in this basic settings form.
+
 ## Security boundaries
 
 - The client-side Founder check controls presentation only; it is not the security boundary.
@@ -76,3 +94,32 @@ These are syntax and formatting checks only. They do not demonstrate that the br
 ## Stage gate
 
 **Stage 4 is not yet declared complete.** The frontend integration and local emulator wiring are documented and static checks have passed, but end-to-end emulator and browser verification remains outstanding. Stage 5 (Testing and Security) must not be treated as started or completed by this document. Once the Stage 4 checks above pass, record the evidence and formally close Stage 4 before moving to Stage 5.
+
+
+## Multidisciplinary, project-centred workspace foundation — 2 December 2026
+
+### Organisational model
+MIG is not limited to software development. The project model supports software engineering, artificial intelligence, hardware and electronics, robotics and automation, research and development, cybersecurity, product and industrial design, business and operations, and multidisciplinary projects. Each project records a primary `discipline`, while `projectType: "cross-functional"` and `teamUids` establish the intended cross-discipline collaboration model.
+
+### Role-based workspace experience
+The shared workspace now includes a role-specific dashboard view for approved profiles with these assignable roles: Department Director, Project Manager, Employee, HR Manager, Finance Manager and Viewer. Founder and Administrator remain separately trusted roles. Each role view has distinct responsibilities and navigation content while using the same authentication, organisation shell and project system. A member account is routed from the member portal to the shared workspace only after its profile is active and has an assigned role.
+
+### Project assignments
+The shared workspace includes a project assignment view for approved members. It queries projects whose `teamUids` array includes the signed-in UID. Project creation now records a primary discipline and initializes the cross-functional team field. The Founder project register remains the organisation-wide management interface.
+
+### Important limits
+This is the frontend and data-contract foundation, not a claim that all department tools, task workflows, finance/HR records, team assignment controls, or role-scoped backend permissions are complete. Existing operational Firestore rules remain restrictive. Project team reads and role-specific writes must be implemented and verified in the next security pass before any confidential records are exposed. No production deployment or billing changes are included.
+
+
+## Floating shell and responsive interaction refinement — 2 December 2026
+
+A first focused UI refinement has been added on the `stage-4-floating-ui-refinement` branch:
+
+- Desktop workspace navigation is presented as a contained floating panel with a clear viewport inset, border, depth and backdrop treatment.
+- The workspace header remains available as a floating sticky surface without covering the content region.
+- Mobile navigation opens as an inset drawer with a dimmed backdrop; it closes from the backdrop or Escape key, and view navigation closes it consistently.
+- A floating back-to-top control appears only after the page has been scrolled, with reduced-motion support.
+- Toast notifications are layered above page content and positioned separately from the floating scroll control, including mobile safe-area spacing.
+- Focus-visible states and reduced-motion preferences are respected.
+
+This is a visual and interaction foundation only. It does not close Stage 4. Browser testing is still required at desktop, tablet and mobile widths, including long Founder tables, drawer focus/keyboard behaviour, toast overlap and actual device safe areas.
