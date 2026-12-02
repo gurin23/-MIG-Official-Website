@@ -147,6 +147,9 @@ async function loadFounderPanel() {
   if (!db || !auth?.currentUser || !isFounder) return;
   $("memberRows").innerHTML = '<tr><td colspan="5">Loading member directory…</td></tr>';
   $("auditRows").innerHTML = '<tr><td colspan="4">Loading audit history…</td></tr>';
+
+  // Load the member directory independently so an unavailable optional
+  // departments or audit query cannot hide valid member profiles.
   try {
     // Directory reads use Firestore's existing admin-only rules. This keeps
     // read-only administration available without requiring callable Functions.
@@ -155,6 +158,7 @@ async function loadFounderPanel() {
       getDocs(query(collection(db,"departments"),limit(100))),
       getDocs(query(collection(db,"auditLogs"),limit(30)))
     ]);
+    const memberSnapshot = await getDocs(query(collection(db,"userProfiles"),limit(100)));
     memberCache = memberSnapshot.docs.map(item => {
       const data = item.data();
       return {
@@ -167,6 +171,7 @@ async function loadFounderPanel() {
         createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
       };
     }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+stage-4-frontend-integration
     departments = departmentSnapshot.docs.map(item => ({
       id: item.id,
       name: String(item.data().name || item.id)
@@ -188,7 +193,43 @@ async function loadFounderPanel() {
     console.error("Founder member directory failed:", error);
     $("memberRows").innerHTML = '<tr><td colspan="5">The member directory could not load. Check the active Founder marker and Firestore read rules, then refresh.</td></tr>';
     $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is unavailable. Check the Firestore connection and admin access.</td></tr>';
+
+    $("memberCount").textContent = `${memberCache.length} member profile${memberCache.length===1?"":"s"}`;
+    renderMemberRows();
+  } catch (error) {
+    console.error("Founder member directory failed:", error);
+    $("memberRows").innerHTML = '<tr><td colspan="5">Member profiles could not be read. Check the signed-in Founder account and Firestore permissions.</td></tr>';
+ main
     showMessage(error.message || "Could not load member directory.");
+  }
+
+  try {
+    const departmentSnapshot = await getDocs(query(collection(db,"departments"),limit(100)));
+    departments = departmentSnapshot.docs.map(item => ({
+      id: item.id,
+      name: String(item.data().name || item.id)
+    })).sort((a,b) => a.name.localeCompare(b.name));
+  } catch (error) {
+    console.warn("Founder department directory unavailable:", error);
+    departments = [];
+  }
+
+  try {
+    const auditSnapshot = await getDocs(query(collection(db,"auditLogs"),limit(30)));
+    const events = auditSnapshot.docs.map(item => {
+      const data = item.data();
+      return {
+        id: item.id,
+        actorUid: String(data.actorUid || ""),
+        targetUid: String(data.targetUid || ""),
+        action: String(data.action || ""),
+        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+      };
+    }).sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+    $("auditRows").innerHTML = events.length ? events.map(event => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("") : '<tr><td colspan="4">No administrative activity recorded yet.</td></tr>';
+  } catch (error) {
+    console.warn("Founder audit history unavailable:", error);
+    $("auditRows").innerHTML = '<tr><td colspan="4">Audit history is currently unavailable.</td></tr>';
   }
 }
 async function runMemberAction(button) {
