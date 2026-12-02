@@ -81,7 +81,7 @@
       </section>
       <section class="view" id="view-organisation">
         <div class="page-heading"><div class="eyebrow">MIG</div><h1>Organisation</h1><p class="muted">Published organisation structure and departments.</p></div>
-        <form id="departmentForm" class="surface module-form" hidden><h2>Publish a department</h2><label for="departmentName">Department name</label><input id="departmentName" maxlength="80" required placeholder="e.g. Engineering"><label for="departmentSummary">Purpose</label><textarea id="departmentSummary" maxlength="400" rows="2" required placeholder="What this department is responsible for"></textarea><button class="primary-link" type="submit">Publish department</button></form>
+        <form id="departmentForm" class="surface module-form" hidden><h2>Create a department</h2><label for="departmentName">Department name</label><input id="departmentName" maxlength="80" required placeholder="e.g. Engineering"><label for="departmentSummary">Purpose</label><textarea id="departmentSummary" maxlength="400" rows="2" required placeholder="What this department is responsible for"></textarea><div class="project-card-actions"><button class="primary-link" type="submit">Create department</button><button class="table-action" id="cancelDepartmentEdit" type="button" hidden>Cancel edit</button></div></form>
         <div class="module-toolbar"><h2>Departments</h2><button class="primary-link founder-refresh" id="refreshDepartments" type="button">Refresh</button></div>
         <div id="departmentList" class="module-list"><div class="surface empty-state">Loading published departments…</div></div>
       </section>

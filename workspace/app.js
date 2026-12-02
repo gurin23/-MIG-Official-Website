@@ -11,6 +11,7 @@ let db;
 let isFounder = false;
 let currentView = "overview";
 let departments = [];
+let editingDepartmentId = null;
 let memberCache = [];
 let currentRole = "viewer";
 let currentProfile = null;
@@ -401,7 +402,10 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     const link = kind === "resource" && /^https:\/\//i.test(item.url || "")
       ? `<a class="module-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`
       : "";
-    return `<article class="surface module-card"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small></article>`;
+    const edit = kind === "department" && isFounder
+      ? `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit department</button></div>`
+      : "";
+    return `<article class="surface module-card" data-department-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${edit}</article>`;
   }).join("");
 }
 async function loadDepartments() {
@@ -436,14 +440,58 @@ async function loadResources() {
 }
 async function publishDepartment(event) {
   event.preventDefault();
-  if (!isFounder || !db) return;
+  if (!isFounder || !auth?.currentUser || !db) return;
   const title = $("departmentName").value.trim();
   const summary = $("departmentSummary").value.trim();
-  if (!title || !summary) return;
+  if (!title || !summary) { showMessage("Enter a department name and purpose."); return; }
+  const submit = $("departmentForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
   try {
-    await addDoc(collection(db,"publicContent"),{type:"department",title,summary,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-    $("departmentForm").reset(); showMessage("Department published."); await loadDepartments();
-  } catch(error) { console.error(error); showMessage(error.message || "Department could not be published."); }
+    const payload = {type:"department",title,summary,published:true,updatedAt:serverTimestamp()};
+    if (editingDepartmentId) {
+      await updateDoc(doc(db,"publicContent",editingDepartmentId),payload);
+      showMessage("Department updated.");
+    } else {
+      await addDoc(collection(db,"publicContent"),{...payload,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+      showMessage("Department created and published.");
+    }
+    resetDepartmentEditor();
+    await loadDepartments();
+  } catch(error) {
+    console.error("MIG department save failed:",error);
+    showMessage(error.message || "Department could not be saved.");
+  } finally {
+    submit.disabled = false;
+  }
+}
+function resetDepartmentEditor() {
+  editingDepartmentId = null;
+  $("departmentForm").reset();
+  $("departmentForm").querySelector("h2").textContent = "Create a department";
+  $("departmentForm").querySelector('button[type="submit"]').textContent = "Create department";
+  $("cancelDepartmentEdit").hidden = true;
+}
+async function editDepartment(id) {
+  if (!isFounder || !db || !id) return;
+  try {
+    const snapshot = await getDoc(doc(db,"publicContent",id));
+    if (!snapshot.exists() || snapshot.data().type !== "department") {
+      showMessage("This department could not be found.");
+      return;
+    }
+    const data = snapshot.data();
+    editingDepartmentId = id;
+    $("departmentName").value = data.title || "";
+    $("departmentSummary").value = data.summary || "";
+    $("departmentForm").querySelector("h2").textContent = "Edit department";
+    $("departmentForm").querySelector('button[type="submit"]').textContent = "Save changes";
+    $("cancelDepartmentEdit").hidden = false;
+    $("departmentForm").scrollIntoView({behavior:"smooth",block:"center"});
+    $("departmentName").focus();
+  } catch(error) {
+    console.error("MIG department load for editing failed:",error);
+    showMessage(error.message || "Department could not be opened for editing.");
+  }
 }
 async function publishResource(event) {
   event.preventDefault();
@@ -632,6 +680,13 @@ backToTop.addEventListener("click",() => {
 });
 updateBackToTop();
 $("refreshMembers").addEventListener("click", loadFounderPanel);
+$("departmentForm").addEventListener("submit", publishDepartment);
+$("cancelDepartmentEdit").addEventListener("click", resetDepartmentEditor);
+$("refreshDepartments").addEventListener("click", loadDepartments);
+$("departmentList").addEventListener("click", event => {
+  const button = event.target.closest("[data-edit-department]");
+  if (button) editDepartment(button.dataset.editDepartment);
+});
 $("projectForm").addEventListener("submit", createProject);
 $("refreshProjects").addEventListener("click", loadProjects);
 $("refreshMyProjects").addEventListener("click", loadMyProjects);
