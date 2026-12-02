@@ -13,6 +13,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
     }
 
+    function isActiveMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.status == "active"
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role in ["department_director", "project_manager", "employee", "hr_manager", "finance_manager", "viewer"];
+    }
+
     match /admins/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
@@ -30,6 +37,16 @@ service cloud.firestore {
     match /auditLogs/{eventId} {
       allow read: if isActiveAdmin();
       allow create, update, delete: if false;
+    }
+
+    // Approved project members can read only projects that explicitly include their UID.
+    // Project creation and updates remain administrator-controlled in this stage.
+    match /projects/{projectId} {
+      allow get, list: if isActiveAdmin()
+        || (isActiveMember()
+          && resource.data.teamUids is list
+          && request.auth.uid in resource.data.teamUids);
+      allow create, update, delete: if isActiveAdmin();
     }
 
     match /publicContent/{document=**} {
