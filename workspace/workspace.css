@@ -96,3 +96,11 @@
 .module-link{display:inline-block;color:#d8b7ff;font-size:12px;font-weight:700;text-decoration:none}
 .module-link:hover{text-decoration:underline}
 @media(max-width:680px){.module-list{grid-template-columns:1fr}.module-toolbar{align-items:stretch;flex-direction:column}}
+
+/* Role-based workspace and multidisciplinary project metadata */
+.role-module{cursor:default;min-height:145px}
+.role-module:hover{transform:none}
+#projectForm select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--mig-line);border-radius:10px;background:var(--mig-panel2);color:var(--mig-text);font:inherit;font-size:12px}
+#projectForm>.muted{font-size:11px;margin:0 0 8px}
+.project-card-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.project-card-meta small{text-transform:capitalize}
