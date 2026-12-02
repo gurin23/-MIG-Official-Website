@@ -247,13 +247,14 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
-  const teamUids = $("projectTeamUids").value.split(/[\\s,]+/).map(value => value.trim()).filter(Boolean).filter((value,index,array) => array.indexOf(value) === index).slice(0,30);
+  const teamUids = $("projectTeamUids").value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean).filter((value,index,array) => array.indexOf(value) === index).slice(0,30);
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
     await addDoc(collection(db,"projects"), {
-      title, summary, status,
+      title, summary, status, discipline, teamUids,
+      projectType: "cross-functional",
       ownerUid: auth.currentUser.uid,
       ownerName: auth.currentUser.displayName || auth.currentUser.email || "MIG Founder",
       createdAt: serverTimestamp(),
@@ -407,6 +408,7 @@ async function start() {
         $("departmentForm").hidden = !access.isFounder;
         $("resourceForm").hidden = !access.isFounder;
         showWorkspace();
+        if (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role]) setView("my-workspace");
       } catch (error) {
         console.error("MIG access verification failed:", error);
         $("loading").textContent = "We could not verify your access. Please refresh or contact the platform administrator.";
