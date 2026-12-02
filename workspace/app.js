@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +8,6 @@ const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
 let auth;
 let db;
-let functions;
 let isFounder = false;
 let currentView = "overview";
 let departments = [];
@@ -199,16 +197,45 @@ async function runMemberAction(button) {
   const role = row.querySelector(".member-role")?.value;
   const departmentId = row.querySelector(".member-department")?.value || null;
   const action = button.dataset.action;
-  const names = {approve:"approveMember",reject:"rejectMember","change-role":"updateMemberRole","change-department":"updateMemberDepartment",suspend:"updateMemberStatus",reactivate:"updateMemberStatus"};
-  const callable = httpsCallable(functions,names[action]);
   button.disabled = true;
   try {
-    if (action === "approve") await callable({uid,role,departmentId});
-    else if (action === "change-role") await callable({uid,role});
-    else if (action === "change-department") await callable({uid,departmentId});
-    else if (action === "suspend") await callable({uid,status:"suspended"});
-    else if (action === "reactivate") await callable({uid,status:"active"});
-    else await callable({uid});
+    const profileRef = doc(db,"userProfiles",uid);
+    const profileSnap = await getDoc(profileRef);
+    if (!profileSnap.exists()) throw new Error("Member profile was not found.");
+    const before = profileSnap.data();
+    const patch = {updatedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid};
+    let auditAction = "";
+    if (action === "approve") {
+      if (before.status !== "pending" || !ROLES.includes(role)) throw new Error("Only pending members can be approved with an allowed role.");
+      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
+      Object.assign(patch,{status:"active",role,departmentId:departmentId || null,reviewedAt:serverTimestamp()});
+      auditAction = "member.approved";
+    } else if (action === "reject") {
+      if (before.status !== "pending") throw new Error("Only pending members can be rejected.");
+      Object.assign(patch,{status:"rejected",reviewedAt:serverTimestamp()});
+      auditAction = "member.rejected";
+    } else if (action === "change-role") {
+      if (before.status !== "active" || !ROLES.includes(role)) throw new Error("Only active members can receive an allowed role.");
+      patch.role = role; auditAction = "member.role_changed";
+    } else if (action === "change-department") {
+      if (before.status !== "active") throw new Error("Only active members can change department.");
+      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
+      patch.departmentId = departmentId; auditAction = "member.department_changed";
+    } else if (action === "suspend" || action === "reactivate") {
+      if (!["active","suspended"].includes(before.status)) throw new Error("Only active or suspended members can be changed.");
+      patch.status = action === "suspend" ? "suspended" : "active";
+      auditAction = action === "suspend" ? "member.suspended" : "member.reactivated";
+    } else throw new Error("Unsupported member action.");
+    const batch = writeBatch(db);
+    batch.update(profileRef,patch);
+    const auditRef = doc(collection(db,"auditLogs"));
+    batch.set(auditRef,{
+      actorUid:auth.currentUser.uid,targetUid:uid,action:auditAction,
+      before:{status:before.status,role:before.role || null},
+      after:{status:patch.status || before.status,role:patch.role || before.role || null},
+      createdAt:serverTimestamp()
+    });
+    await batch.commit();
     showMessage(action === "approve" ? "Member approved." : action === "reject" ? "Member rejected." : "Member record updated.");
     await loadFounderPanel();
   } catch (error) {
@@ -402,14 +429,12 @@ async function start() {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    functions = getFunctions(app, "europe-west1");
     const useEmulators =
       ["localhost", "127.0.0.1"].includes(location.hostname) &&
       new URLSearchParams(location.search).get("emulator") === "1";
     if (useEmulators) {
       connectAuthEmulator(auth, "http://127.0.0.1:9099");
       connectFirestoreEmulator(db, "127.0.0.1", 8080);
-      connectFunctionsEmulator(functions, "127.0.0.1", 5001);
       console.info("MIG: Connected to local Firebase emulators.");
     } else {
       console.info("MIG: Using configured Firebase services.");
@@ -420,9 +445,16 @@ async function start() {
         const access = await resolveAccess(user, db);
         let profile = null;
         try {
-          const createProfile = httpsCallable(functions,"createMyPendingProfile");
-          await createProfile({});
-          const profileSnap = await getDoc(doc(db,"userProfiles",user.uid));
+          const profileRef = doc(db,"userProfiles",user.uid);
+          let profileSnap = await getDoc(profileRef);
+          if (!profileSnap.exists() && !access.isFounder) {
+            await setDoc(profileRef, {
+              uid: user.uid, displayName: String(user.displayName || "").slice(0,120),
+              email: String(user.email || "").toLowerCase(), status: "pending",
+              createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+            });
+            profileSnap = await getDoc(profileRef);
+          }
           profile = profileSnap.exists() ? profileSnap.data() : null;
         } catch (profileError) {
           console.warn("Pending profile setup is not available yet:", profileError);
