@@ -533,10 +533,20 @@ $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
 });
-$("signOut").addEventListener("click", async () => {
+async function handleSignOut() {
   if (!auth) return;
-  try { await signOut(auth); location.replace("../platform/"); }
-  catch (error) { console.error(error); showMessage("Sign out failed. Please try again."); }
-});
+  const buttons = [$("signOutSidebar"), $("signOutHeader")].filter(Boolean);
+  buttons.forEach(button => { button.disabled = true; button.setAttribute("aria-busy","true"); });
+  try {
+    await signOut(auth);
+    location.replace("../platform/?emulator=1");
+  } catch (error) {
+    console.error("MIG sign out failed:", error);
+    buttons.forEach(button => { button.disabled = false; button.removeAttribute("aria-busy"); });
+    showMessage(error.message || "Sign out failed. Please try again.");
+  }
+}
+$("signOutSidebar")?.addEventListener("click", handleSignOut);
+$("signOutHeader")?.addEventListener("click", handleSignOut);
 setupMigDisciplineSelect();
 start();
