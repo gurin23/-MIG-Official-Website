@@ -86,11 +86,11 @@
         <div id="departmentList" class="module-list"><div class="surface empty-state">Loading published departments…</div></div>
       </section>
       <section class="view" id="view-projects">
-        <div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Manage the official MIG project register. Access is restricted to the verified Founder administrator.</p></div>
+        <div class="page-heading"><div class="eyebrow">DELIVERY</div><h1>Projects</h1><p class="muted">Manage the official MIG project register. Access is restricted to verified MIG administrators.</p></div>
         <div id="projectsRestricted" class="surface empty-state" hidden><h2>Restricted workspace</h2><p>Project records are internal organisational data. Your account does not have permission to view or manage this register.</p></div>
         <div id="projectsManager" hidden>
           <form id="projectForm" class="surface project-form">
-            <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder only</span></div>
+            <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder and Administrator</span></div>
             <label for="projectTitle">Project name</label><input id="projectTitle" name="title" maxlength="100" required placeholder="e.g. MIG Digital School">
             <label for="projectSummary">Project summary</label><textarea id="projectSummary" name="summary" maxlength="600" rows="3" required placeholder="Purpose, intended outcome and scope"></textarea>
             <label id="projectDisciplineLabel">Primary discipline</label>
