@@ -80,6 +80,8 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
+  $("chatNav").hidden = !(isFounder || (profile && profile.status === "active"));
+  $("announcementsNav").hidden = !(isFounder || (profile && profile.status === "active"));
   window.migIsFounder = isFounder;
   const hasRoleWorkspace = Boolean(ROLE_WORKSPACES[currentRole] && (isAdmin || (profile && profile.status === "active")));
   $("roleWorkspaceNav").hidden = !hasRoleWorkspace;
@@ -956,6 +958,7 @@ async function publishAnnouncement(event) {
 
 let activeChatRoom = null;
 let chatMessagesUnsubscribe = null;
+let documentsUnsubscribe = null;
 let chatRoomsCache = [];
 
 function stopChatListener() {
@@ -995,7 +998,7 @@ async function loadChat() {
     if (!activeChatRoom) await openChatRoom("general",generalSnap.data());
   } catch(error) {
     console.error("MIG chat initialisation failed:",error);
-    $("chatMessages").innerHTML = '<div class="empty-state"><h2>Chat could not connect</h2><p>Check your membership and Firestore chat permissions.</p></div>';
+    $("chatMessages").innerHTML = `<div class="empty-state"><h2>Chat could not connect</h2><p>Firebase error: ${escapeHtml(error.code || "unknown")}. Check the deployed chat rules and Founder access marker.</p></div>`;
   }
 }
 function renderChatRooms() {
@@ -1029,7 +1032,7 @@ async function openChatRoom(roomId,roomData) {
     $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
   },error=>{
     console.error("MIG chat message listener failed:",error);
-    $("chatMessages").innerHTML='<div class="empty-state"><h2>Messages unavailable</h2><p>Firestore denied access to this conversation.</p></div>';
+    $("chatMessages").innerHTML=`<div class="empty-state"><h2>Messages unavailable</h2><p>Firebase error: ${escapeHtml(error.code || "unknown")}. Check chat room and message permissions.</p></div>`;
   });
 }
 async function startDirectChat(event) {
@@ -1128,17 +1131,38 @@ async function loadCalendarEvents() {
   }catch(error){console.error("Calendar unavailable:",error);target.innerHTML='<div class="surface empty-state">Calendar could not be loaded. Check Firestore permissions.</div>';}
 }
 async function loadDocuments() {
-  const target=$("documentList"); if(!target||!db)return;
-  target.innerHTML='<div class="surface empty-state">Loading documents…</div>';
+  const target = $("documentList");
+  if (!target || !db) return;
+  if (documentsUnsubscribe) {
+    documentsUnsubscribe();
+    documentsUnsubscribe = null;
+  }
+  target.innerHTML = '<div class="surface empty-state">Connecting to the MIG document library…</div>';
   try {
-    const snap=await getDocs(query(collection(db,"documents"),limit(100)));
-    const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||"")));
-    target.innerHTML=items.length?items.map(item=>{
-      const safeUrl=String(item.url||"");
-      const validUrl=/^https:\/\//i.test(safeUrl);
-      return `<article class="surface operation-card"><h3>${escapeHtml(item.title||"Document")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-actions">${validUrl?'<a class="primary-link" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrl)}">Open document</a>':""}${isOrgAdmin?'<button type="button" data-delete-document="${escapeHtml(item.id)}">Remove link</button>':""}</div></article>`;
-    }).join(""):'<div class="surface empty-state">No documents have been shared.</div>';
-  }catch(error){console.error("Document centre unavailable:",error);target.innerHTML='<div class="surface empty-state">Documents could not be loaded. Check Firestore permissions.</div>';}
+    const documentsQuery = query(collection(db, "documents"), limit(100));
+    documentsUnsubscribe = onSnapshot(documentsQuery, (snap) => {
+      const items = snap.docs.map((item) => ({ id: item.id, ...item.data() }))
+        .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+      target.innerHTML = items.length ? items.map((item) => {
+        const safeUrl = String(item.url || "");
+        const validUrl = /^https:\/\//i.test(safeUrl);
+        return `<article class="surface operation-card">
+          <h3>${escapeHtml(item.title || "Document")}</h3>
+          <p class="muted">${escapeHtml(item.description || "")}</p>
+          <div class="operation-actions">
+            ${validUrl ? `<a class="primary-link" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrl)}">Open document</a>` : ""}
+            ${isOrgAdmin ? `<button type="button" data-delete-document="${escapeHtml(item.id)}">Remove link</button>` : ""}
+          </div>
+        </article>`;
+      }).join("") : '<div class="surface empty-state">No documents have been shared yet. Approved documents will appear here.</div>';
+    }, (error) => {
+      console.error("MIG document listener failed:", error);
+      target.innerHTML = `<div class="surface empty-state"><h3>Document library unavailable</h3><p>Firebase could not read the documents collection (${escapeHtml(error.code || "unknown error")}). Check the deployed Firestore rules and your account access, then refresh.</p></div>`;
+    });
+  } catch (error) {
+    console.error("MIG document library could not start:", error);
+    target.innerHTML = `<div class="surface empty-state"><h3>Document library could not start</h3><p>${escapeHtml(error.code || error.message || "Unknown error")}</p></div>`;
+  }
 }
 async function createTask(event) {
   event.preventDefault(); if(!isOrgAdmin)return;
