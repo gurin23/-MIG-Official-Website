@@ -43,6 +43,7 @@
       <button class="nav-item" data-view="organisation"><span>⌘</span>Organisation</button>
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
       <button class="nav-item" data-view="resources"><span>▤</span>Resources</button>
+      <button class="nav-item" data-view="announcements" id="announcementsNav" hidden><span>📢</span>Announcements</button>
       <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
       <button class="nav-item" data-view="founder" id="founderNav" hidden><span>✦</span>Founder Control</button>
     </nav>
@@ -117,6 +118,18 @@
         <div class="module-toolbar"><h2>Resource library</h2><button class="primary-link founder-refresh" id="refreshResources" type="button">Refresh</button></div>
         <div id="resourceList" class="module-list"><div class="surface empty-state">Loading published resources…</div></div>
       </section>
+      <section class="view" id="view-announcements">
+        <div class="page-heading"><div class="eyebrow">OFFICIAL UPDATES</div><h1>Announcements</h1><p class="muted">Official messages from MIG leadership.</p></div>
+        <form id="announcementForm" class="surface module-form" hidden>
+          <h2>Publish an announcement</h2>
+          <label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120" required placeholder="Announcement title">
+          <label for="announcementMessage">Message</label><textarea id="announcementMessage" maxlength="4000" rows="5" required placeholder="Write the official announcement"></textarea>
+          <label class="announcement-check"><input id="announcementImportant" type="checkbox"> Mark as important</label>
+          <button class="primary-link" type="submit">Publish announcement</button>
+        </form>
+        <div class="module-toolbar"><h2>Latest announcements</h2><button class="primary-link founder-refresh" id="refreshAnnouncements" type="button">Refresh</button></div>
+        <div id="announcementList" class="announcement-list"><div class="surface empty-state">Loading announcements…</div></div>
+      </section>
       <section class="view" id="view-founder">
         <div class="page-heading"><div class="eyebrow">FOUNDER AUTHORITY</div><h1>Founder Control Centre</h1><p class="muted">Review membership requests and manage approved member roles and status.</p></div>
         <div class="founder-toolbar"><div><strong id="memberCount">Members</strong><p class="muted">Showing up to 100 most recently created profiles.</p></div><button class="primary-link founder-refresh" id="refreshMembers" type="button">Refresh directory</button></div>
@@ -144,5 +157,14 @@
 </div>
 <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top" title="Back to top" hidden><span aria-hidden="true">↑</span></button>
 <div id="message" class="toast" role="status" aria-live="polite"></div>
+<div id="announcementPopup" class="announcement-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="announcementPopupTitle">
+  <article class="announcement-dialog">
+    <div class="announcement-dialog-top"><span class="announcement-label">MIG · OFFICIAL ANNOUNCEMENT</span><button id="closeAnnouncement" class="announcement-close" type="button" aria-label="Close announcement">×</button></div>
+    <span id="announcementPopupBadge" class="announcement-important" hidden>IMPORTANT</span>
+    <h2 id="announcementPopupTitle"></h2>
+    <p id="announcementPopupMessage"></p>
+    <div class="announcement-dialog-foot"><small id="announcementPopupDate"></small><button id="acknowledgeAnnouncement" class="primary-link" type="button">I've read this</button></div>
+  </article>
+</div>
 </body>
 </html>
