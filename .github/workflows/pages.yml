@@ -3,6 +3,14 @@ name: Deploy MIG Website to GitHub Pages
 on:
   push:
     branches: ["main"]
+    # Workspace and backend changes require the coordinated Stage 4 release.
+    paths-ignore:
+      - "workspace/**"
+      - "functions/**"
+      - "firestore.rules"
+      - "tests/**"
+      - "docs/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:

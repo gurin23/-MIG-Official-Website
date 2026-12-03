@@ -14,6 +14,8 @@ let isFounder = false;
 let currentView = "overview";
 let departments = [];
 let editingDepartmentId = null;
+let editingProjectId = null;
+let editingResourceId = null;
 let memberCache = [];
 let currentRole = "viewer";
 let currentProfile = null;
@@ -307,7 +309,7 @@ function renderProjects(projects) {
       <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
-      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button></div>
+      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button></div>
     </article>`;
   }).join("");
 }
@@ -335,6 +337,52 @@ async function loadProjects() {
     showMessage(error.message || "Could not load project register.");
   }
 }
+function resetProjectEditor() {
+  editingProjectId = null;
+  $("projectForm").reset();
+  $("projectForm").querySelector("h2").textContent = "Create a project";
+  $("projectForm").querySelector('button[type="submit"]').textContent = "Create project";
+  $("cancelProjectEdit").hidden = true;
+}
+
+async function editProject(id) {
+  if (!isFounder || !db || !id) return;
+  try {
+    const snapshot = await getDoc(doc(db,"projects",id));
+    if (!snapshot.exists()) { showMessage("This project could not be found."); return; }
+    const data = snapshot.data();
+    editingProjectId = id;
+    $("projectTitle").value = String(data.title || "");
+    $("projectSummary").value = String(data.summary || "");
+    $("projectDiscipline").value = data.discipline || "other";
+    $("projectDiscipline").dispatchEvent(new Event("change",{bubbles:true}));
+    $("projectTeamUids").value = Array.isArray(data.teamUids) ? data.teamUids.join(", ") : "";
+    $("projectStatus").value = data.status || "proposed";
+    $("projectForm").querySelector("h2").textContent = "Edit project";
+    $("projectForm").querySelector('button[type="submit"]').textContent = "Save changes";
+    $("cancelProjectEdit").hidden = false;
+    $("projectForm").scrollIntoView({behavior:"smooth",block:"center"});
+    $("projectTitle").focus();
+  } catch(error) {
+    console.error("MIG project load for editing failed:",error);
+    showMessage(error.message || "Project could not be opened for editing.");
+  }
+}
+
+async function archiveProject(id) {
+  if (!isFounder || !db || !id) return;
+  if (!window.confirm("Archive this project? It will remain in the register and can be restored later.")) return;
+  try {
+    await updateDoc(doc(db,"projects",id),{status:"archived",updatedAt:serverTimestamp()});
+    if (editingProjectId === id) resetProjectEditor();
+    showMessage("Project archived. Its record has been preserved.");
+    await loadProjects();
+  } catch(error) {
+    console.error("MIG project archive failed:",error);
+    showMessage(error.message || "Project could not be archived.");
+  }
+}
+
 async function createProject(event) {
   event.preventDefault();
   if (!isFounder || !auth?.currentUser || !db) return;
@@ -347,19 +395,24 @@ async function createProject(event) {
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    await addDoc(collection(db,"projects"), {
-      title, summary, status, discipline, teamUids,
-      projectType: "cross-functional",
-      ownerUid: auth.currentUser.uid,
-      ownerName: auth.currentUser.displayName || auth.currentUser.email || "MIG Founder",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-    $("projectForm").reset();
-    showMessage("Project saved to the MIG register.");
+    const payload = {title,summary,status,discipline,teamUids,updatedAt:serverTimestamp()};
+    if (editingProjectId) {
+      await updateDoc(doc(db,"projects",editingProjectId),payload);
+      showMessage("Project details updated.");
+    } else {
+      await addDoc(collection(db,"projects"),{
+        ...payload,
+        projectType:"cross-functional",
+        ownerUid:auth.currentUser.uid,
+        ownerName:auth.currentUser.displayName || auth.currentUser.email || "MIG Founder",
+        createdAt:serverTimestamp()
+      });
+      showMessage("Project saved to the MIG register.");
+    }
+    resetProjectEditor();
     await loadProjects();
-  } catch (error) {
-    console.error("MIG project creation failed:", error);
+  } catch(error) {
+    console.error("MIG project save failed:",error);
     showMessage(error.message || "Project could not be saved.");
   } finally {
     submit.disabled = false;
@@ -393,10 +446,16 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     const link = kind === "resource" && /^https:\/\//i.test(item.url || "")
       ? `<a class="module-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`
       : "";
-    const edit = kind === "department" && isFounder
-      ? `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit department</button></div>`
-      : "";
-    return `<article class="surface module-card" data-department-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${edit}</article>`;
+    let actions = "";
+    if (isFounder && kind === "department") {
+      const archived = item.active === false;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}</div>`;
+    } else if (isFounder && kind === "resource") {
+      const unpublished = item.published === false;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}</div>`;
+    }
+    const stateLabel = kind === "department" && item.active === false ? "Archived" : kind === "resource" && item.published === false ? "Unpublished" : "Published";
+    return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
 async function loadDepartments() {
@@ -434,8 +493,7 @@ async function loadDepartments() {
       const refreshed = migrationCount
         ? await getDocs(query(collection(db,"departments"),limit(100)))
         : departmentSnap;
-      items = refreshed.docs.map(item => ({id:item.id,...item.data()}))
-        .filter(item => item.active !== false && item.published !== false);
+      items = refreshed.docs.map(item => ({id:item.id,...item.data()}));
       departments = refreshed.docs.map(item => ({
         id:item.id,
         name:String(item.data().name || item.data().title || item.id),
@@ -458,13 +516,17 @@ async function loadResources() {
   if (!db) return;
   target.innerHTML = '<div class="surface empty-state">Loading resources…</div>';
   try {
-    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
-    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "resource");
+    const source = isFounder
+      ? query(collection(db,"publicContent"),limit(100))
+      : query(collection(db,"publicContent"),where("published","==",true),limit(100));
+    const snap = await getDocs(source);
+    const items = snap.docs.map(d => ({id:d.id,...d.data()}))
+      .filter(d => d.type === "resource" && (isFounder || d.published === true));
     items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
     renderPublishedCards(target,items,"No published resources","The resource library is empty until an administrator publishes its first item.","resource");
   } catch (error) {
     console.error("MIG resources failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load published resources. Check Firestore connectivity and access rules.</p></div>';
+    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load resources. Check Firestore connectivity and access rules.</p></div>';
     showMessage(error.message || "Could not load resources.");
   }
 }
@@ -517,6 +579,62 @@ function resetDepartmentEditor() {
   $("departmentForm").querySelector('button[type="submit"]').textContent = "Create department";
   $("cancelDepartmentEdit").hidden = true;
 }
+async function restoreDepartment(id) {
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  try {
+    const departmentRef = doc(db,"departments",id);
+    const snapshot = await getDoc(departmentRef);
+    if (!snapshot.exists()) throw new Error("The canonical department record was not found.");
+    const department = snapshot.data();
+    const now = serverTimestamp();
+    const batch = writeBatch(db);
+    batch.update(departmentRef,{active:true,published:true,updatedAt:now,updatedBy:auth.currentUser.uid});
+    batch.set(doc(db,"publicContent",id),{
+      type:"department",
+      title:String(department.title || department.name || id),
+      summary:String(department.summary || ""),
+      published:true,
+      updatedAt:now,
+      updatedBy:auth.currentUser.uid
+    },{merge:true});
+    await batch.commit();
+    showMessage("Department restored to the published directory.");
+    await Promise.all([loadDepartments(),loadFounderPanel()]);
+  } catch(error) {
+    console.error("MIG department restore failed:",error);
+    showMessage(error.message || "Department could not be restored.");
+  }
+}
+
+async function archiveDepartment(id) {
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  if (!window.confirm("Archive this department? Its history and member references will be preserved, but it will disappear from the public directory.")) return;
+  try {
+    const departmentRef = doc(db,"departments",id);
+    const departmentSnap = await getDoc(departmentRef);
+    if (!departmentSnap.exists()) throw new Error("The canonical department record was not found.");
+    const department = departmentSnap.data();
+    const publicRef = doc(db,"publicContent",id);
+    const now = serverTimestamp();
+    const batch = writeBatch(db);
+    batch.update(departmentRef,{active:false,updatedAt:now,updatedBy:auth.currentUser.uid});
+    batch.set(publicRef,{
+      type:"department",
+      title:String(department.title || department.name || id),
+      summary:String(department.summary || ""),
+      published:false,
+      updatedAt:now,
+      updatedBy:auth.currentUser.uid
+    },{merge:true});
+    await batch.commit();
+    showMessage("Department archived. Its records have been preserved.");
+    await Promise.all([loadDepartments(),loadFounderPanel()]);
+  } catch(error) {
+    console.error("MIG department archive failed:",error);
+    showMessage(error.message || "Department could not be archived.");
+  }
+}
+
 async function editDepartment(id) {
   if (!isFounder || !db || !id) return;
   try {
@@ -539,17 +657,86 @@ async function editDepartment(id) {
     showMessage(error.message || "Department could not be opened for editing.");
   }
 }
+function resetResourceEditor() {
+  editingResourceId = null;
+  $("resourceForm").reset();
+  $("resourceForm").querySelector("h2").textContent = "Publish a resource";
+  $("resourceForm").querySelector('button[type="submit"]').textContent = "Publish resource";
+  $("cancelResourceEdit").hidden = true;
+}
+
+async function editResource(id) {
+  if (!isFounder || !db || !id) return;
+  try {
+    const snapshot = await getDoc(doc(db,"publicContent",id));
+    if (!snapshot.exists() || snapshot.data().type !== "resource") {
+      showMessage("This resource could not be found.");
+      return;
+    }
+    const data = snapshot.data();
+    editingResourceId = id;
+    $("resourceTitle").value = String(data.title || "");
+    $("resourceSummary").value = String(data.summary || "");
+    $("resourceUrl").value = String(data.url || "");
+    $("resourceForm").querySelector("h2").textContent = "Edit resource";
+    $("resourceForm").querySelector('button[type="submit"]').textContent = "Save changes";
+    $("cancelResourceEdit").hidden = false;
+    $("resourceForm").scrollIntoView({behavior:"smooth",block:"center"});
+    $("resourceTitle").focus();
+  } catch(error) {
+    console.error("MIG resource load for editing failed:",error);
+    showMessage(error.message || "Resource could not be opened for editing.");
+  }
+}
+
+async function republishResource(id) {
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  try {
+    await updateDoc(doc(db,"publicContent",id),{published:true,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+    showMessage("Resource republished.");
+    await loadResources();
+  } catch(error) {
+    console.error("MIG resource republish failed:",error);
+    showMessage(error.message || "Resource could not be republished.");
+  }
+}
+
+async function unpublishResource(id) {
+  if (!isFounder || !db || !id) return;
+  if (!window.confirm("Unpublish this resource? It will be hidden from members but retained for future restoration.")) return;
+  try {
+    await updateDoc(doc(db,"publicContent",id),{published:false,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+    if (editingResourceId === id) resetResourceEditor();
+    showMessage("Resource unpublished. Its record has been preserved.");
+    await loadResources();
+  } catch(error) {
+    console.error("MIG resource unpublish failed:",error);
+    showMessage(error.message || "Resource could not be unpublished.");
+  }
+}
+
 async function publishResource(event) {
   event.preventDefault();
-  if (!isFounder || !db) return;
+  if (!isFounder || !auth?.currentUser || !db) return;
   const title = $("resourceTitle").value.trim();
   const summary = $("resourceSummary").value.trim();
   const url = $("resourceUrl").value.trim();
   if (!title || !summary || !/^https:\/\//i.test(url)) { showMessage("Use a valid HTTPS resource link."); return; }
   try {
-    await addDoc(collection(db,"publicContent"),{type:"resource",title,summary,url,published:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-    $("resourceForm").reset(); showMessage("Resource published."); await loadResources();
-  } catch(error) { console.error(error); showMessage(error.message || "Resource could not be published."); }
+    const payload = {type:"resource",title,summary,url,published:true,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid};
+    if (editingResourceId) {
+      await updateDoc(doc(db,"publicContent",editingResourceId),payload);
+      showMessage("Resource updated and published.");
+    } else {
+      await addDoc(collection(db,"publicContent"),{...payload,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+      showMessage("Resource published.");
+    }
+    resetResourceEditor();
+    await loadResources();
+  } catch(error) {
+    console.error("MIG resource save failed:",error);
+    showMessage(error.message || "Resource could not be saved.");
+  }
 }
 async function saveProfileSettings(event) {
   event.preventDefault();
@@ -729,15 +916,35 @@ $("departmentForm").addEventListener("submit", publishDepartment);
 $("cancelDepartmentEdit").addEventListener("click", resetDepartmentEditor);
 $("refreshDepartments").addEventListener("click", loadDepartments);
 $("departmentList").addEventListener("click", event => {
-  const button = event.target.closest("[data-edit-department]");
-  if (button) editDepartment(button.dataset.editDepartment);
+  const editButton = event.target.closest("[data-edit-department]");
+  const archiveButton = event.target.closest("[data-archive-department]");
+  const restoreButton = event.target.closest("[data-restore-department]");
+  if (editButton) editDepartment(editButton.dataset.editDepartment);
+  if (archiveButton) archiveDepartment(archiveButton.dataset.archiveDepartment);
+  if (restoreButton) restoreDepartment(restoreButton.dataset.restoreDepartment);
 });
 $("projectForm").addEventListener("submit", createProject);
+$("cancelProjectEdit").addEventListener("click", resetProjectEditor);
 $("refreshProjects").addEventListener("click", loadProjects);
 $("refreshMyProjects").addEventListener("click", loadMyProjects);
 $("projectList").addEventListener("click", event => {
-  const button = event.target.closest("[data-save-project-status]");
-  if (button) saveProjectStatus(button);
+  const statusButton = event.target.closest("[data-save-project-status]");
+  const editButton = event.target.closest("[data-edit-project]");
+  const archiveButton = event.target.closest("[data-archive-project]");
+  if (statusButton) saveProjectStatus(statusButton);
+  if (editButton) editProject(editButton.dataset.editProject);
+  if (archiveButton) archiveProject(archiveButton.dataset.archiveProject);
+});
+$("resourceForm").addEventListener("submit", publishResource);
+$("cancelResourceEdit").addEventListener("click", resetResourceEditor);
+$("refreshResources").addEventListener("click", loadResources);
+$("resourceList").addEventListener("click", event => {
+  const editButton = event.target.closest("[data-edit-resource]");
+  const unpublishButton = event.target.closest("[data-unpublish-resource]");
+  const republishButton = event.target.closest("[data-republish-resource]");
+  if (editButton) editResource(editButton.dataset.editResource);
+  if (unpublishButton) unpublishResource(unpublishButton.dataset.unpublishResource);
+  if (republishButton) republishResource(republishButton.dataset.republishResource);
 });
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);

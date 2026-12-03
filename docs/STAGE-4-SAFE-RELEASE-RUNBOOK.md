@@ -27,8 +27,9 @@ The release workflow is manual and requires the exact confirmation string `RELEA
 
 - `deploy-mig-functions.yml`: manual Functions-only deployment for controlled backend maintenance.
 - `deploy-firestore-rules.yml`: manual rules-only deployment. Use only after confirming compatible trusted Functions are already deployed.
-- `deploy-mig-website.yml`: public-site deployment. Workspace/backend/rules-only changes are excluded from automatic Hosting deployment.
-- `release-mig-stage4.yml`: coordinated production release in Functions → Firestore Rules → Hosting order.
+- `deploy-mig-website.yml`: Firebase Hosting deployment. Workspace/backend/rules-only changes are excluded from automatic Hosting deployment.
+- `pages.yml`: GitHub Pages deployment. Workspace/backend/rules-only changes are excluded from automatic Pages deployment; run it manually only after the coordinated release is verified.
+- `release-mig-stage4.yml`: coordinated Firebase production release in Functions → Firestore Rules → Firebase Hosting order. GitHub Pages is then deployed manually as the final static mirror.
 
 ## Post-release verification
 
