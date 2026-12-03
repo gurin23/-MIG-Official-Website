@@ -1092,7 +1092,7 @@ async function loadTasks() {
     const snap=await getDocs(query(collection(db,"tasks"),limit(100)));
     const items=snap.docs.map(d=>({id:d.id,...d.data()}));
     items.sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
-    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"Untitled task")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status||"open")}</span><span>Due: ${escapeHtml(item.dueDate||"Not set")}</span><span>Assigned: ${escapeHtml(item.assigneeUid||"Unassigned")}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-task="'+ '${item.id}' +'">Delete task</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No tasks have been published.</div>';
+    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"Untitled task")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status||"open")}</span><span>Due: ${escapeHtml(item.dueDate||"Not set")}</span><span>Assigned: ${escapeHtml(item.assigneeUid||"Unassigned")}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-task="${escapeHtml(item.id)}">Delete task</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No tasks have been published.</div>';
   } catch(error){console.error("Task list unavailable:",error);target.innerHTML='<div class="surface empty-state">Tasks could not be loaded. Check Firestore permissions.</div>';}
 }
 async function loadCalendarEvents() {
@@ -1101,7 +1101,7 @@ async function loadCalendarEvents() {
   try {
     const snap=await getDocs(query(collection(db,"calendarEvents"),limit(100)));
     const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.startsAt||"").localeCompare(String(b.startsAt||"")));
-    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"MIG event")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>${escapeHtml(formatOperationDate(item.startsAt))}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-event="'+ '${item.id}' +'">Delete event</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No calendar events have been added.</div>';
+    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"MIG event")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>${escapeHtml(formatOperationDate(item.startsAt))}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-event="${escapeHtml(item.id)}">Delete event</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No calendar events have been added.</div>';
   }catch(error){console.error("Calendar unavailable:",error);target.innerHTML='<div class="surface empty-state">Calendar could not be loaded. Check Firestore permissions.</div>';}
 }
 async function loadDocuments() {
@@ -1113,7 +1113,7 @@ async function loadDocuments() {
     target.innerHTML=items.length?items.map(item=>{
       const safeUrl=String(item.url||"");
       const validUrl=/^https:\/\//i.test(safeUrl);
-      return `<article class="surface operation-card"><h3>${escapeHtml(item.title||"Document")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-actions">${validUrl?'<a class="primary-link" target="_blank" rel="noopener noreferrer" href="'+ '${escapeHtml(safeUrl)}' +'">Open document</a>':""}${isOrgAdmin?'<button type="button" data-delete-document="'+ '${item.id}' +'">Remove link</button>':""}</div></article>`;
+      return `<article class="surface operation-card"><h3>${escapeHtml(item.title||"Document")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-actions">${validUrl?'<a class="primary-link" target="_blank" rel="noopener noreferrer" href="${escapeHtml(safeUrl)}">Open document</a>':""}${isOrgAdmin?'<button type="button" data-delete-document="${escapeHtml(item.id)}">Remove link</button>':""}</div></article>`;
     }).join(""):'<div class="surface empty-state">No documents have been shared.</div>';
   }catch(error){console.error("Document centre unavailable:",error);target.innerHTML='<div class="surface empty-state">Documents could not be loaded. Check Firestore permissions.</div>';}
 }
