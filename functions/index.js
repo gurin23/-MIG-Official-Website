@@ -222,6 +222,92 @@ exports.updateMemberDepartment = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
+exports.listAdministrators = onCall({ region: REGION }, async (request) => {
+  await requireFounder(request);
+  const snap = await db.collection("admins")
+    .where("accessLevel", "==", "administrator")
+    .limit(100)
+    .get();
+  return {
+    administrators: snap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        uid: doc.id,
+        email: String(data.email || ""),
+        active: data.active === true,
+        updatedAt: data.updatedAt && typeof data.updatedAt.toMillis === "function" ? data.updatedAt.toMillis() : null
+      };
+    })
+  };
+});
+
+exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
+  const actor = await requireFounder(request);
+  const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
+  const active = request.data && request.data.active;
+  if (typeof active !== "boolean") {
+    throw new HttpsError("invalid-argument", "Administrator status must be true or false.");
+  }
+  if (uid === actor.uid) {
+    throw new HttpsError("failed-precondition", "Founder authority cannot be changed through administrator management.");
+  }
+
+  const profileRef = db.collection("userProfiles").doc(uid);
+  const adminRef = db.collection("admins").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const profileSnap = await tx.get(profileRef);
+    const adminSnap = await tx.get(adminRef);
+    const existing = adminSnap.exists ? adminSnap.data() : null;
+
+    if (active) {
+      if (!profileSnap.exists || profileSnap.data().status !== "active") {
+        throw new HttpsError("failed-precondition", "Only active approved members can become administrators.");
+      }
+      const email = String(profileSnap.data().email || "").trim().toLowerCase();
+      if (!email || email === FOUNDER_EMAIL) {
+        throw new HttpsError("failed-precondition", "This account cannot receive ordinary administrator access.");
+      }
+      if (existing && existing.accessLevel !== "administrator") {
+        throw new HttpsError("failed-precondition", "This account already has a protected administrator marker.");
+      }
+      tx.set(adminRef, {
+        active: true,
+        email,
+        accessLevel: "administrator",
+        createdAt: existing && existing.createdAt ? existing.createdAt : FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        grantedBy: actor.uid
+      }, { merge: true });
+      await writeAudit(
+        tx,
+        actor,
+        uid,
+        "administrator.granted",
+        existing ? { active: existing.active === true, accessLevel: existing.accessLevel || null } : null,
+        { active: true, accessLevel: "administrator" }
+      );
+    } else {
+      if (!adminSnap.exists || existing.accessLevel !== "administrator") {
+        throw new HttpsError("not-found", "A separately provisioned administrator account was not found.");
+      }
+      tx.update(adminRef, {
+        active: false,
+        updatedAt: FieldValue.serverTimestamp(),
+        revokedBy: actor.uid
+      });
+      await writeAudit(
+        tx,
+        actor,
+        uid,
+        "administrator.revoked",
+        { active: existing.active === true, accessLevel: existing.accessLevel },
+        { active: false, accessLevel: "administrator" }
+      );
+    }
+  });
+  return { ok: true };
+});
+
 exports.listAuditLogs = onCall({ region: REGION }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("auditLogs").orderBy("createdAt", "desc").limit(30).get();
