@@ -51,7 +51,7 @@ async function assertOrdinaryMemberTarget(tx, actor, uid, message) {
     throw new HttpsError("failed-precondition", message);
   }
   const adminSnap = await tx.get(db.collection("admins").doc(uid));
-  if (adminSnap.exists) {
+  if (adminSnap.exists && adminSnap.data().active === true) {
     throw new HttpsError("failed-precondition", message);
   }
 }
@@ -260,8 +260,8 @@ exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
     const existing = adminSnap.exists ? adminSnap.data() : null;
 
     if (active) {
-      if (!profileSnap.exists || profileSnap.data().status !== "active") {
-        throw new HttpsError("failed-precondition", "Only active approved members can become administrators.");
+      if (!profileSnap.exists || profileSnap.data().status !== "active" || !ASSIGNABLE_ROLES.includes(profileSnap.data().role)) {
+        throw new HttpsError("failed-precondition", "Only active approved members with an operational role can become administrators.");
       }
       const email = String(profileSnap.data().email || "").trim().toLowerCase();
       if (!email || email === FOUNDER_EMAIL) {
