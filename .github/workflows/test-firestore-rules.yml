@@ -6,6 +6,7 @@ on:
     paths:
       - "firestore.rules"
       - "tests/**"
+      - "workspace/**"
       - "firebase.json"
       - ".github/workflows/test-firestore-rules.yml"
   pull_request:
@@ -31,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check workspace JavaScript syntax
+        run: node --input-type=module --check < workspace/app.js
       - name: Install test dependencies
         working-directory: tests
         run: npm install --no-audit --no-fund
