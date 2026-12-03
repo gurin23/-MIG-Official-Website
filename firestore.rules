@@ -61,6 +61,10 @@ service cloud.firestore {
       allow create, update, delete: if isActiveAdmin();
     }
 
+    match /departments/{departmentId} {
+      allow read, write: if isActiveAdmin();
+    }
+
     match /publicContent/{document=**} {
       allow read: if isActiveAdmin() || (resource != null && resource.data.published == true);
       allow create, update, delete: if isActiveAdmin();
