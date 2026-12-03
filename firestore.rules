@@ -69,10 +69,11 @@ service cloud.firestore {
     // Internal organisation data remains administrator-managed. Profile and
     // audit collections are intentionally excluded from this broad match.
     match /{collection}/{document=**} {
-      allow read, write: if isActiveAdmin()
+      // Sensitive internal records remain Founder-only. Administrators receive
+      // explicit access only through the projects, departments and publicContent
+      // matches above.
+      allow read, write: if isFounder()
         && collection in [
-          'projects',
-          'departments',
           'records',
           'team',
           'settings',
