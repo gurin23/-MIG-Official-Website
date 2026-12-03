@@ -45,7 +45,7 @@ function setView(name) {
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
-  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
+  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
@@ -53,6 +53,8 @@ function setView(name) {
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
+  if (name === "operations") { loadTasks(); loadCalendarEvents(); }
+  if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
 }
@@ -1078,6 +1080,68 @@ async function handleChatMessageAction(event) {
   }
 }
 
+function formatOperationDate(value) {
+  if (!value) return "Date not set";
+  const date = value.toDate ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleString();
+}
+async function loadTasks() {
+  const target=$("taskList"); if(!target||!db)return;
+  target.innerHTML='<div class="surface empty-state">Loading tasks…</div>';
+  try {
+    const snap=await getDocs(query(collection(db,"tasks"),limit(100)));
+    const items=snap.docs.map(d=>({id:d.id,...d.data()}));
+    items.sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
+    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"Untitled task")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status||"open")}</span><span>Due: ${escapeHtml(item.dueDate||"Not set")}</span><span>Assigned: ${escapeHtml(item.assigneeUid||"Unassigned")}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-task="'+ '${item.id}' +'">Delete task</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No tasks have been published.</div>';
+  } catch(error){console.error("Task list unavailable:",error);target.innerHTML='<div class="surface empty-state">Tasks could not be loaded. Check Firestore permissions.</div>';}
+}
+async function loadCalendarEvents() {
+  const target=$("eventList"); if(!target||!db)return;
+  target.innerHTML='<div class="surface empty-state">Loading calendar…</div>';
+  try {
+    const snap=await getDocs(query(collection(db,"calendarEvents"),limit(100)));
+    const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.startsAt||"").localeCompare(String(b.startsAt||"")));
+    target.innerHTML=items.length?items.map(item=>`<article class="surface operation-card"><h3>${escapeHtml(item.title||"MIG event")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-meta"><span>${escapeHtml(formatOperationDate(item.startsAt))}</span></div>${isOrgAdmin?'<div class="operation-actions"><button type="button" data-delete-event="'+ '${item.id}' +'">Delete event</button></div>':""}</article>`).join(""):'<div class="surface empty-state">No calendar events have been added.</div>';
+  }catch(error){console.error("Calendar unavailable:",error);target.innerHTML='<div class="surface empty-state">Calendar could not be loaded. Check Firestore permissions.</div>';}
+}
+async function loadDocuments() {
+  const target=$("documentList"); if(!target||!db)return;
+  target.innerHTML='<div class="surface empty-state">Loading documents…</div>';
+  try {
+    const snap=await getDocs(query(collection(db,"documents"),limit(100)));
+    const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||"")));
+    target.innerHTML=items.length?items.map(item=>{
+      const safeUrl=String(item.url||"");
+      const validUrl=/^https:\/\//i.test(safeUrl);
+      return `<article class="surface operation-card"><h3>${escapeHtml(item.title||"Document")}</h3><p class="muted">${escapeHtml(item.description||"")}</p><div class="operation-actions">${validUrl?'<a class="primary-link" target="_blank" rel="noopener noreferrer" href="'+ '${escapeHtml(safeUrl)}' +'">Open document</a>':""}${isOrgAdmin?'<button type="button" data-delete-document="'+ '${item.id}' +'">Remove link</button>':""}</div></article>`;
+    }).join(""):'<div class="surface empty-state">No documents have been shared.</div>';
+  }catch(error){console.error("Document centre unavailable:",error);target.innerHTML='<div class="surface empty-state">Documents could not be loaded. Check Firestore permissions.</div>';}
+}
+async function createTask(event) {
+  event.preventDefault(); if(!isOrgAdmin)return;
+  const title=$("taskTitle").value.trim(); if(!title)return;
+  try{await addDoc(collection(db,"tasks"),{title,description:$("taskDescription").value.trim(),assigneeUid:$("taskAssignee").value.trim(),dueDate:$("taskDueDate").value,status:"open",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$("taskForm").reset();await loadTasks();showMessage("Task created.");}
+  catch(error){console.error(error);showMessage("Task could not be created. Check administrator access.");}
+}
+async function createCalendarEvent(event) {
+  event.preventDefault();if(!isOrgAdmin)return;
+  const title=$("eventTitle").value.trim(),startsAt=$("eventStart").value;if(!title||!startsAt)return;
+  try{await addDoc(collection(db,"calendarEvents"),{title,description:$("eventDescription").value.trim(),startsAt,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$("eventForm").reset();await loadCalendarEvents();showMessage("Calendar event added.");}
+  catch(error){console.error(error);showMessage("Calendar event could not be added.");}
+}
+async function createDocumentLink(event) {
+  event.preventDefault();if(!isOrgAdmin)return;
+  const title=$("documentTitle").value.trim(),url=$("documentUrl").value.trim();
+  if(!title||!/^https:\/\//i.test(url)){showMessage("Enter a valid HTTPS document link.");return;}
+  try{await addDoc(collection(db,"documents"),{title,description:$("documentDescription").value.trim(),url,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$("documentForm").reset();await loadDocuments();showMessage("Document link added.");}
+  catch(error){console.error(error);showMessage("Document link could not be added.");}
+}
+async function deleteOperationRecord(collectionName,id) {
+  if(!isOrgAdmin||!id)return;
+  if(!window.confirm("Remove this record? This cannot be undone."))return;
+  try{await deleteDoc(doc(db,collectionName,id));if(collectionName==="tasks")await loadTasks();else if(collectionName==="calendarEvents")await loadCalendarEvents();else await loadDocuments();showMessage("Record removed.");}
+  catch(error){console.error(error);showMessage("Record could not be removed.");}
+}
 async function saveProfileSettings(event) {
   event.preventDefault();
   if (!auth?.currentUser) return;
@@ -1142,6 +1206,9 @@ async function start() {
         setAccount(user, access.isAdmin, access.isFounder, profile);
         $("departmentForm").hidden = !access.isAdmin;
         $("resourceForm").hidden = !access.isAdmin;
+        $("taskForm").hidden = !access.isAdmin;
+        $("eventForm").hidden = !access.isAdmin;
+        $("documentForm").hidden = !access.isAdmin;
         $("announcementForm").hidden = !access.isFounder;
         $("announcementsNav").hidden = !(access.isFounder || profile?.status === "active");
         $("chatNav").hidden = !(access.isFounder || profile?.status === "active");
@@ -1314,6 +1381,15 @@ $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
 });
+$("taskForm")?.addEventListener("submit",createTask);
+$("eventForm")?.addEventListener("submit",createCalendarEvent);
+$("documentForm")?.addEventListener("submit",createDocumentLink);
+$("refreshTasks")?.addEventListener("click",loadTasks);
+$("refreshEvents")?.addEventListener("click",loadCalendarEvents);
+$("refreshDocuments")?.addEventListener("click",loadDocuments);
+$("taskList")?.addEventListener("click",event=>{const b=event.target.closest("[data-delete-task]");if(b)deleteOperationRecord("tasks",b.dataset.deleteTask);});
+$("eventList")?.addEventListener("click",event=>{const b=event.target.closest("[data-delete-event]");if(b)deleteOperationRecord("calendarEvents",b.dataset.deleteEvent);});
+$("documentList")?.addEventListener("click",event=>{const b=event.target.closest("[data-delete-document]");if(b)deleteOperationRecord("documents",b.dataset.deleteDocument);});
 $("profileSettingsForm").addEventListener("submit",saveProfileSettings);
 $("announcementForm").addEventListener("submit",publishAnnouncement);
 $("refreshAnnouncements").addEventListener("click",loadAnnouncements);
