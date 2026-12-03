@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    # Workspace, backend and security-rule changes must use the coordinated
+    # Stage 4 release workflow so the frontend cannot outrun its backend.
+    paths-ignore:
+      - "workspace/**"
+      - "functions/**"
+      - "firestore.rules"
+      - "tests/**"
+      - "docs/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:

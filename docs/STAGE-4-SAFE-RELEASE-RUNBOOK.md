@@ -1,0 +1,50 @@
+# MIG Stage 4 — Safe Production Release Runbook
+
+## Purpose
+
+Stage 4 changes authentication-adjacent membership workflows, Firestore permissions and the unified workspace. These components must be released together in a controlled order.
+
+## Required release order
+
+1. Validate the Cloud Functions source and dependencies.
+2. Deploy the trusted Cloud Functions.
+3. Deploy Firestore rules that deny browser-side profile and audit writes.
+4. Deploy the matching workspace frontend that calls those Functions.
+5. Run the post-deployment checks in the Stage 4 acceptance checklist.
+
+The release workflow is manual and requires the exact confirmation string `RELEASE-MIG-STAGE4`. It deploys Functions first. If Functions deployment fails because billing, APIs or permissions are unavailable, the job stops before rules and Hosting are deployed.
+
+## Current deployment constraints
+
+- Firebase project: `modern-innovation-group`.
+- Functions region: `europe-west1`.
+- The existing Spark/free-plan decision has been respected. Cloud Functions deployment may require a billing-enabled plan and Google Cloud APIs.
+- A trusted project owner and trusted adult must review any billing change. Do not enable paid billing merely to make the workflow pass.
+- The GitHub Actions secret `FIREBASE_SERVICE_ACCOUNT_MIG` must contain a valid service-account credential with least-privilege deployment permissions. Never commit or paste its value.
+- No production data migration or deletion is part of this release.
+
+## Workflow responsibilities
+
+- `deploy-mig-functions.yml`: manual Functions-only deployment for controlled backend maintenance.
+- `deploy-firestore-rules.yml`: manual rules-only deployment. Use only after confirming compatible trusted Functions are already deployed.
+- `deploy-mig-website.yml`: public-site deployment. Workspace/backend/rules-only changes are excluded from automatic Hosting deployment.
+- `release-mig-stage4.yml`: coordinated production release in Functions → Firestore Rules → Hosting order.
+
+## Post-release verification
+
+Use synthetic test accounts and confirm:
+
+- Founder can sign in and open Founder Control Centre.
+- A new account can create a pending profile through `createMyPendingProfile`.
+- Founder can approve/reject members and change allowed operational roles/departments/status through callable Functions.
+- A non-Founder cannot invoke privileged callables.
+- A member cannot read another member's profile or an unassigned project.
+- A member can read only projects explicitly assigned to their UID.
+- Audit events are written by trusted Functions and cannot be forged or changed by clients.
+- Sign-out, mobile navigation and public pages continue to work.
+
+## Known completion gaps
+
+The current member-role dashboards are presentation shells, not complete operational workspaces. A distinct Administrator identity/workspace is not implemented. Department Director, Project Manager, Employee, HR Manager and Finance Manager require their own scoped data workflows and server-enforced permissions. Do not expose confidential HR or finance data until the corresponding rules and callable-function tests exist.
+
+Stage 4 must remain open until those workspaces are implemented and tested, Functions are deployed, and the full role acceptance suite passes.
