@@ -15,6 +15,7 @@ const FOUNDER_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ADMIN_UID = "administrator-uid";
 const ADMIN_EMAIL = "administrator@example.test";
 const INACTIVE_ADMIN_UID = "inactive-administrator-uid";
+const LEGACY_ADMIN_UID = "legacy-admin-uid";
 const MEMBER_UID = "member-uid";
 const OTHER_UID = "other-uid";
 
@@ -53,6 +54,10 @@ beforeEach(async () => {
       active: false,
       email: "inactive@example.test",
       accessLevel: "administrator"
+    });
+    await adminSetDoc(adminDoc(db, "admins", LEGACY_ADMIN_UID), {
+      active: true,
+      email: "legacy-admin@example.test"
     });
     await adminSetDoc(adminDoc(db, "userProfiles", FOUNDER_UID), {
       uid: FOUNDER_UID,
@@ -150,6 +155,11 @@ describe("MIG Firestore Stage 4 security rules", () => {
 
   it("denies organisation-wide access to an inactive Administrator marker", async () => {
     const db = userDb(INACTIVE_ADMIN_UID, "inactive@example.test");
+    await assertFails(getDoc(doc(db, "projects", "private-project")));
+    await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
+  });
+  it("denies organisation-wide access to an active marker without Founder identity or Administrator access level", async () => {
+    const db = userDb(LEGACY_ADMIN_UID, "legacy-admin@example.test");
     await assertFails(getDoc(doc(db, "projects", "private-project")));
     await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
   });
