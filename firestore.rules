@@ -190,6 +190,45 @@ service cloud.firestore {
 
     // Approved project members can read only projects that explicitly include their UID.
     // Project creation and updates remain administrator-controlled in this stage.
+    // Approved members can read shared operational records; only trusted
+    // Founder/Administrator accounts can create, change or remove them.
+    match /tasks/{taskId} {
+      allow read: if isActiveAdmin() || isActiveMember();
+      allow create: if isActiveAdmin()
+        && request.resource.data.keys().hasAll(['title','description','assigneeUid','dueDate','status','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','description','assigneeUid','dueDate','status','createdBy','createdAt','updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+        && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
+        && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+      allow update, delete: if isActiveAdmin();
+    }
+    match /calendarEvents/{eventId} {
+      allow read: if isActiveAdmin() || isActiveMember();
+      allow create: if isActiveAdmin()
+        && request.resource.data.keys().hasAll(['title','description','startsAt','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','description','startsAt','createdBy','createdAt','updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.description is string && request.resource.data.description.size() <= 1500
+        && request.resource.data.startsAt is string && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+      allow update, delete: if isActiveAdmin();
+    }
+    match /documents/{documentId} {
+      allow read: if isActiveAdmin() || isActiveMember();
+      allow create: if isActiveAdmin()
+        && request.resource.data.keys().hasAll(['title','description','url','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','description','url','createdBy','createdAt','updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.description is string && request.resource.data.description.size() <= 1200
+        && request.resource.data.url is string && request.resource.data.url.matches('https://.*')
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+      allow update, delete: if isActiveAdmin();
+    }
+
     match /projects/{projectId} {
       allow get, list: if isActiveAdmin()
         || (isActiveMember()
