@@ -43,6 +43,8 @@
       <button class="nav-item" data-view="organisation"><span>⌘</span>Organisation</button>
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
       <button class="nav-item" data-view="resources"><span>▤</span>Resources</button>
+      <button class="nav-item" data-view="operations"><span>▣</span>Tasks & Calendar</button>
+      <button class="nav-item" data-view="documents"><span>▧</span>Document Centre</button>
       <button class="nav-item" data-view="announcements" id="announcementsNav" hidden><span>📢</span>Announcements</button>
       <button class="nav-item" data-view="chat" id="chatNav" hidden><span>◉</span>Communication</button>
       <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
@@ -182,6 +184,34 @@
         </section>
         <section class="founder-audit"><h2>Recent administrative activity</h2><div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Action</th><th>Actor UID</th><th>Target UID</th><th>Time</th></tr></thead><tbody id="auditRows"><tr><td colspan="4">Loading audit history…</td></tr></tbody></table></div></section>
         <p class="founder-help muted">Founder authority remains exclusive. Administrators can manage approved organisation records but cannot approve members or grant administrator access.</p>
+      </section>
+      <section class="view" id="view-operations">
+        <div class="page-heading"><div class="eyebrow">DELIVERY & SCHEDULING</div><h1>Tasks & Calendar</h1><p class="muted">Track assigned work, deadlines and organisation events.</p></div>
+        <form id="taskForm" class="surface module-form" hidden>
+          <h2>Create a task</h2><label for="taskTitle">Task title</label><input id="taskTitle" maxlength="140" required>
+          <label for="taskDescription">Description</label><textarea id="taskDescription" rows="3" maxlength="2000"></textarea>
+          <label for="taskAssignee">Assignee UID (optional)</label><input id="taskAssignee" maxlength="128" placeholder="Member UID">
+          <label for="taskDueDate">Due date</label><input id="taskDueDate" type="date">
+          <button class="primary-link" type="submit">Create task</button>
+        </form>
+        <div class="module-toolbar"><h2>Tasks</h2><button class="primary-link" id="refreshTasks" type="button">Refresh</button></div><div id="taskList" class="announcement-list"><div class="surface empty-state">Loading tasks…</div></div>
+        <form id="eventForm" class="surface module-form" hidden>
+          <h2>Add calendar event</h2><label for="eventTitle">Event title</label><input id="eventTitle" maxlength="140" required>
+          <label for="eventDescription">Description</label><textarea id="eventDescription" rows="2" maxlength="1500"></textarea>
+          <label for="eventStart">Date and time</label><input id="eventStart" type="datetime-local" required>
+          <button class="primary-link" type="submit">Add event</button>
+        </form>
+        <div class="module-toolbar"><h2>Organisation calendar</h2><button class="primary-link" id="refreshEvents" type="button">Refresh</button></div><div id="eventList" class="announcement-list"><div class="surface empty-state">Loading calendar…</div></div>
+      </section>
+      <section class="view" id="view-documents">
+        <div class="page-heading"><div class="eyebrow">INTERNAL KNOWLEDGE</div><h1>Document Centre</h1><p class="muted">Approved internal links, policies, templates and project documents.</p></div>
+        <form id="documentForm" class="surface module-form" hidden>
+          <h2>Add a document link</h2><label for="documentTitle">Document title</label><input id="documentTitle" maxlength="140" required>
+          <label for="documentDescription">Description</label><textarea id="documentDescription" rows="2" maxlength="1200"></textarea>
+          <label for="documentUrl">Document URL (HTTPS)</label><input id="documentUrl" type="url" required placeholder="https://…">
+          <button class="primary-link" type="submit">Add document</button>
+        </form>
+        <div class="module-toolbar"><h2>Shared documents</h2><button class="primary-link" id="refreshDocuments" type="button">Refresh</button></div><div id="documentList" class="announcement-list"><div class="surface empty-state">Loading documents…</div></div>
       </section>
       <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Manage your account display name and review security information.</p></div>
         <form id="profileSettingsForm" class="surface module-form"><h2>Personal profile</h2><label for="displayNameInput">Display name</label><input id="displayNameInput" maxlength="80" required><p class="muted">This updates your Firebase Authentication profile. Your sign-in email and password are not changed here.</p><button class="primary-link" type="submit">Save profile</button></form>
