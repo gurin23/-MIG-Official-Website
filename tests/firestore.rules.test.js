@@ -126,9 +126,9 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(getDoc(doc(db, "userProfiles", MEMBER_UID)));
   });
 
-  it("denies browser-side profile creation, even for a pending self-profile", async () => {
+  it("allows a signed-in user to create only their own initial pending profile", async () => {
     const db = userDb("new-user", "new@example.test");
-    await assertFails(setDoc(doc(db, "userProfiles", "new-user"), {
+    await assertSucceeds(setDoc(doc(db, "userProfiles", "new-user"), {
       uid: "new-user",
       email: "new@example.test",
       displayName: "New User",
@@ -136,16 +136,77 @@ describe("MIG Firestore Stage 4 security rules", () => {
       createdAt: new Date(),
       updatedAt: new Date()
     }));
+    await assertFails(setDoc(doc(db, "userProfiles", "someone-else"), {
+      uid: "someone-else",
+      email: "new@example.test",
+      displayName: "New User",
+      status: "pending",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(db, "userProfiles", "another-user"), {
+      uid: "another-user",
+      email: "new@example.test",
+      displayName: "New User",
+      status: "active",
+      role: "administrator",
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }));
   });
 
-  it("denies browser-side profile changes by the member and by the Founder", async () => {
-    const memberDb = userDb(MEMBER_UID, "member@example.test");
-    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
-    await assertFails(updateDoc(doc(memberDb, "userProfiles", MEMBER_UID), {
-      role: "finance_manager"
+  it("allows members to change only their own display name", async () => {
+    const db = userDb(MEMBER_UID, "member@example.test");
+    await assertSucceeds(updateDoc(doc(db, "userProfiles", MEMBER_UID), {
+      displayName: "Updated Member",
+      updatedAt: new Date()
     }));
+    await assertFails(updateDoc(doc(db, "userProfiles", MEMBER_UID), {
+      role: "finance_manager",
+      updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(db, "userProfiles", OTHER_UID), {
+      displayName: "Impersonated",
+      updatedAt: new Date()
+    }));
+  });
+
+  it("denies browser-side role changes by the Founder", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     await assertFails(updateDoc(doc(founderDb, "userProfiles", MEMBER_UID), {
       role: "finance_manager"
+    }));
+  });
+
+  it("allows the Founder to publish announcements and approved members to read them", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const announcement = {
+      title: "MIG update",
+      message: "The member workspace is ready.",
+      important: true,
+      published: true,
+      createdBy: FOUNDER_UID,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    await assertSucceeds(setDoc(doc(founderDb, "announcements", "welcome"), announcement));
+    await assertSucceeds(getDoc(doc(memberDb, "announcements", "welcome")));
+    await assertFails(setDoc(doc(memberDb, "announcements", "forged"), announcement));
+    await assertFails(updateDoc(doc(memberDb, "announcements", "welcome"), { message: "Changed" }));
+  });
+
+  it("allows members to write only their own announcement dismissal receipt", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    await assertSucceeds(setDoc(doc(memberDb, "announcementReads", "welcome_member-uid"), {
+      announcementId: "welcome",
+      uid: MEMBER_UID,
+      dismissedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(memberDb, "announcementReads", "welcome_other-uid"), {
+      announcementId: "welcome",
+      uid: OTHER_UID,
+      dismissedAt: new Date()
     }));
   });
 
