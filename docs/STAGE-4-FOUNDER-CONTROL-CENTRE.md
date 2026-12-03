@@ -65,12 +65,15 @@ This source implementation is not yet a live, production-ready service. Before u
 2. Confirm required Google Cloud APIs are enabled if production Functions deployment is approved.
 3. Grant the GitHub Actions service account only the minimum required deployment permissions. Never paste credentials into chat or commit them.
 4. Run the local Firestore Rules emulator suite and confirm the GitHub Actions test workflow passes.
-5. Deploy the corrected Firestore rules after reviewing the proposed changes.
-6. If production Functions deployment is approved, run the manual `Deploy MIG Cloud Functions` workflow.
-7. Test callable functions with the Firebase Emulator Suite or a controlled test project before using real member records.
-8. Verify unauthenticated, non-Founder, inactive-admin, mismatched-email, invalid-role, unknown-department, self-target, and administrator-target attempts are rejected.
-9. Verify audit entries are written for every successful change and are not client-writable.
-10. Test the deployed Founder interface on desktop and mobile.
+5. Test callable functions with the Firebase Emulator Suite or a controlled test project before using real member records.
+6. If production Functions deployment is approved, deploy Cloud Functions first using the manual `Deploy MIG Cloud Functions` workflow.
+7. Deploy the corrected Firestore rules only after the trusted callables are live; this release intentionally removes browser-side profile and audit writes.
+8. Deploy the matching website frontend after the backend and rules are ready.
+9. Verify unauthenticated, non-Founder, inactive-admin, mismatched-email, invalid-role, unknown-department, self-target, and administrator-target attempts are rejected.
+10. Verify audit entries are written for every successful change and are not client-writable.
+11. Test the deployed Founder interface on desktop and mobile.
+
+**Important deployment order:** Do not deploy the stricter Firestore rules or the updated frontend to production before the callable Functions are available. Doing so would block member onboarding and Founder membership actions. Keep this PR unmerged until the project owner has approved a viable Functions deployment path.
 
 ## Known limitations
 - Member profiles are created when a signed-in user reaches the workspace and the `createMyPendingProfile` callable is available; there is no Auth creation trigger or email invitation flow yet.
