@@ -62,7 +62,7 @@ service cloud.firestore {
     }
 
     match /publicContent/{document=**} {
-      allow read: if resource != null && resource.data.published == true;
+      allow read: if isActiveAdmin() || (resource != null && resource.data.published == true);
       allow create, update, delete: if isActiveAdmin();
     }
 
