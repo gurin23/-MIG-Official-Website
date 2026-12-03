@@ -1,14 +1,8 @@
 name: Deploy MIG Firestore Rules
 
+# Firestore rules must be released only after the trusted Cloud Functions are
+# deployed. Keep this workflow manual to prevent an unsafe rules-only rollout.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "firestore.rules"
-      - "firebase.json"
-      - ".firebaserc"
-      - ".github/workflows/deploy-firestore-rules.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Validate and deploy Firestore rules
+    name: Deploy Firestore rules after backend readiness
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
