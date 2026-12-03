@@ -1,0 +1,164 @@
+const { before, after, test } = require("node:test");
+const assert = require("node:assert/strict");
+const { initializeApp, deleteApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore } = require("firebase-admin/firestore");
+
+const PROJECT_ID = "demo-mig-stage4";
+const REGION = "europe-west1";
+const API_KEY = "fake-api-key";
+const PASSWORD = "MIG-test-password-123";
+
+let app;
+let auth;
+let db;
+let administrator;
+let member;
+let administratorToken;
+let memberToken;
+
+async function createIdentity(email) {
+  const user = await auth.createUser({ email, password: PASSWORD, emailVerified: true });
+  const response = await fetch(
+    `http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true })
+    }
+  );
+  const payload = await response.json();
+  assert.equal(response.ok, true, JSON.stringify(payload));
+  return { uid: user.uid, token: payload.idToken };
+}
+
+async function callDelete(token, data) {
+  const response = await fetch(
+    `http://127.0.0.1:5001/${PROJECT_ID}/${REGION}/deleteOrganisationRecord`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ data })
+    }
+  );
+  return { status: response.status, body: await response.json() };
+}
+
+async function assertAudit(kind, id, action) {
+  const snapshot = await db.collection("auditLogs")
+    .where("targetType", "==", kind)
+    .where("targetId", "==", id)
+    .get();
+  assert.equal(snapshot.size, 1, "exactly one audit event should be written");
+  assert.equal(snapshot.docs[0].data().action, action);
+  assert.equal(snapshot.docs[0].data().actorUid, administrator.uid);
+}
+
+before(async () => {
+  app = initializeApp({ projectId: PROJECT_ID }, "mig-delete-callable-tests");
+  auth = getAuth(app);
+  db = getFirestore(app);
+  administrator = await createIdentity("admin-delete@example.test");
+  member = await createIdentity("member-delete@example.test");
+  administratorToken = administrator.token;
+  memberToken = member.token;
+  await db.collection("admins").doc(administrator.uid).set({
+    active: true,
+    email: "admin-delete@example.test",
+    accessLevel: "administrator"
+  });
+  await db.collection("userProfiles").doc(member.uid).set({
+    uid: member.uid,
+    email: "member-delete@example.test",
+    status: "active",
+    role: "employee"
+  });
+});
+
+after(async () => {
+  if (administrator?.uid) await auth.deleteUser(administrator.uid).catch(() => {});
+  if (member?.uid) await auth.deleteUser(member.uid).catch(() => {});
+  if (app) await deleteApp(app);
+});
+
+test("Administrator can permanently delete an unreferenced project and the operation is audited", async () => {
+  const id = "project-delete-happy-path";
+  await db.collection("projects").doc(id).set({ title: "Delete test project", status: "completed" });
+  const result = await callDelete(administratorToken, { kind: "project", id, confirmDelete: true });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal((await db.collection("projects").doc(id).get()).exists, false);
+  await assertAudit("project", id, "project.deleted");
+});
+
+test("Project deletion is blocked while linked tasks exist", async () => {
+  const id = "project-delete-with-task";
+  await db.collection("projects").doc(id).set({ title: "Protected project" });
+  await db.collection("tasks").doc("linked-task").set({ projectId: id, title: "Linked task" });
+  const result = await callDelete(administratorToken, { kind: "project", id, confirmDelete: true });
+  assert.notEqual(result.status, 200);
+  assert.equal((await db.collection("projects").doc(id).get()).exists, true);
+  await db.collection("tasks").doc("linked-task").delete();
+});
+
+test("Administrator can delete a department and its public mirror when no members or projects reference it", async () => {
+  const id = "department-delete-happy-path";
+  await db.collection("departments").doc(id).set({ name: "Temporary department" });
+  await db.collection("publicContent").doc(id).set({ type: "department", title: "Temporary department", published: true });
+  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal((await db.collection("departments").doc(id).get()).exists, false);
+  assert.equal((await db.collection("publicContent").doc(id).get()).exists, false);
+  await assertAudit("department", id, "department.deleted");
+});
+
+test("Department deletion is blocked while a project references it", async () => {
+  const id = "department-delete-with-project";
+  await db.collection("departments").doc(id).set({ name: "Project-linked department" });
+  await db.collection("publicContent").doc(id).set({ type: "department", title: "Project-linked department", published: true });
+  await db.collection("projects").doc("department-linked-project").set({ title: "Linked project", departmentIds: [id] });
+  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  assert.notEqual(result.status, 200);
+  assert.equal((await db.collection("departments").doc(id).get()).exists, true);
+  await db.collection("projects").doc("department-linked-project").delete();
+});
+
+test("Department deletion is blocked while a member profile remains assigned", async () => {
+  const id = "department-delete-with-member";
+  await db.collection("departments").doc(id).set({ name: "Assigned department" });
+  await db.collection("publicContent").doc(id).set({ type: "department", title: "Assigned department", published: true });
+  await db.collection("userProfiles").doc(member.uid).update({ departmentId: id });
+  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  assert.notEqual(result.status, 200);
+  assert.equal((await db.collection("departments").doc(id).get()).exists, true);
+  await db.collection("userProfiles").doc(member.uid).update({ departmentId: null });
+});
+
+test("Resource deletion validates record type and writes an audit event", async () => {
+  const id = "resource-delete-happy-path";
+  await db.collection("publicContent").doc(id).set({ type: "resource", title: "Temporary resource", published: false });
+  const result = await callDelete(administratorToken, { kind: "resource", id, confirmDelete: true });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal((await db.collection("publicContent").doc(id).get()).exists, false);
+  await assertAudit("resource", id, "resource.deleted");
+});
+
+test("Ordinary members cannot call the permanent deletion operation", async () => {
+  const id = "protected-project-from-member";
+  await db.collection("projects").doc(id).set({ title: "Protected project" });
+  const result = await callDelete(memberToken, { kind: "project", id, confirmDelete: true });
+  assert.notEqual(result.status, 200);
+  assert.equal((await db.collection("projects").doc(id).get()).exists, true);
+});
+
+test("Permanent deletion requires explicit confirmation and rejects unsupported record types", async () => {
+  const id = "must-not-delete";
+  await db.collection("projects").doc(id).set({ title: "Must remain" });
+  const noConfirmation = await callDelete(administratorToken, { kind: "project", id, confirmDelete: false });
+  assert.notEqual(noConfirmation.status, 200);
+  const unsupported = await callDelete(administratorToken, { kind: "userProfiles", id, confirmDelete: true });
+  assert.notEqual(unsupported.status, 200);
+  assert.equal((await db.collection("projects").doc(id).get()).exists, true);
+});
