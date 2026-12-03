@@ -249,7 +249,7 @@ async function loadFounderPanel() {
     }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     $("auditRows").innerHTML = events.length
-      ? events.map((event) => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("")
+      ? events.map((event) => `<tr><td>${escapeHtml(event.action)}</td><td><small>${escapeHtml(event.actorUid)}</small></td><td><small>${escapeHtml(event.targetType ? event.targetType + ":" + event.targetId : event.targetUid)}</small></td><td>${event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td></tr>`).join("")
       : '<tr><td colspan="4">No administrative activity recorded yet.</td></tr>';
   } catch (error) {
     console.warn("Founder audit history unavailable:", error);
