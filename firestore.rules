@@ -58,7 +58,58 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp;
-      allow update, delete: if false;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    // Published announcements are visible to approved members and the Founder.
+    // Only the verified Founder can publish or change official announcements.
+    match /announcements/{announcementId} {
+      allow get, list: if isFounder()
+        || (isActiveMember() && resource.data.published == true);
+      allow create: if isFounder()
+        && request.resource.data.keys().hasAll([
+          'title', 'message', 'important', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'title', 'message', 'important', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 4000
+        && request.resource.data.important is bool
+        && request.resource.data.published == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isFounder();
+      allow delete: if isFounder();
+    }
+
+    // Each member can save only their own announcement dismissal receipts.
+    match /announcementReads/{receiptId} {
+      allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['announcementId', 'uid', 'dismissedAt'])
+        && request.resource.data.keys().hasOnly(['announcementId', 'uid', 'dismissedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.announcementId is string
+        && request.resource.data.dismissedAt is timestamp;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.announcementId == resource.data.announcementId
+        && request.resource.data.keys().hasOnly(['announcementId', 'uid', 'dismissedAt'])
+        && request.resource.data.dismissedAt is timestamp;
+      allow delete: if false;
     }
 
     // Audit events are written only by trusted Cloud Functions. Clients,
