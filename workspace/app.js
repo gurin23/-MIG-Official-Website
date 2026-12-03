@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, writeBatch, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
@@ -54,6 +54,7 @@ function setView(name) {
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
   if (name === "announcements") loadAnnouncements();
+  if (name === "chat") loadChat();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   currentProfile = profile || null;
@@ -928,6 +929,155 @@ async function publishAnnouncement(event) {
   } finally { button.disabled = false; }
 }
 
+let activeChatRoom = null;
+let chatMessagesUnsubscribe = null;
+let chatRoomsCache = [];
+
+function stopChatListener() {
+  if (chatMessagesUnsubscribe) chatMessagesUnsubscribe();
+  chatMessagesUnsubscribe = null;
+}
+function chatTime(value) {
+  const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value || Date.now());
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function chatRoomIdFor(uidA,uidB) {
+  return "dm_" + [uidA,uidB].sort().map(value => encodeURIComponent(value)).join("_");
+}
+async function loadChat() {
+  if (!db || !auth?.currentUser || (!isFounder && currentProfile?.status !== "active")) {
+    $("chatMessages").innerHTML = '<div class="empty-state"><h2>Communication access is pending</h2><p>Chat is available to approved MIG members.</p></div>';
+    return;
+  }
+  $("chatNav").hidden = false;
+  $("chatMessages").innerHTML = '<div class="empty-state">Connecting to MIG chat…</div>';
+  try {
+    const generalRef = doc(db,"chatRooms","general");
+    let generalSnap = await getDoc(generalRef);
+    if (!generalSnap.exists() && isFounder) {
+      await setDoc(generalRef,{title:"General",description:"A shared space for approved MIG members.",type:"public",createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});
+      generalSnap = await getDoc(generalRef);
+    }
+    if (!generalSnap.exists()) {
+      $("chatMessages").innerHTML = '<div class="empty-state"><h2>General chat is being prepared</h2><p>The Founder needs to initialise the General room.</p></div>';
+      return;
+    }
+    $("generalRoomButton").onclick = () => openChatRoom("general",generalSnap.data());
+    const roomsQuery = query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
+    const roomSnap = await getDocs(roomsQuery);
+    chatRoomsCache = roomSnap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
+    renderChatRooms();
+    if (!activeChatRoom) await openChatRoom("general",generalSnap.data());
+  } catch(error) {
+    console.error("MIG chat initialisation failed:",error);
+    $("chatMessages").innerHTML = '<div class="empty-state"><h2>Chat could not connect</h2><p>Check your membership and Firestore chat permissions.</p></div>';
+  }
+}
+function renderChatRooms() {
+  const target=$("chatRoomList");
+  if (!chatRoomsCache.length) {
+    target.innerHTML='<p class="muted chat-hint">No private or group conversations yet.</p>';
+    return;
+  }
+  target.innerHTML=chatRoomsCache.map(room=>`<button class="chat-room ${activeChatRoom?.id===room.id?"active":""}" type="button" data-chat-room="${escapeHtml(room.id)}"><span class="chat-room-icon">${room.type==="direct"?"↗":"#"} </span><span><strong>${escapeHtml(room.title||"Conversation")}</strong><small>${room.type==="direct"?"Private conversation":"Group room"}</small></span></button>`).join("");
+}
+async function openChatRoom(roomId,roomData) {
+  stopChatListener();
+  activeChatRoom={id:roomId,...roomData};
+  $("chatRoomTitle").textContent=(roomData.type==="public"?"# ":"")+ (roomData.title||"Conversation");
+  $("chatRoomType").textContent=roomData.type==="public"?"GENERAL ROOM":roomData.type==="direct"?"PRIVATE CHAT":"GROUP CHAT";
+  $("chatRoomDescription").textContent=roomData.description||(roomData.type==="direct"?"Private conversation between MIG members.":"A shared MIG conversation.");
+  $("generalRoomButton").classList.toggle("active",roomId==="general");
+  renderChatRooms();
+  $("chatMessages").innerHTML='<div class="empty-state">Loading messages…</div>';
+  const messagesQuery=query(collection(db,"chatRooms",roomId,"messages"),orderBy("createdAt","asc"),limit(100));
+  chatMessagesUnsubscribe=onSnapshot(messagesQuery,snapshot=>{
+    if(snapshot.empty){$("chatMessages").innerHTML='<div class="empty-state"><h2>Start the conversation</h2><p>Be clear, respectful and keep discussions relevant.</p></div>';return;}
+    $("chatMessages").innerHTML=snapshot.docs.map(item=>{
+      const m=item.data(),mine=m.senderUid===auth.currentUser.uid;
+      return `<article class="chat-message ${mine?"mine":""}" data-message-id="${escapeHtml(item.id)}">
+        <div class="chat-message-meta"><strong>${escapeHtml(m.senderName||"MIG member")}</strong><time>${escapeHtml(chatTime(m.createdAt))}</time>${m.editedAt?'<span class="chat-edited">edited</span>':""}</div>
+        <p class="chat-message-text">${escapeHtml(m.text||"")}</p>
+        ${mine?'<div class="chat-message-actions"><button type="button" data-edit-message="'+escapeHtml(item.id)+'">Edit</button><button type="button" data-delete-message="'+escapeHtml(item.id)+'">Delete</button></div>':""}
+      </article>`;
+    }).join("");
+    $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+  },error=>{
+    console.error("MIG chat message listener failed:",error);
+    $("chatMessages").innerHTML='<div class="empty-state"><h2>Messages unavailable</h2><p>Firestore denied access to this conversation.</p></div>';
+  });
+}
+async function startDirectChat(event) {
+  event.preventDefault();
+  const otherUid=$("directChatUid").value.trim();
+  const myUid=auth.currentUser.uid;
+  if(!otherUid||otherUid===myUid){showMessage("Enter another approved member's UID.");return;}
+  const id=chatRoomIdFor(myUid,otherUid);
+  const ref=doc(db,"chatRooms",id);
+  try {
+    const existing=await getDoc(ref);
+    if(!existing.exists()){
+      await setDoc(ref,{type:"direct",title:"Private conversation",members:[myUid,otherUid].sort(),createdBy:myUid,createdAt:serverTimestamp()});
+    }
+    const room=await getDoc(ref);
+    await openChatRoom(id,room.data());
+    $("directChatForm").reset();
+    await loadChatRoomList();
+  }catch(error){console.error("MIG private chat could not open:",error);showMessage("Private chat could not be opened. Confirm the UID belongs to an approved member.");}
+}
+async function loadChatRoomList(){
+  const snap=await getDocs(query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50)));
+  chatRoomsCache=snap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
+  renderChatRooms();
+}
+async function createGroupChat(event) {
+  event.preventDefault();
+  const title=$("groupChatTitle").value.trim();
+  const others=$("groupChatMembers").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const members=[...new Set([auth.currentUser.uid,...others])];
+  if(!title||members.length<2||members.length>20){showMessage("A group needs a name and 2–20 members.");return;}
+  try{
+    const ref=await addDoc(collection(db,"chatRooms"),{type:"group",title,members,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});
+    const room=await getDoc(ref);
+    await openChatRoom(ref.id,room.data());
+    $("groupChatForm").reset();
+    await loadChatRoomList();
+  }catch(error){console.error("MIG group room creation failed:",error);showMessage("Group room could not be created. Check that every participant is an approved member.");}
+}
+async function sendChatMessage(event) {
+  event.preventDefault();
+  const textValue=$("chatMessageInput").value.trim();
+  if(!textValue||!activeChatRoom)return;
+  const button=$("sendChatMessage");button.disabled=true;
+  try{
+    await addDoc(collection(db,"chatRooms",activeChatRoom.id,"messages"),{
+      text:textValue,senderUid:auth.currentUser.uid,
+      senderName:auth.currentUser.displayName||auth.currentUser.phoneNumber||"MIG member",
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("chatMessageInput").value="";
+  }catch(error){console.error("MIG message send failed:",error);showMessage("Message could not be sent. Check chat permissions.");}
+  finally{button.disabled=false;}
+}
+async function handleChatMessageAction(event) {
+  const edit=event.target.closest("[data-edit-message]");
+  const remove=event.target.closest("[data-delete-message]");
+  if(!edit&&!remove)return;
+  const id=(edit||remove).dataset.editMessage||(edit||remove).dataset.deleteMessage;
+  const ref=doc(db,"chatRooms",activeChatRoom.id,"messages",id);
+  if(edit){
+    const snap=await getDoc(ref);if(!snap.exists())return;
+    const next=window.prompt("Edit your message:",snap.data().text||"");
+    if(next===null)return;
+    if(!next.trim()||next.trim().length>3000){showMessage("Messages must contain 1–3000 characters.");return;}
+    try{await updateDoc(ref,{text:next.trim(),updatedAt:serverTimestamp(),editedAt:serverTimestamp()});}
+    catch(error){console.error("MIG message edit failed:",error);showMessage("Message could not be edited.");}
+  }else if(window.confirm("Permanently delete this message? This cannot be undone.")){
+    try{await deleteDoc(ref);showMessage("Message permanently deleted.");}
+    catch(error){console.error("MIG message deletion failed:",error);showMessage("Message could not be deleted.");}
+  }
+}
+
 async function saveProfileSettings(event) {
   event.preventDefault();
   if (!auth?.currentUser) return;
@@ -994,6 +1144,7 @@ async function start() {
         $("resourceForm").hidden = !access.isAdmin;
         $("announcementForm").hidden = !access.isFounder;
         $("announcementsNav").hidden = !(access.isFounder || profile?.status === "active");
+        $("chatNav").hidden = !(access.isFounder || profile?.status === "active");
         showWorkspace();
         if (access.isFounder || profile?.status === "active") await loadAnnouncements();
         if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
@@ -1168,6 +1319,12 @@ $("announcementForm").addEventListener("submit",publishAnnouncement);
 $("refreshAnnouncements").addEventListener("click",loadAnnouncements);
 $("closeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
+$("chatComposer").addEventListener("submit",sendChatMessage);
+$("chatMessages").addEventListener("click",handleChatMessageAction);
+$("directChatForm").addEventListener("submit",startDirectChat);
+$("groupChatForm").addEventListener("submit",createGroupChat);
+$("refreshChat").addEventListener("click",loadChatRoomList);
+
 async function handleSignOut() {
   if (!auth) return;
   const buttons = [$("signOutSidebar"), $("signOutHeader")].filter(Boolean);
