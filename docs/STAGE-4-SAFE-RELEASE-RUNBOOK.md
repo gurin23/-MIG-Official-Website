@@ -62,3 +62,8 @@ PR #10 and PR #11 are merged. The coordinated release controls are now in the re
 PR #13 adds a separate Administrator marker and workspace. A grant requires an active approved member with an enabled Auth account and verified email. Only the designated Founder can list, grant, revoke or restore Administrator access through callable Functions. The Administrator can manage projects, departments and public content, but cannot read member profiles, audit history, tasks, settings or other Founder-only internal collections.
 
 The Firestore Rules emulator suite now covers active, inactive and legacy admin markers and passed 14 tests. Cloud Functions syntax validation and workspace syntax checks passed. Dedicated Functions-emulator integration tests and production deployment remain outstanding. PR #13 is merged to source but has not been deployed to production.
+
+
+## Permanent register deletion
+
+The audited delete callable is available in the Stage 4 source branch for projects, departments and resources. It is restricted to active Founder or Administrator markers. Project deletion is blocked while linked task records exist. Department deletion is blocked while any member profile still references the department. Successful deletions write an immutable audit event through the Admin SDK. Keep the existing archive/unpublish controls for reversible removal; use permanent deletion only after an explicit confirmation. Do not expose these buttons in production until the Functions-emulator integration tests pass and the coordinated Functions → rules → Hosting release has completed.
