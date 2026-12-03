@@ -381,6 +381,10 @@ exports.deleteOrganisationRecord = onCall({ region: REGION }, async (request) =>
       if (!assignedMembers.empty) {
         throw new HttpsError("failed-precondition", "This department still has assigned member profiles. Reassign those members before deleting the department.");
       }
+      const linkedProjects = await tx.get(db.collection("projects").where("departmentIds", "array-contains", id).limit(1));
+      if (!linkedProjects.empty) {
+        throw new HttpsError("failed-precondition", "This department is still referenced by a project. Remove the department from those projects before deleting it.");
+      }
       const canonicalRef = db.collection("departments").doc(id);
       const canonical = await tx.get(canonicalRef);
       if (canonical.exists) tx.delete(canonicalRef);
