@@ -1,0 +1,64 @@
+name: Deploy MIG Member Experience
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workspace/**"
+      - "firestore.rules"
+      - "tests/**"
+      - "firebase.json"
+      - ".github/workflows/deploy-member-experience.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mig-member-experience-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify workspace and Firestore security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check workspace JavaScript syntax
+        run: node --input-type=module --check < workspace/app.js
+      - name: Install Firestore rules test dependencies
+        run: npm install --prefix tests --no-audit --no-fund
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Run Firestore security tests
+        run: firebase emulators:exec --only firestore --project demo-mig-stage4 "node --test tests/firestore.rules.test.js"
+
+  deploy:
+    name: Deploy matching Firestore rules and workspace
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIG }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Deploy Firestore rules and Firebase Hosting together
+        run: firebase deploy --only firestore:rules,hosting --project modern-innovation-group --non-interactive
