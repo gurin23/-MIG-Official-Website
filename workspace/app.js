@@ -403,7 +403,7 @@ async function loadProjects() {
   } catch (error) {
     console.error("MIG project register failed:", error);
     $("projectCount").textContent = "Project register unavailable";
-    $("projectList").innerHTML = '<div class="surface empty-state"><h2>Could not load projects</h2><p>Firestore denied or could not complete this request. Confirm the active Founder marker, Firestore rules deployment and database availability, then retry.</p></div>';
+    $("projectList").innerHTML = '<div class="surface empty-state"><h2>Could not load projects</h2><p>Firestore denied or could not complete this request. Confirm your active Administrator marker, Firestore rules deployment and database availability, then retry.</p></div>';
     showMessage(error.message || "Could not load project register.");
   }
 }
@@ -577,7 +577,7 @@ async function loadDepartments() {
     renderPublishedCards(target,items,"No departments available","The organisation directory has no department records yet.","department");
   } catch (error) {
     console.error("MIG departments failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Department register unavailable</h2><p>Could not load departments from Firestore. Check Founder access and Firestore permissions.</p></div>';
+    target.innerHTML = '<div class="surface empty-state"><h2>Department register unavailable</h2><p>Could not load departments from Firestore. Check Administrator access and Firestore permissions.</p></div>';
     showMessage(error.message || "Could not load departments.");
   }
 }
