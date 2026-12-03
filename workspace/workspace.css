@@ -383,3 +383,10 @@ body{min-width:320px}
 @media(max-width:560px){.chat-sidebar{display:flex}.chat-layout{gap:10px}.chat-main,.chat-sidebar{padding:13px}.chat-message{max-width:94%}.chat-header{align-items:flex-start}.chat-composer{gap:8px}.chat-composer button{padding-inline:12px}}
 
 .application-review{margin-top:8px;font-size:11px;color:var(--mig-muted)}.application-review summary{cursor:pointer;color:#d6b4ff;font-weight:700}.application-review p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+
+/* Layout correction: keep the workspace header in normal flow so it cannot cover page content. */
+html{scroll-padding-top:24px}
+.topbar{position:relative!important;top:auto!important;z-index:2;margin:0 clamp(14px,2.3vw,32px);}
+.content-area{min-width:0;overflow-wrap:anywhere}
+@media(max-width:680px){.topbar{margin:0;padding:12px 15px}}
