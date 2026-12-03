@@ -257,43 +257,29 @@ async function runMemberAction(button) {
   const action = button.dataset.action;
   button.disabled = true;
   try {
-    const profileRef = doc(db,"userProfiles",uid);
-    const profileSnap = await getDoc(profileRef);
-    if (!profileSnap.exists()) throw new Error("Member profile was not found.");
-    const before = profileSnap.data();
-    const patch = {updatedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid};
-    let auditAction = "";
+    let callableName;
+    let payload = { uid };
     if (action === "approve") {
-      if (before.status !== "pending" || !ROLES.includes(role)) throw new Error("Only pending members can be approved with an allowed role.");
-      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
-      Object.assign(patch,{status:"active",role,departmentId:departmentId || null,reviewedAt:serverTimestamp()});
-      auditAction = "member.approved";
+      if (!ROLES.includes(role)) throw new Error("Select an allowed operational role.");
+      callableName = "approveMember";
+      payload = { uid, role, departmentId };
     } else if (action === "reject") {
-      if (before.status !== "pending") throw new Error("Only pending members can be rejected.");
-      Object.assign(patch,{status:"rejected",reviewedAt:serverTimestamp()});
-      auditAction = "member.rejected";
+      callableName = "rejectMember";
     } else if (action === "change-role") {
-      if (before.status !== "active" || !ROLES.includes(role)) throw new Error("Only active members can receive an allowed role.");
-      patch.role = role; auditAction = "member.role_changed";
+      if (!ROLES.includes(role)) throw new Error("Select an allowed operational role.");
+      callableName = "updateMemberRole";
+      payload = { uid, role };
     } else if (action === "change-department") {
-      if (before.status !== "active") throw new Error("Only active members can change department.");
-      if (departmentId && !(await getDoc(doc(db,"departments",departmentId))).exists()) throw new Error("The selected department does not exist.");
-      patch.departmentId = departmentId; auditAction = "member.department_changed";
+      callableName = "updateMemberDepartment";
+      payload = { uid, departmentId };
     } else if (action === "suspend" || action === "reactivate") {
-      if (!["active","suspended"].includes(before.status)) throw new Error("Only active or suspended members can be changed.");
-      patch.status = action === "suspend" ? "suspended" : "active";
-      auditAction = action === "suspend" ? "member.suspended" : "member.reactivated";
-    } else throw new Error("Unsupported member action.");
-    const batch = writeBatch(db);
-    batch.update(profileRef,patch);
-    const auditRef = doc(collection(db,"auditLogs"));
-    batch.set(auditRef,{
-      actorUid:auth.currentUser.uid,targetUid:uid,action:auditAction,
-      before:{status:before.status,role:before.role || null},
-      after:{status:patch.status || before.status,role:patch.role || before.role || null},
-      createdAt:serverTimestamp()
-    });
-    await batch.commit();
+      callableName = "updateMemberStatus";
+      payload = { uid, status: action === "suspend" ? "suspended" : "active" };
+    } else {
+      throw new Error("Unsupported member action.");
+    }
+    const performMemberAction = httpsCallable(functionsClient, callableName);
+    await performMemberAction(payload);
     showMessage(action === "approve" ? "Member approved." : action === "reject" ? "Member rejected." : "Member record updated.");
     await loadFounderPanel();
   } catch (error) {
