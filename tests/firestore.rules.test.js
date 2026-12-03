@@ -150,7 +150,9 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(setDoc(doc(db, "departments", "admin-managed"), {
       name: "Admin-managed department"
     }));
-    await assertSucceeds(getDoc(doc(db, "auditLogs", "existing-event")));
+    await assertSucceeds(getDoc(doc(db, "publicContent", "draft")));
+    await assertFails(getDoc(doc(db, "userProfiles", MEMBER_UID)));
+    await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
   });
 
   it("denies organisation-wide access to an inactive Administrator marker", async () => {
