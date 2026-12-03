@@ -1,0 +1,12 @@
+{
+  "name": "mig-firestore-rules-tests",
+  "private": true,
+  "description": "Local emulator tests for MIG Firestore security rules",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0"
+  }
+}

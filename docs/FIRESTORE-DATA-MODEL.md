@@ -7,7 +7,7 @@ This document defines the first shared data contract for the Modern Innovation G
 Firebase Authentication establishes who signed in. It does not establish an MIG job title or permission.
 
 - `admins/{uid}`: trusted administrator marker. The document ID must be the Firebase Authentication UID. Required fields: `active` (boolean), `email` (string, matching the authenticated email). Provision or revoke this document only through a trusted administrative process; never from browser code.
-- `userProfiles/{uid}`: private organisation profile keyed by Firebase UID. Suggested fields: `displayName`, `email`, `status`, `role`, `departmentId`, `createdAt`, `updatedAt`. The role and status are assigned by an authorised administrator, not by the account holder.
+- `userProfiles/{uid}`: private organisation profile keyed by Firebase UID. Suggested fields: `displayName`, `email`, `status`, `role`, `departmentId`, `createdAt`, `updatedAt`. The role and status are assigned by trusted server-side administration, not by the account holder or browser.
 - A newly registered account is not automatically an employee, administrator, or approved member. It remains unauthorised for internal organisational data until its profile and membership are approved.
 
 ## Initial collections
@@ -15,7 +15,7 @@ Firebase Authentication establishes who signed in. It does not establish an MIG 
 | Collection | Document ID | Purpose | Initial access |
 |---|---|---|---|
 | `admins` | Firebase UID | Trusted admin access marker | Owner can read own marker; no client writes |
-| `userProfiles` | Firebase UID | Private account and organisation profile | Member reads own; admin manages |
+| `userProfiles` | Firebase UID | Private account and organisation profile | Member reads own; active admin reads; trusted Functions mutate |
 | `departments` | Generated ID | Approved organisational units | Admin only |
 | `team` | Firebase UID | Approved team directory records | Admin only |
 | `projects` | Generated ID | Multidisciplinary project metadata and team assignments | Admin manages; active approved members read only projects listing their UID in `teamUids` |
@@ -24,7 +24,7 @@ Firebase Authentication establishes who signed in. It does not establish an MIG 
 | `records` | Generated ID | Operational records | Admin only |
 | `settings` | Document ID | Platform configuration | Admin only |
 | `invitations` | Generated ID | Controlled onboarding invitations | Admin only |
-| `auditLogs` | Generated ID | Security-sensitive activity history | Admin only |
+| `auditLogs` | Generated ID | Security-sensitive activity history | Admin reads; trusted Functions append only |
 | `publicContent` | Content ID/path | Approved public website content | Published content readable publicly; admin writes |
 
 ## Role vocabulary
@@ -34,10 +34,11 @@ Roles are labels, not sufficient permissions by themselves. Before member access
 
 ## Security rules in this release
 - Admin status requires an active `admins/{uid}` marker whose email matches the signed-in Firebase email.
-- A signed-in user can read only their own `userProfiles/{uid}` document. Administrators can manage profiles.
+- A signed-in user can read only their own `userProfiles/{uid}` document. Active administrators can read all profiles; profile creation and changes are performed only by trusted Cloud Functions using the Admin SDK.
 - Public content is readable only when its document has `published: true`.
 - Project documents are readable by active approved members only when their UID is explicitly included in the project `teamUids` array. Project writes remain administrator-only in this integration increment.
 - Tasks, finance, HR, procurement, department and other operational records remain admin-only until separate scoped permissions are designed and tested.
+- Clients cannot create, update or delete profiles, admin markers or audit records. Trusted Cloud Functions append audit records.
 - All other paths are denied by default.
 - Do not put service-account JSON, private keys, or other server credentials in the repository or browser.
 

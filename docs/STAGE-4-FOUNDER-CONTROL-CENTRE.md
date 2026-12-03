@@ -1,7 +1,7 @@
 # Stage 4 — Founder Control Centre
 
 ## Status
-**IMPLEMENTED IN SOURCE — DEPLOYMENT AND SECURITY VERIFICATION PENDING.**
+**SOURCE IMPLEMENTATION PRESENT — SECURITY-RULES CORRECTION AND AUTOMATED EMULATOR VERIFICATION IN PROGRESS; PRODUCTION FUNCTIONS DEPLOYMENT PENDING.**
 
 Stage 4 builds on the verified Stage 3 Firebase foundation. It adds a Founder Control Centre to the existing unified MIG Workspace and trusted Firebase Cloud Functions for membership administration.
 
@@ -35,17 +35,18 @@ The Cloud Functions source in `functions/index.js` provides:
 Privileged operations verify the signed-in caller, the designated Founder email, and the active matching `admins/{uid}` marker on the server. Mutations use Firestore transactions and write audit events through the Admin SDK.
 
 ### Firestore security
-- Users can read their own profile.
-- Active administrators can read profiles.
-- Client-side profile writes are denied; trusted Cloud Functions perform changes.
-- Audit history is readable by active administrators but cannot be written or changed by clients.
+- Users can read their own profile; active administrators can read profiles.
+- Browsers cannot create, update or delete member profiles. The trusted `createMyPendingProfile` callable creates pending profiles using the Admin SDK.
+- Audit history is readable by active administrators but cannot be created, changed or deleted by clients, including administrators.
 - Admin markers remain non-writable from clients.
 - Default-deny behaviour is preserved.
+- The dedicated Stage 4 Firestore Rules emulator suite verifies these client access boundaries.
 
 ### Deployment configuration
 - `functions/package.json` declares Node.js 22 and the Firebase Admin/Functions dependencies.
 - `firebase.json` declares the Functions source and excludes backend source from Hosting.
 - `.github/workflows/deploy-mig-functions.yml` provides a manual deployment workflow. It does not deploy automatically on every website commit.
+- `.github/workflows/test-firestore-rules.yml` runs Firestore Rules tests in the local emulator without requiring production billing.
 
 ## Role and authority policy
 Ordinary member approval can assign only:
@@ -60,15 +61,19 @@ The `founder` and `admin` authority markers are deliberately excluded from ordin
 
 ## Deployment and verification still required
 This source implementation is not yet a live, production-ready service. Before use:
-1. Confirm the Firebase project is on the Blaze plan; Cloud Functions deployment may require billing. A trusted adult/account owner should review and approve any billing change.
-2. Confirm required Google Cloud APIs are enabled.
-3. Grant the GitHub Actions service account the minimum required Cloud Functions deployment permissions, including the necessary Cloud Build, Artifact Registry and service-account permissions. Do not paste credentials into chat or commit them.
-4. Run the manual `Deploy MIG Cloud Functions` workflow.
-5. Confirm the Firestore rules deployment workflow succeeds for the updated rules.
-6. Test callable functions with the Firebase Emulator Suite or a controlled test project before using real member records.
-7. Verify unauthenticated, non-Founder, inactive-admin, mismatched-email, invalid-role, unknown-department, self-target, and administrator-target attempts are rejected.
-8. Verify audit entries are written for every successful change and are not client-writable.
-9. Test the deployed Founder interface on desktop and mobile.
+1. Review any Firebase billing change with the Firebase project owner and a trusted adult; do not enable paid billing solely to complete this stage.
+2. Confirm required Google Cloud APIs are enabled if production Functions deployment is approved.
+3. Grant the GitHub Actions service account only the minimum required deployment permissions. Never paste credentials into chat or commit them.
+4. Run the local Firestore Rules emulator suite and confirm the GitHub Actions test workflow passes.
+5. Test callable functions with the Firebase Emulator Suite or a controlled test project before using real member records.
+6. If production Functions deployment is approved, deploy Cloud Functions first using the manual `Deploy MIG Cloud Functions` workflow.
+7. Deploy the corrected Firestore rules only after the trusted callables are live; this release intentionally removes browser-side profile and audit writes.
+8. Deploy the matching website frontend after the backend and rules are ready.
+9. Verify unauthenticated, non-Founder, inactive-admin, mismatched-email, invalid-role, unknown-department, self-target, and administrator-target attempts are rejected.
+10. Verify audit entries are written for every successful change and are not client-writable.
+11. Test the deployed Founder interface on desktop and mobile.
+
+**Important deployment order:** Do not deploy the stricter Firestore rules or the updated frontend to production before the callable Functions are available. Doing so would block member onboarding and Founder membership actions. Keep this PR unmerged until the project owner has approved a viable Functions deployment path.
 
 ## Known limitations
 - Member profiles are created when a signed-in user reaches the workspace and the `createMyPendingProfile` callable is available; there is no Auth creation trigger or email invitation flow yet.
@@ -76,7 +81,7 @@ This source implementation is not yet a live, production-ready service. Before u
 - Department records must already exist; this interface does not create or archive departments.
 - Administrator marker grant/revocation remains a separate trusted manual process.
 - Role-specific member data access is not enabled by this stage. Existing operational collections remain administrator-only until scoped Firestore rules are designed and tested.
-- App Check enforcement, automated rate limiting, email notifications, and a full automated security test suite remain to be configured.
+- App Check enforcement, automated rate limiting, email notifications, and a full automated callable-function security test suite remain to be configured.
 - No claim of production readiness or Stage 4 completion should be made until deployment and verification are complete.
 
 ## Acceptance criteria
@@ -85,6 +90,6 @@ This source implementation is not yet a live, production-ready service. Before u
 - Ordinary role assignment cannot grant Founder or administrator authority.
 - Invalid roles, unknown departments, self-targets and protected administrator targets are rejected.
 - Approval, rejection, role changes, department changes, suspension and reactivation create audit events.
-- Clients cannot write profiles, admin markers or audit records.
+- Clients cannot create, update or delete profiles, write admin markers, or create/update/delete audit records.
 - A non-admin cannot list member profiles or invoke privileged operations.
 - Existing public website and sign-in routes continue to work.
