@@ -45,7 +45,7 @@ function setView(name) {
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
-  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",settings:"Settings",founder:"Founder Control Centre"};
+  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
@@ -53,6 +53,7 @@ function setView(name) {
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
+  if (name === "announcements") loadAnnouncements();
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   currentProfile = profile || null;
@@ -834,6 +835,99 @@ async function publishResource(event) {
     showMessage(error.message || "Resource could not be saved.");
   }
 }
+let announcementQueue = [];
+let announcementReceipts = new Set();
+
+function announcementDate(value) {
+  if (!value) return "Recently published";
+  const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? "Recently published" : date.toLocaleString();
+}
+function announcementReceiptId(announcementId, uid) {
+  return String(announcementId).replace(/[^a-zA-Z0-9_-]/g,"_") + "_" + uid;
+}
+async function loadAnnouncements() {
+  const target = $("announcementList");
+  if (!db || !auth?.currentUser || (!isFounder && currentProfile?.status !== "active")) {
+    if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements are for approved members</h2><p>Your announcement access will be available when your MIG membership is active.</p></div>';
+    return;
+  }
+  if (target) target.innerHTML = '<div class="surface empty-state">Loading official announcements…</div>';
+  try {
+    const [announcementSnap, receiptSnap] = await Promise.all([
+      getDocs(query(collection(db,"announcements"),where("published","==",true),limit(50))),
+      getDocs(query(collection(db,"announcementReads"),where("uid","==",auth.currentUser.uid),limit(100)))
+    ]);
+    const items = announcementSnap.docs.map(item => ({id:item.id,...item.data()}));
+    items.sort((a,b) => {
+      const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
+      return time(b.createdAt) - time(a.createdAt);
+    });
+    announcementReceipts = new Set(receiptSnap.docs.map(item => item.data().announcementId));
+    if (target) {
+      target.innerHTML = items.length ? items.map(item => `
+        <article class="surface announcement-card">
+          <div class="announcement-card-top"><span class="announcement-label">MIG · OFFICIAL</span>${item.important ? '<span class="announcement-important">IMPORTANT</span>' : ''}</div>
+          <h2>${escapeHtml(item.title || "MIG announcement")}</h2>
+          <p>${escapeHtml(item.message || "")}</p>
+          <small>${escapeHtml(announcementDate(item.createdAt))}</small>
+        </article>`).join("") : '<div class="surface empty-state"><h2>No announcements yet</h2><p>Official MIG updates will appear here.</p></div>';
+    }
+    announcementQueue = items.filter(item => !announcementReceipts.has(item.id));
+    if (announcementQueue.length && $("announcementPopup").hidden) showNextAnnouncement();
+  } catch(error) {
+    console.error("MIG announcements could not be loaded:",error);
+    if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements unavailable</h2><p>Check your connection and announcement access permissions, then refresh.</p></div>';
+  }
+}
+function showNextAnnouncement() {
+  const item = announcementQueue[0];
+  if (!item) { $("announcementPopup").hidden = true; return; }
+  $("announcementPopupTitle").textContent = item.title || "MIG announcement";
+  $("announcementPopupMessage").textContent = item.message || "";
+  $("announcementPopupDate").textContent = announcementDate(item.createdAt);
+  $("announcementPopupBadge").hidden = !item.important;
+  $("announcementPopup").dataset.announcementId = item.id;
+  $("announcementPopup").hidden = false;
+}
+async function dismissAnnouncement() {
+  const id = $("announcementPopup").dataset.announcementId;
+  if (!id || !auth?.currentUser) { $("announcementPopup").hidden = true; return; }
+  try {
+    await setDoc(doc(db,"announcementReads",announcementReceiptId(id,auth.currentUser.uid)),{
+      announcementId:id,uid:auth.currentUser.uid,dismissedAt:serverTimestamp()
+    });
+    announcementReceipts.add(id);
+    announcementQueue = announcementQueue.filter(item => item.id !== id);
+    showNextAnnouncement();
+  } catch(error) {
+    console.error("MIG announcement acknowledgement failed:",error);
+    showMessage("Could not save your acknowledgement. Please try again.");
+  }
+}
+async function publishAnnouncement(event) {
+  event.preventDefault();
+  if (!isFounder || !auth?.currentUser || !db) return;
+  const title = $("announcementTitle").value.trim();
+  const message = $("announcementMessage").value.trim();
+  if (!title || !message) { showMessage("Enter an announcement title and message."); return; }
+  const button = $("announcementForm").querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await addDoc(collection(db,"announcements"),{
+      title,message,important:$("announcementImportant").checked,
+      published:true,createdBy:auth.currentUser.uid,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    $("announcementForm").reset();
+    showMessage("Announcement published to approved MIG members.");
+    await loadAnnouncements();
+  } catch(error) {
+    console.error("MIG announcement publishing failed:",error);
+    showMessage(error.message || "Announcement could not be published.");
+  } finally { button.disabled = false; }
+}
+
 async function saveProfileSettings(event) {
   event.preventDefault();
   if (!auth?.currentUser) return;
@@ -841,6 +935,12 @@ async function saveProfileSettings(event) {
   if (!displayName) { showMessage("Enter a display name."); return; }
   try {
     await updateProfile(auth.currentUser,{displayName});
+    const profileRef = doc(db,"userProfiles",auth.currentUser.uid);
+    const profileSnap = await getDoc(profileRef);
+    if (profileSnap.exists()) {
+      await updateDoc(profileRef,{displayName,updatedAt:serverTimestamp()});
+      currentProfile = {...currentProfile,displayName};
+    }
     $("accountName").textContent = displayName;
     $("profileName").textContent = displayName;
     $("avatar").textContent = displayName.slice(0,1).toUpperCase();
@@ -892,7 +992,10 @@ async function start() {
         setAccount(user, access.isAdmin, access.isFounder, profile);
         $("departmentForm").hidden = !access.isAdmin;
         $("resourceForm").hidden = !access.isAdmin;
+        $("announcementForm").hidden = !access.isFounder;
+        $("announcementsNav").hidden = !(access.isFounder || profile?.status === "active");
         showWorkspace();
+        if (access.isFounder || profile?.status === "active") await loadAnnouncements();
         if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
       } catch (error) {
         console.error("MIG access verification failed:", error);
@@ -1060,6 +1163,11 @@ $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
 });
+$("profileSettingsForm").addEventListener("submit",saveProfileSettings);
+$("announcementForm").addEventListener("submit",publishAnnouncement);
+$("refreshAnnouncements").addEventListener("click",loadAnnouncements);
+$("closeAnnouncement").addEventListener("click",dismissAnnouncement);
+$("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
 async function handleSignOut() {
   if (!auth) return;
   const buttons = [$("signOutSidebar"), $("signOutHeader")].filter(Boolean);
