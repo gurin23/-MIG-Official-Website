@@ -102,6 +102,8 @@ The new role and provisioning source must still be exercised with synthetic acco
 | RT-17 | Founder grants Administrator access to an active approved member | Trusted callable writes an active matching marker and audit event | Not run |
 | RT-18 | Founder revokes Administrator access | Marker becomes inactive; member profile remains active and unchanged | Not run |
 | RT-19 | Inactive Administrator signs in | Administrator workspace and organisation-wide data access are denied | Not run |
+| RT-20 | Administrator reads a Founder-only task, setting, member profile or audit event | Firestore denies the read | Not run |
+| RT-21 | Administrator manages projects, departments and published/unpublished resources | Access is allowed only through the explicit organisation-record rules | Not run |
 
 ## Permission checks
 
