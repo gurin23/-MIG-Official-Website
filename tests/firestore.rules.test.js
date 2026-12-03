@@ -83,6 +83,12 @@ beforeEach(async () => {
       action: "member.approved",
       createdAt: new Date()
     });
+    await adminSetDoc(adminDoc(db, "tasks", "confidential-task"), {
+      title: "Founder-only task record"
+    });
+    await adminSetDoc(adminDoc(db, "settings", "internal-settings"), {
+      name: "Founder-only settings"
+    });
     await adminSetDoc(adminDoc(db, "projects", "assigned-project"), {
       teamUids: [MEMBER_UID]
     });
@@ -153,6 +159,8 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(getDoc(doc(db, "publicContent", "draft")));
     await assertFails(getDoc(doc(db, "userProfiles", MEMBER_UID)));
     await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
+    await assertFails(getDoc(doc(db, "tasks", "confidential-task")));
+    await assertFails(getDoc(doc(db, "settings", "internal-settings")));
   });
 
   it("denies organisation-wide access to an inactive Administrator marker", async () => {
