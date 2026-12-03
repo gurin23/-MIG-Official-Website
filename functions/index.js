@@ -40,6 +40,31 @@ async function requireFounder(request) {
   return caller;
 }
 
+async function requireOrganisationAdmin(request) {
+  const caller = requireUser(request);
+  const marker = await db.collection("admins").doc(caller.uid).get();
+  const data = marker.exists ? marker.data() : {};
+  const markerMatches = data.active === true && String(data.email || "").toLowerCase() === caller.email;
+  const founder = caller.email === FOUNDER_EMAIL && markerMatches;
+  const administrator = caller.email !== FOUNDER_EMAIL && markerMatches && data.accessLevel === "administrator";
+  if (!founder && !administrator) {
+    throw new HttpsError("permission-denied", "Active Founder or Administrator access is required.");
+  }
+  return caller;
+}
+
+async function writeRecordAudit(tx, actor, kind, id, action, before) {
+  tx.create(db.collection("auditLogs").doc(), {
+    actorUid: actor.uid,
+    targetType: kind,
+    targetId: id,
+    action,
+    before: before || null,
+    after: null,
+    createdAt: FieldValue.serverTimestamp()
+  });
+}
+
 function requiredString(value, label, max = 160) {
   if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
     throw new HttpsError("invalid-argument", label + " is invalid.");
@@ -315,6 +340,61 @@ exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
     }
   });
   return { ok: true };
+});
+
+exports.deleteOrganisationRecord = onCall({ region: REGION }, async (request) => {
+  const actor = await requireOrganisationAdmin(request);
+  const kind = requiredString(request.data && request.data.kind, "Record type", 24);
+  const id = requiredString(request.data && request.data.id, "Record ID", 128);
+  if (request.data.confirmDelete !== true) {
+    throw new HttpsError("failed-precondition", "Explicit deletion confirmation is required.");
+  }
+  if (!["project", "department", "resource"].includes(kind)) {
+    throw new HttpsError("invalid-argument", "This record type cannot be deleted through this operation.");
+  }
+
+  await db.runTransaction(async (tx) => {
+    if (kind === "project") {
+      const ref = db.collection("projects").doc(id);
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpsError("not-found", "Project record was not found.");
+      const linkedTasks = await tx.get(db.collection("tasks").where("projectId", "==", id).limit(1));
+      if (!linkedTasks.empty) {
+        throw new HttpsError("failed-precondition", "This project has linked task records. Remove or reassign those records before deleting the project.");
+      }
+      const data = snap.data();
+      tx.delete(ref);
+      await writeRecordAudit(tx, actor, kind, id, "project.deleted", { title: String(data.title || ""), status: String(data.status || "") });
+      return;
+    }
+
+    const ref = db.collection("publicContent").doc(id);
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Published content record was not found.");
+    const data = snap.data();
+    if (data.type !== kind) {
+      throw new HttpsError("failed-precondition", "The selected record does not match the requested type.");
+    }
+
+    if (kind === "department") {
+      const assignedMembers = await tx.get(db.collection("userProfiles").where("departmentId", "==", id).limit(1));
+      if (!assignedMembers.empty) {
+        throw new HttpsError("failed-precondition", "This department still has assigned member profiles. Reassign those members before deleting the department.");
+      }
+      const canonicalRef = db.collection("departments").doc(id);
+      const canonical = await tx.get(canonicalRef);
+      if (canonical.exists) tx.delete(canonicalRef);
+    }
+
+    tx.delete(ref);
+    await writeRecordAudit(tx, actor, kind, id, `${kind}.deleted`, {
+      title: String(data.title || ""),
+      name: String(data.name || ""),
+      published: data.published === true
+    });
+  });
+
+  return { ok: true, kind, id };
 });
 
 exports.listAuditLogs = onCall({ region: REGION }, async (request) => {
