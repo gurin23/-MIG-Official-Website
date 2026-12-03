@@ -114,6 +114,17 @@ test("Administrator can delete a department and its public mirror when no member
   await assertAudit("department", id, "department.deleted");
 });
 
+test("Department deletion is blocked while a project references it", async () => {
+  const id = "department-delete-with-project";
+  await db.collection("departments").doc(id).set({ name: "Project-linked department" });
+  await db.collection("publicContent").doc(id).set({ type: "department", title: "Project-linked department", published: true });
+  await db.collection("projects").doc("department-linked-project").set({ title: "Linked project", departmentIds: [id] });
+  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  assert.notEqual(result.status, 200);
+  assert.equal((await db.collection("departments").doc(id).get()).exists, true);
+  await db.collection("projects").doc("department-linked-project").delete();
+});
+
 test("Department deletion is blocked while a member profile remains assigned", async () => {
   const id = "department-delete-with-member";
   await db.collection("departments").doc(id).set({ name: "Assigned department" });
