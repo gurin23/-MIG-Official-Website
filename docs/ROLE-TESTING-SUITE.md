@@ -99,11 +99,12 @@ The new role and provisioning source must still be exercised with synthetic acco
 | RT-14 | Sign out | Firebase session ends and sign-in page appears | Not run |
 | RT-15 | Separate Administrator login | Administrator workspace opens; Founder Control and membership approval are unavailable | Not run |
 | RT-16 | Administrator attempts Founder-only member approval or administrator grant/revoke | Callable Functions reject the request | Not run |
-| RT-17 | Founder grants Administrator access to an active approved member | Trusted callable writes an active matching marker and audit event | Not run |
+| RT-17 | Founder grants Administrator access to an active approved member with verified email | Trusted callable writes an active matching marker and audit event | Not run |
 | RT-18 | Founder revokes Administrator access | Marker becomes inactive; member profile remains active and unchanged | Not run |
 | RT-19 | Inactive Administrator signs in | Administrator workspace and organisation-wide data access are denied | Not run |
 | RT-20 | Administrator reads a Founder-only task, setting, member profile or audit event | Firestore denies the read | Not run |
 | RT-21 | Administrator manages projects, departments and published/unpublished resources | Access is allowed only through the explicit organisation-record rules | Not run |
+| RT-22 | Founder attempts to grant Administrator access to an unverified or disabled Auth account | Callable rejects the grant and creates no active admin marker | Not run |
 
 ## Permission checks
 
