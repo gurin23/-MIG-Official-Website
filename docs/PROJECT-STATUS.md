@@ -77,3 +77,29 @@ The `projects` collection remains protected by the existing `isActiveAdmin()` Fi
 ## Security model
 
 A valid Firebase sign-in is necessary but not sufficient for administrator access. The app checks the signed-in user's email and active Firestore admin record. Client users may read only their own admin marker; they cannot create or modify admin markers. Internal collections are restricted to active administrators. Public content must be explicitly published. Do not add service credentials to client-side files.
+
+## Stage 4 implementation and deployment update — 3 December 2026
+
+### Verified repository changes
+- PR #9 merged the trusted callable integration and Firestore client-write restrictions. The Firestore Rules emulator suite passed (11 tests), and workspace/Functions syntax checks passed.
+- PR #10 merged the coordinated release controls: Firestore rules deployment is manual, workspace/backend changes are excluded from automatic Firebase Hosting and GitHub Pages deployment, and the Stage 4 release workflow deploys Functions before rules and Hosting.
+- PR #11 merged Founder register improvements: project editing and reversible archiving; department editing, archiving and restoration; resource publishing, editing, unpublishing and republishing. The previously unwired resource form submit and refresh controls are now connected. Workspace syntax and Firestore Rules emulator checks passed.
+
+### Production deployment facts
+- The PR #9 merge triggered successful Firebase Hosting and Firestore Rules deployment workflows.
+- The same merge triggered a successful Cloud Functions **validation** workflow only. It did not deploy Cloud Functions.
+- The PR #10 merge triggered a successful GitHub Pages deployment.
+- The coordinated Stage 4 production release workflow has not been run. PR #11's workspace changes are intentionally not auto-deployed to Firebase Hosting or GitHub Pages.
+
+### Important live integration limitation
+The current production rules deny browser-side profile and audit writes, and the deployed workspace frontend calls trusted Cloud Functions for pending-profile creation and Founder membership actions. Until the matching Cloud Functions are deployed and verified, do not assume those onboarding and membership actions work in production. Do not weaken the rules to make the UI appear functional.
+
+### Remaining Stage 4 completion work
+1. Resolve the approved Cloud Functions deployment path with the Firebase project owner. The existing Spark/free-plan decision must not be changed without owner and trusted-adult review.
+2. Deploy Functions first, then Firestore rules, then Firebase Hosting using the coordinated workflow; manually deploy GitHub Pages only after the Firebase release is verified.
+3. Add a distinct Administrator identity and workspace, separate from Founder authority.
+4. Replace the six member-role dashboard description cards with operational, role-scoped workflows for Department Director, Project Manager, Employee, HR Manager, Finance Manager and Viewer.
+5. Implement and test role-scoped data permissions and trusted operations before exposing HR, finance, task or confidential department data.
+6. Run synthetic-account end-to-end tests for all eight roles and verify desktop/mobile behaviour.
+
+**Stage 4 remains IN PROGRESS.** Passing syntax and Firestore Rules tests is not equivalent to production callable deployment or end-to-end role verification.
