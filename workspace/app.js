@@ -211,11 +211,14 @@ async function loadFounderPanel() {
     );
     departments = departmentSnapshot.docs.map((item) => ({
       id: item.id,
-      name: String(item.data().name || item.id)
-    })).sort((a, b) => a.name.localeCompare(b.name));
+      name: String(item.data().name || item.data().title || item.id),
+      active: item.data().active !== false
+    })).filter((item) => item.active).sort((a, b) => a.name.localeCompare(b.name));
+    renderMemberRows();
   } catch (error) {
     console.warn("Founder department directory unavailable:", error);
     departments = [];
+    renderMemberRows();
   }
 
   try {
@@ -411,15 +414,54 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
 async function loadDepartments() {
   const target = $("departmentList");
   if (!db) return;
-  target.innerHTML = '<div class="surface empty-state">Loading departments…</div>';
+  target.innerHTML = '<div class="surface empty-state">Loading departments from Firestore…</div>';
   try {
-    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
-    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "department");
-    items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
-    renderPublishedCards(target,items,"No published departments","The organisation directory has no published department records yet.","department");
+    let items = [];
+    if (isFounder) {
+      const [departmentSnap, publicSnap] = await Promise.all([
+        getDocs(query(collection(db,"departments"),limit(100))),
+        getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)))
+      ]);
+      const canonicalIds = new Set(departmentSnap.docs.map(item => item.id));
+      const legacy = publicSnap.docs
+        .map(item => ({id:item.id,...item.data()}))
+        .filter(item => item.type === "department");
+      const migration = writeBatch(db);
+      let migrationCount = 0;
+      for (const item of legacy) {
+        if (canonicalIds.has(item.id)) continue;
+        migration.set(doc(db,"departments",item.id), {
+          name:String(item.title || item.name || "Untitled department"),
+          title:String(item.title || item.name || "Untitled department"),
+          summary:String(item.summary || ""),
+          published:true,
+          active:true,
+          createdAt:item.createdAt || serverTimestamp(),
+          updatedAt:item.updatedAt || serverTimestamp(),
+          createdBy:String(item.createdBy || auth.currentUser.uid)
+        },{merge:true});
+        migrationCount++;
+      }
+      if (migrationCount) await migration.commit();
+      const refreshed = migrationCount
+        ? await getDocs(query(collection(db,"departments"),limit(100)))
+        : departmentSnap;
+      items = refreshed.docs.map(item => ({id:item.id,...item.data()}))
+        .filter(item => item.active !== false && item.published !== false);
+      departments = refreshed.docs.map(item => ({
+        id:item.id,
+        name:String(item.data().name || item.data().title || item.id),
+        active:item.data().active !== false
+      })).filter(item => item.active).sort((a,b) => a.name.localeCompare(b.name));
+    } else {
+      const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+      items = snap.docs.map(item => ({id:item.id,...item.data()})).filter(item => item.type === "department");
+    }
+    items.sort((a,b) => String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
+    renderPublishedCards(target,items,"No departments available","The organisation directory has no department records yet.","department");
   } catch (error) {
     console.error("MIG departments failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Directory unavailable</h2><p>Could not load published departments. Check Firestore connectivity and access rules.</p></div>';
+    target.innerHTML = '<div class="surface empty-state"><h2>Department register unavailable</h2><p>Could not load departments from Firestore. Check Founder access and Firestore permissions.</p></div>';
     showMessage(error.message || "Could not load departments.");
   }
 }
@@ -447,16 +489,32 @@ async function publishDepartment(event) {
   const submit = $("departmentForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    const payload = {type:"department",title,summary,published:true,updatedAt:serverTimestamp()};
-    if (editingDepartmentId) {
-      await updateDoc(doc(db,"publicContent",editingDepartmentId),payload);
-      showMessage("Department updated.");
-    } else {
-      await addDoc(collection(db,"publicContent"),{...payload,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-      showMessage("Department created and published.");
-    }
+    const departmentRef = editingDepartmentId
+      ? doc(db,"departments",editingDepartmentId)
+      : doc(collection(db,"departments"));
+    const publicRef = doc(db,"publicContent",departmentRef.id);
+    const now = serverTimestamp();
+    const departmentPayload = {
+      name:title,title,summary,published:true,active:true,
+      updatedAt:now,updatedBy:auth.currentUser.uid
+    };
+    const publicPayload = {
+      type:"department",title,summary,published:true,
+      updatedAt:now,updatedBy:auth.currentUser.uid
+    };
+    const batch = writeBatch(db);
+    batch.set(departmentRef,{
+      ...departmentPayload,
+      ...(editingDepartmentId ? {} : {createdAt:now,createdBy:auth.currentUser.uid})
+    },{merge:true});
+    batch.set(publicRef,{
+      ...publicPayload,
+      ...(editingDepartmentId ? {} : {createdAt:now,createdBy:auth.currentUser.uid})
+    },{merge:true});
+    await batch.commit();
+    showMessage(editingDepartmentId ? "Department updated in the organisation register." : "Department created in Firestore and published.");
     resetDepartmentEditor();
-    await loadDepartments();
+    await Promise.all([loadDepartments(),loadFounderPanel()]);
   } catch(error) {
     console.error("MIG department save failed:",error);
     showMessage(error.message || "Department could not be saved.");
