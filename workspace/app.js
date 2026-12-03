@@ -379,7 +379,7 @@ function renderProjects(projects) {
       <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
-      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button></div>
+      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button><button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button></div>
     </article>`;
   }).join("");
 }
@@ -519,15 +519,39 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     let actions = "";
     if (isOrgAdmin && kind === "department") {
       const archived = item.active === false;
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}</div>`;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}<button type="button" class="table-action reject" data-delete-record="department" data-record-id="${escapeHtml(item.id)}">Delete permanently</button></div>`;
     } else if (isOrgAdmin && kind === "resource") {
       const unpublished = item.published === false;
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}</div>`;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}<button type="button" class="table-action reject" data-delete-record="resource" data-record-id="${escapeHtml(item.id)}">Delete permanently</button></div>`;
     }
     const stateLabel = kind === "department" && item.active === false ? "Archived" : kind === "resource" && item.published === false ? "Unpublished" : "Published";
     return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
+async function deleteOrganisationRecord(kind,id) {
+  if (!isOrgAdmin || !functionsClient || !id || !["project","department","resource"].includes(kind)) return;
+  const labels = {project:"project",department:"department",resource:"resource"};
+  if (!window.confirm(`Permanently delete this ${labels[kind]}? This cannot be undone. The server will prevent deletion if the record is still in use.`)) return;
+  try {
+    const removeRecord = httpsCallable(functionsClient,"deleteOrganisationRecord");
+    await removeRecord({kind,id,confirmDelete:true});
+    if (kind === "project") {
+      if (editingProjectId === id) resetProjectEditor();
+      await loadProjects();
+    } else if (kind === "department") {
+      if (editingDepartmentId === id) resetDepartmentEditor();
+      await Promise.all([loadDepartments(),loadFounderPanel()]);
+    } else {
+      if (editingResourceId === id) resetResourceEditor();
+      await loadResources();
+    }
+    showMessage(`The ${labels[kind]} was permanently deleted.`);
+  } catch(error) {
+    console.error("MIG record deletion failed:",error);
+    showMessage(error.message || "The record could not be deleted.");
+  }
+}
+
 async function loadDepartments() {
   const target = $("departmentList");
   if (!db) return;
@@ -987,6 +1011,8 @@ $("departmentForm").addEventListener("submit", publishDepartment);
 $("cancelDepartmentEdit").addEventListener("click", resetDepartmentEditor);
 $("refreshDepartments").addEventListener("click", loadDepartments);
 $("departmentList").addEventListener("click", event => {
+  const deleteButton = event.target.closest("[data-delete-record]");
+  if (deleteButton) { deleteOrganisationRecord(deleteButton.dataset.deleteRecord,deleteButton.dataset.recordId); return; }
   const editButton = event.target.closest("[data-edit-department]");
   const archiveButton = event.target.closest("[data-archive-department]");
   const restoreButton = event.target.closest("[data-restore-department]");
@@ -999,6 +1025,8 @@ $("cancelProjectEdit").addEventListener("click", resetProjectEditor);
 $("refreshProjects").addEventListener("click", loadProjects);
 $("refreshMyProjects").addEventListener("click", loadMyProjects);
 $("projectList").addEventListener("click", event => {
+  const deleteButton = event.target.closest("[data-delete-record]");
+  if (deleteButton) { deleteOrganisationRecord(deleteButton.dataset.deleteRecord,deleteButton.dataset.recordId); return; }
   const statusButton = event.target.closest("[data-save-project-status]");
   const editButton = event.target.closest("[data-edit-project]");
   const archiveButton = event.target.closest("[data-archive-project]");
@@ -1010,6 +1038,8 @@ $("resourceForm").addEventListener("submit", publishResource);
 $("cancelResourceEdit").addEventListener("click", resetResourceEditor);
 $("refreshResources").addEventListener("click", loadResources);
 $("resourceList").addEventListener("click", event => {
+  const deleteButton = event.target.closest("[data-delete-record]");
+  if (deleteButton) { deleteOrganisationRecord(deleteButton.dataset.deleteRecord,deleteButton.dataset.recordId); return; }
   const editButton = event.target.closest("[data-edit-resource]");
   const unpublishButton = event.target.closest("[data-unpublish-resource]");
   const republishButton = event.target.closest("[data-republish-resource]");
