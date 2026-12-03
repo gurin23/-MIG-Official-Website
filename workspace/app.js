@@ -7,6 +7,8 @@ import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
+// Keep destructive UI hidden until the trusted callable has been deployed and verified in production.
+const ENABLE_PERMANENT_DELETE = false;
 let auth;
 let db;
 let functionsClient;
@@ -379,7 +381,7 @@ function renderProjects(projects) {
       <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
-      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button><button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button></div>
+      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button>${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button>` : ""}</div>
     </article>`;
   }).join("");
 }
@@ -519,17 +521,17 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     let actions = "";
     if (isOrgAdmin && kind === "department") {
       const archived = item.active === false;
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}<button type="button" class="table-action reject" data-delete-record="department" data-record-id="${escapeHtml(item.id)}">Delete permanently</button></div>`;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="department" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
     } else if (isOrgAdmin && kind === "resource") {
       const unpublished = item.published === false;
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}<button type="button" class="table-action reject" data-delete-record="resource" data-record-id="${escapeHtml(item.id)}">Delete permanently</button></div>`;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="resource" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
     }
     const stateLabel = kind === "department" && item.active === false ? "Archived" : kind === "resource" && item.published === false ? "Unpublished" : "Published";
     return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
 async function deleteOrganisationRecord(kind,id) {
-  if (!isOrgAdmin || !functionsClient || !id || !["project","department","resource"].includes(kind)) return;
+  if (!ENABLE_PERMANENT_DELETE || !isOrgAdmin || !functionsClient || !id || !["project","department","resource"].includes(kind)) return;
   const labels = {project:"project",department:"department",resource:"resource"};
   if (!window.confirm(`Permanently delete this ${labels[kind]}? This cannot be undone. The server will prevent deletion if the record is still in use.`)) return;
   try {

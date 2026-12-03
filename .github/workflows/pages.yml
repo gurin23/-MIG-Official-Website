@@ -10,6 +10,7 @@ on:
       - "firestore.rules"
       - "tests/**"
       - "docs/**"
+      - "README.md"
       - ".github/workflows/**"
   workflow_dispatch:
 

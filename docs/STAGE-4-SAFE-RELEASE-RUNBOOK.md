@@ -67,3 +67,8 @@ The Firestore Rules emulator suite now covers active, inactive and legacy admin 
 ## Permanent register deletion
 
 The audited delete callable is available in the Stage 4 source branch for projects, departments and resources. It is restricted to active Founder or Administrator markers. Project deletion is blocked while linked task records exist. Department deletion is blocked while any member profile still references the department. Successful deletions write an immutable audit event through the Admin SDK. Keep the existing archive/unpublish controls for reversible removal; use permanent deletion only after an explicit confirmation. Do not expose these buttons in production until the Functions-emulator integration tests pass and the coordinated Functions → rules → Hosting release has completed.
+
+
+## Automatic deployment path filter
+
+README-only, documentation, workspace, backend and Firestore Rules changes must not trigger the standalone Hosting or Pages workflows. Keep `README.md` listed in `paths-ignore` alongside `workspace/**`, `functions/**`, `firestore.rules`, `tests/**`, `docs/**` and `.github/workflows/**`. The coordinated Stage 4 release remains the only approved route for deploying Functions, then rules, then the matching workspace. Keep the permanent-delete UI feature flag disabled until the callable is deployed and verified.
