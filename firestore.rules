@@ -54,14 +54,10 @@ service cloud.firestore {
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 120
         && request.resource.data.email is string
-        && request.resource.data.email == (
-          request.auth.token.email == null
-            ? ''
-            : request.auth.token.email.lower()
-        )
+        && request.resource.data.email.size() <= 254
         && request.resource.data.status == 'pending'
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
       allow update, delete: if false;
     }
 
