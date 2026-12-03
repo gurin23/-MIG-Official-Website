@@ -46,7 +46,7 @@ Use synthetic test accounts and confirm:
 
 ## Known completion gaps
 
-The current member-role dashboards are presentation shells, not complete operational workspaces. A distinct Administrator identity/workspace is not implemented. Department Director, Project Manager, Employee, HR Manager and Finance Manager require their own scoped data workflows and server-enforced permissions. Do not expose confidential HR or finance data until the corresponding rules and callable-function tests exist.
+The current member-role dashboards are presentation shells, not complete operational workspaces. A separate Administrator identity/workspace and Founder-controlled grant/revoke callables are now implemented in source, but still require Functions-emulator and end-to-end verification. Department Director, Project Manager, Employee, HR Manager, Finance Manager and Viewer require their own scoped data workflows and server-enforced permissions. Administrator access is intentionally excluded from member profiles, audit history, tasks, settings and other Founder-only internal collections. Do not expose confidential HR or finance data until the corresponding rules and callable-function tests exist.
 
 Stage 4 must remain open until those workspaces are implemented and tested, Functions are deployed, and the full role acceptance suite passes.
 

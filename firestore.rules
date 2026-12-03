@@ -5,12 +5,23 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isActiveAdmin() {
+    function isFounder() {
       return signedIn()
-        && request.auth.token.email != null
+        && request.auth.token.email == "ibrahimgurinmuhammad@gmail.com"
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
+    }
+
+    function isActiveAdmin() {
+      return isFounder() || (
+        signedIn()
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.accessLevel == "administrator"
+      );
     }
 
     function isActiveMember() {
@@ -28,15 +39,15 @@ service cloud.firestore {
     // Profile creation and every membership change are performed by trusted
     // Cloud Functions using the Admin SDK. Browsers have read-only access.
     match /userProfiles/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isActiveAdmin());
-      allow list: if isActiveAdmin();
+      allow get: if signedIn() && (request.auth.uid == uid || isFounder());
+      allow list: if isFounder();
       allow create, update, delete: if false;
     }
 
     // Audit events are written only by trusted Cloud Functions. Clients,
     // including administrators, cannot forge, edit or erase audit history.
     match /auditLogs/{eventId} {
-      allow read: if isActiveAdmin();
+      allow read: if isFounder();
       allow create, update, delete: if false;
     }
 
@@ -50,18 +61,23 @@ service cloud.firestore {
       allow create, update, delete: if isActiveAdmin();
     }
 
+    match /departments/{departmentId} {
+      allow read, write: if isActiveAdmin();
+    }
+
     match /publicContent/{document=**} {
-      allow read: if resource != null && resource.data.published == true;
+      allow read: if isActiveAdmin() || (resource != null && resource.data.published == true);
       allow create, update, delete: if isActiveAdmin();
     }
 
     // Internal organisation data remains administrator-managed. Profile and
     // audit collections are intentionally excluded from this broad match.
     match /{collection}/{document=**} {
-      allow read, write: if isActiveAdmin()
+      // Sensitive internal records remain Founder-only. Administrators receive
+      // explicit access only through the projects, departments and publicContent
+      // matches above.
+      allow read, write: if isFounder()
         && collection in [
-          'projects',
-          'departments',
           'records',
           'team',
           'settings',

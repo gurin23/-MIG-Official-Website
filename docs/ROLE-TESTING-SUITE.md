@@ -18,7 +18,7 @@ Never add test credentials, service-account keys or private tokens to the reposi
 | Role | Current representation | What can be tested now |
 |---|---|---|
 | Founder | Designated Founder email plus active `admins/{uid}` marker | Founder routing, Founder Control navigation, member approval and project-register access |
-| Administrator | Admin marker is checked using the same designated Founder email | Only the shared admin gate can be tested; a distinct Administrator identity/workspace is not implemented |
+| Administrator | Active `admins/{uid}` marker with matching email and `accessLevel: "administrator"` | Separate Administrator workspace; organisation record management; no Founder Control or member-approval authority |
 | Department Director | Active `userProfiles/{uid}` with role `department_director` | Member routing, My Workspace visibility and role-module presentation |
 | Project Manager | Active profile with role `project_manager` | Member routing, My Workspace visibility and role-module presentation |
 | Employee | Active profile with role `employee` | Member routing, My Workspace visibility and role-module presentation |
@@ -71,9 +71,13 @@ Do not directly edit production documents. Do not attempt to write `userProfiles
 
 Use the existing Founder account only in the Auth Emulator, with its matching local `admins/{uid}` marker. The marker must be present in the Firestore Emulator and contain `active: true` and the exact Founder email. Never create or edit an admin marker in production for this test.
 
-### Administrator limitation
+### Administrator identity and authority
 
-The current implementation does not provide a separate Administrator identity: `resolveAccess()` treats the designated Founder email plus active admin marker as both `isAdmin` and `isFounder`. The Cloud Functions also reserve admin markers and exclude Founder/admin accounts from ordinary member approval. A distinct Administrator role must be designed and implemented before it can be meaningfully tested. Do not repurpose the Founder account or weaken its checks to simulate Administrator.
+A separate Administrator account uses an active `admins/{uid}` marker whose `email` matches the signed-in Firebase email and whose `accessLevel` is `administrator`. The designated Founder account remains identified separately by the Founder email plus its active marker. An Administrator receives the organisation-record workspace, but cannot open Founder Control, approve members, or grant/revoke Administrator access.
+
+Founder-only callable Functions `listAdministrators` and `setAdministratorAccess` manage the separate marker. Granting access requires an already-approved active member profile. Revocation deactivates the marker and preserves the member profile. The browser cannot write admin markers directly.
+
+The new role and provisioning source must still be exercised with synthetic accounts in the Auth, Firestore and Functions emulators. Do not create or edit production administrator markers for testing.
 
 ## Test cases and expected results
 
@@ -93,7 +97,14 @@ The current implementation does not provide a separate Administrator identity: `
 | RT-12 | Member reads project not assigned to their UID | Firestore denies the read | Not run |
 | RT-13 | Member reads project whose `teamUids` contains their UID | Read is allowed for active member | Not run |
 | RT-14 | Sign out | Firebase session ends and sign-in page appears | Not run |
-| RT-15 | Distinct Administrator login | Blocked by current design; implementation gap, not a passed test | Blocked |
+| RT-15 | Separate Administrator login | Administrator workspace opens; Founder Control and membership approval are unavailable | Not run |
+| RT-16 | Administrator attempts Founder-only member approval or administrator grant/revoke | Callable Functions reject the request | Not run |
+| RT-17 | Founder grants Administrator access to an active approved member with verified email | Trusted callable writes an active matching marker and audit event | Not run |
+| RT-18 | Founder revokes Administrator access | Marker becomes inactive; member profile remains active and unchanged | Not run |
+| RT-19 | Inactive Administrator signs in | Administrator workspace and organisation-wide data access are denied | Not run |
+| RT-20 | Administrator reads a Founder-only task, setting, member profile or audit event | Firestore denies the read | Not run |
+| RT-21 | Administrator manages projects, departments and published/unpublished resources | Access is allowed only through the explicit organisation-record rules | Not run |
+| RT-22 | Founder attempts to grant Administrator access to an unverified or disabled Auth account | Callable rejects the grant and creates no active admin marker | Not run |
 
 ## Permission checks
 
@@ -116,11 +127,11 @@ Record date, test account alias (never password), role, expected result, actual 
 
 ## Known gaps to carry forward
 
-1. A distinct Administrator role/workspace is not implemented; current admin marker maps the designated Founder account to both admin and Founder.
-2. Member role workspaces are descriptive cards, not operational modules.
+1. The distinct Administrator identity and Founder-controlled provisioning are implemented in source but still need Functions-emulator and end-to-end verification.
+2. The six member-role workspaces are descriptive cards, not operational modules.
 3. Role-specific Firestore collections and scoped access policies for HR, Finance, departments and tasks need design and security review before sensitive data is introduced.
 4. End-to-end role testing and Firestore Rules verification are still pending.
 
 ## Completion rule
 
-Do not mark Stage 4 complete from the existence of this test plan. Stage 4 role verification is complete only after the member roles have been exercised in the local emulators, permission tests have passed, defects have been fixed, and evidence has been recorded. Administrator remains blocked until its distinct identity and authority model are implemented.
+Do not mark Stage 4 complete from the existence of this test plan. Stage 4 role verification is complete only after all eight roles have been exercised in the local emulators, permission tests have passed, defects have been fixed, and evidence has been recorded. The Administrator source implementation is not considered complete until its trusted provisioning callables and access boundaries pass emulator tests.
