@@ -8,7 +8,7 @@ on:
       - "tests/**"
       - "workspace/**"
       - "firebase.json"
-      - ".github/workflows/test-firestore-rules.yml"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "firestore.rules"
