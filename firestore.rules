@@ -94,6 +94,66 @@ service cloud.firestore {
       allow delete: if isFounder();
     }
 
+    // MIG chat rooms: approved members can access the public General room,
+    // while private/group rooms are visible only to their listed members.
+    match /chatRooms/{roomId} {
+      allow get, list: if isFounder()
+        || (isActiveMember()
+          && (resource.data.type == 'public' || request.auth.uid in resource.data.members));
+      allow create: if isFounder()
+        || (isActiveMember()
+          && request.resource.data.type == 'direct'
+          && request.resource.data.members is list
+          && request.resource.data.members.size() == 2
+          && request.auth.uid in request.resource.data.members
+          && request.resource.data.members[0] != request.resource.data.members[1]
+          && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[0]))
+          && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[0])).data.status == 'active'
+          && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[1]))
+          && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[1])).data.status == 'active')
+        || (isActiveMember()
+          && request.resource.data.type == 'group'
+          && request.resource.data.members is list
+          && request.resource.data.members.size() >= 2
+          && request.resource.data.members.size() <= 20
+          && request.auth.uid in request.resource.data.members
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 60);
+      allow update, delete: if isFounder();
+      
+      match /messages/{messageId} {
+        function canAccessRoom() {
+          return isFounder() || (isActiveMember()
+            && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+            && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members));
+        }
+        allow get, list: if canAccessRoom();
+        allow create: if canAccessRoom()
+          && request.resource.data.keys().hasAll(['text', 'senderUid', 'senderName', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['text', 'senderUid', 'senderName', 'createdAt', 'updatedAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 3000
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 120
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+        allow update: if canAccessRoom()
+          && resource.data.senderUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'updatedAt', 'editedAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 3000
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.editedAt is timestamp;
+        allow delete: if canAccessRoom()
+          && (resource.data.senderUid == request.auth.uid || isFounder());
+      }
+    }
+
     // Each member can save only their own announcement dismissal receipts.
     match /announcementReads/{receiptId} {
       allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
