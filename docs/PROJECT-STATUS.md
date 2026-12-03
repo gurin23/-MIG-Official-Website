@@ -104,3 +104,10 @@ The current production rules deny browser-side profile and audit writes, and the
 6. Run synthetic-account end-to-end tests for all eight roles and verify desktop/mobile behaviour.
 
 **Stage 4 remains IN PROGRESS.** Passing syntax and Firestore Rules tests is not equivalent to production callable deployment or end-to-end role verification.
+
+
+## Permanent delete controls — implementation branch
+
+The branch `feat/stage4-audited-delete-actions` adds explicit permanent-delete controls to the project, department and resource registers. The UI asks for confirmation and calls a trusted `deleteOrganisationRecord` callable rather than deleting directly from the browser. The callable accepts only the three supported record types, verifies an active Founder or Administrator marker, writes an audit event, blocks project deletion when linked task records exist, and blocks department deletion while member profiles remain assigned. Department deletion removes the canonical department and its public mirror in one transaction.
+
+The Firestore Rules suite has been extended to cover Administrator delete permissions and denial of direct deletion by ordinary members. These are rules-level tests only; the callable's transaction behaviour still requires Functions-emulator integration tests. This branch has not been merged or deployed, and no production data has been changed.
