@@ -37,12 +37,21 @@ body{overflow-x:hidden}
 @media(hover:hover) and (pointer:fine){.panel,.tile{will-change:transform}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
+.profile-edit{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--mig-line)}.profile-edit h3{margin:0}.profile-edit label{font-size:12px;color:var(--mig-muted)}.profile-edit input{width:100%;padding:12px;border:1px solid var(--mig-line);border-radius:10px;background:#0d0a18;color:var(--mig-text);font:inherit}.profile-edit .btn{justify-self:start}.profile-edit p{font-size:11px;margin:0}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-</head><body><main class="shell"><header class="top"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><button class="btn" id="logout">Sign out</button></header><section class="hero"><div class="eyebrow">MEMBER SPACE</div><h1>Welcome to MIG.</h1><p class="muted">Your starting point for organisation information, learning and collaboration.</p></section><div class="layout"><section class="panel"><h2>Your account</h2><p class="muted">Your signed-in identity and access status.</p><div class="profile"><div class="avatar" id="avatar">M</div><div><strong id="identity">Loading account…</strong><div class="muted" id="provider">Verifying membership</div></div></div><span class="status">Member access</span><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
+</head><body><main class="shell"><header class="top"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><button class="btn" id="logout">Sign out</button></header><section class="hero"><div class="eyebrow">MEMBER SPACE</div><h1>Welcome to MIG.</h1><p class="muted">Your starting point for organisation information, learning and collaboration.</p></section><div class="layout"><section class="panel"><h2>Your account</h2><p class="muted">Your signed-in identity and access status.</p><div class="profile"><div class="avatar" id="avatar">M</div><div><strong id="identity">Loading account…</strong><div class="muted" id="provider">Verifying membership</div></div></div>
+<form id="profileForm" class="profile-edit">
+<h3>Personal profile</h3>
+<label for="profileName">Display name</label>
+<input id="profileName" maxlength="120" required autocomplete="name">
+<button class="btn" id="saveProfile" type="submit">Save profile</button>
+<p id="profileMessage" class="muted" role="status">You can update your display name here.</p>
+</form>
+<span class="status">Member access</span><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import{getAuth,onAuthStateChanged,signOut,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import{getAuth,onAuthStateChanged,signOut,updateProfile,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import{getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import{firebaseConfig,firebaseReady}from'../firebase-config.js';
 const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
@@ -55,6 +64,21 @@ if(!firebaseReady){
  const useEmulators=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('emulator')==='1';
  if(useEmulators){connectAuthEmulator(auth,'http://127.0.0.1:9099');connectFirestoreEmulator(db,'127.0.0.1',8080);}
  onAuthStateChanged(auth,async user=>{
+  const profileForm=$('profileForm');
+  if(profileForm) profileForm.addEventListener('submit',async event=>{
+   event.preventDefault();
+   const name=$('profileName').value.trim(),button=$('saveProfile');
+   if(!name||name.length>120){$('profileMessage').textContent='Enter a name between 1 and 120 characters.';return;}
+   button.disabled=true;$('profileMessage').textContent='Saving…';
+   try{
+    await updateProfile(user,{displayName:name});
+    await setDoc(doc(db,'userProfiles',user.uid),{displayName:name,updatedAt:serverTimestamp()},{merge:true});
+    $('identity').textContent=name;$('avatar').textContent=name.slice(0,1).toUpperCase();
+    $('profileMessage').textContent='Profile saved. Your name will remain after you sign in again.';
+   }catch(error){console.error('MIG profile update failed:',error);$('profileMessage').textContent='Could not save your profile. Please try again.';}
+   finally{button.disabled=false;}
+  });
+
   if(!user){location.replace('../platform/'+(useEmulators?'?emulator=1':''));return;}
   let membershipStep='starting';
   try{
@@ -87,7 +111,8 @@ if(!firebaseReady){
    if(profile?.status==='active'&&profile.role){
     location.replace('../workspace/'+(useEmulators?'?emulator=1':''));return;
    }
-   const identity=user.displayName||user.email||user.phoneNumber||'MIG member';
+   const identity=profile?.displayName||user.displayName||user.email||user.phoneNumber||'MIG member';
+   if($('profileName')) $('profileName').value=profile?.displayName||user.displayName||'';
    $('identity').textContent=identity;
    $('avatar').textContent=identity.slice(0,1).toUpperCase();
    $('provider').textContent=profile?.status==='pending'?'Membership awaiting Founder approval':profile?.status==='rejected'?'Your membership request was not approved':profile?.status==='suspended'?'Your membership is currently suspended':'Member account · access not yet approved';
