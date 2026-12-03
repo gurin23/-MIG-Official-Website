@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "workspace/**"
+      - "platform/**"
+      - "member/**"
       - "firestore.rules"
       - "tests/**"
       - "firebase.json"
@@ -36,6 +38,8 @@ jobs:
           node-version: "22"
       - name: Check workspace JavaScript syntax
         run: node --input-type=module --check < workspace/app.js
+      - name: Check authentication JavaScript syntax
+        run: node --input-type=module --check < platform/auth.js
       - name: Install Firestore rules test dependencies
         run: npm install --prefix tests --no-audit --no-fund
       - name: Install Firebase CLI
