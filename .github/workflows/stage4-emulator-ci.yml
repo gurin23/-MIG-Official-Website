@@ -1,0 +1,45 @@
+name: MIG Stage 4 Security and Syntax Tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main", "feat/stage4-audited-delete-actions"]
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install test dependencies
+        run: npm install --prefix tests --no-audit --no-fund
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Install trusted Functions dependencies
+        run: npm install --prefix functions --no-audit --no-fund
+      - name: Run Firestore Rules and Functions emulator tests
+        run: firebase emulators:exec --only auth,firestore,functions --project demo-mig-stage4 "npm --prefix tests test"
+
+  source-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate trusted Functions syntax
+        working-directory: functions
+        run: node --check index.js
+      - name: Validate workspace module syntax
+        run: node --input-type=module --check < workspace/app.js
