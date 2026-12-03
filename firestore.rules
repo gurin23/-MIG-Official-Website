@@ -36,12 +36,33 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Profile creation and every membership change are performed by trusted
-    // Cloud Functions using the Admin SDK. Browsers have read-only access.
+    // A signed-in user may create only their own initial pending profile.
+    // The client cannot choose a role, approve itself, or modify/delete a profile.
+    // Founder-only review and membership changes remain restricted.
     match /userProfiles/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isFounder());
       allow list: if isFounder();
-      allow create, update, delete: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email == (
+          request.auth.token.email == null
+            ? ''
+            : request.auth.token.email.lower()
+        )
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update, delete: if false;
     }
 
     // Audit events are written only by trusted Cloud Functions. Clients,
