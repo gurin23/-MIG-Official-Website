@@ -11,6 +11,8 @@ let auth;
 let db;
 let functionsClient;
 let isFounder = false;
+let isOrgAdmin = false;
+let administratorCache = [];
 let currentView = "overview";
 let departments = [];
 let editingDepartmentId = null;
@@ -25,7 +27,7 @@ const ROLE_WORKSPACES = {
   employee: {title:"Employee Workspace",intro:"Your assigned work, project teams and professional development in MIG.",modules:[["My assignments","Review the work assigned to you."],["Project teams","Collaborate with specialists across MIG."],["Shared resources","Find approved project documentation and resources."],["Progress updates","Submit work and communicate blockers."]]},
   hr_manager: {title:"Human Resources Workspace",intro:"Support MIG people operations, recruitment, onboarding and development.",modules:[["People directory","Work with authorised employee information."],["Recruitment","Coordinate applications and hiring workflows."],["Onboarding","Support new member onboarding and training."],["People development","Coordinate skills and development programmes."]]},
   finance_manager: {title:"Finance Workspace",intro:"Support responsible financial planning and project-level financial oversight.",modules:[["Financial overview","Review authorised financial summaries."],["Project budgets","Coordinate approved project budget records."],["Expenses and procurement","Track authorised expense and purchasing workflows."],["Financial reporting","Prepare finance reports for approved stakeholders."]]},
-  admin: {title:"Administrator Workspace",intro:"Manage authorised platform and organisational operations.",modules:[["Member administration","Review authorised member and access requests."],["Department directory","Maintain approved organisational structure."],["Platform operations","Monitor workspace settings and service health."],["Audit and governance","Review administrative activity and approved records."]]},
+  admin: {title:"Administrator Workspace",intro:"Manage approved organisation records and shared platform content. Founder-only membership authority remains separate.",modules:[["Organisation directory","Create, edit, archive and restore approved department records."],["Project register","Create, edit, assign teams and archive organisation projects."],["Resource library","Publish, edit, unpublish and restore approved resources."],["Account and access","Review your administrator status and personal account settings."]]},
   viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]]}
 };
 
@@ -73,14 +75,18 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
   window.migIsFounder = isFounder;
-  $("roleWorkspaceNav").hidden = !(profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]);
-  if (profile && profile.status === "active" && ROLE_WORKSPACES[currentRole]) renderRoleWorkspace(currentRole);
+  const hasRoleWorkspace = Boolean(ROLE_WORKSPACES[currentRole] && (isAdmin || (profile && profile.status === "active")));
+  $("roleWorkspaceNav").hidden = !hasRoleWorkspace;
+  if (hasRoleWorkspace) renderRoleWorkspace(currentRole);
 }
 async function resolveAccess(user, db) {
   const marker = await getDoc(doc(db, "admins", user.uid));
   const data = marker.exists() ? marker.data() : {};
-  const isAdmin = Boolean(user.email?.toLowerCase() === ADMIN_EMAIL && data.active === true && data.email?.toLowerCase() === ADMIN_EMAIL);
-  return { isAdmin, isFounder: isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL };
+  const email = String(user.email || "").toLowerCase();
+  const markerMatches = Boolean(marker.exists() && data.active === true && String(data.email || "").toLowerCase() === email);
+  const isFounder = markerMatches && email === ADMIN_EMAIL;
+  const isAdministrator = markerMatches && data.accessLevel === "administrator" && email !== ADMIN_EMAIL;
+  return { isAdmin: isFounder || isAdministrator, isFounder, isAdministrator };
 }
 function renderRoleWorkspace(role) {
   const config = ROLE_WORKSPACES[role];
@@ -314,7 +320,7 @@ function renderProjects(projects) {
   }).join("");
 }
 async function loadProjects() {
-  if (!isFounder || !db) {
+  if (!isOrgAdmin || !db) {
     $("projectsManager").hidden = true;
     $("projectsRestricted").hidden = false;
     return;
@@ -346,7 +352,7 @@ function resetProjectEditor() {
 }
 
 async function editProject(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isOrgAdmin || !db || !id) return;
   try {
     const snapshot = await getDoc(doc(db,"projects",id));
     if (!snapshot.exists()) { showMessage("This project could not be found."); return; }
@@ -370,7 +376,7 @@ async function editProject(id) {
 }
 
 async function archiveProject(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isOrgAdmin || !db || !id) return;
   if (!window.confirm("Archive this project? It will remain in the register and can be restored later.")) return;
   try {
     await updateDoc(doc(db,"projects",id),{status:"archived",updatedAt:serverTimestamp()});
@@ -385,7 +391,7 @@ async function archiveProject(id) {
 
 async function createProject(event) {
   event.preventDefault();
-  if (!isFounder || !auth?.currentUser || !db) return;
+  if (!isOrgAdmin || !auth?.currentUser || !db) return;
   const title = $("projectTitle").value.trim();
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
@@ -419,7 +425,7 @@ async function createProject(event) {
   }
 }
 async function saveProjectStatus(button) {
-  if (!isFounder || !db) return;
+  if (!isOrgAdmin || !db) return;
   const card = button.closest("[data-project-id]");
   const id = card?.dataset.projectId;
   const status = card?.querySelector("[data-project-status]")?.value;
@@ -447,10 +453,10 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
       ? `<a class="module-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`
       : "";
     let actions = "";
-    if (isFounder && kind === "department") {
+    if (isOrgAdmin && kind === "department") {
       const archived = item.active === false;
       actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}</div>`;
-    } else if (isFounder && kind === "resource") {
+    } else if (isOrgAdmin && kind === "resource") {
       const unpublished = item.published === false;
       actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}</div>`;
     }
@@ -464,7 +470,7 @@ async function loadDepartments() {
   target.innerHTML = '<div class="surface empty-state">Loading departments from Firestore…</div>';
   try {
     let items = [];
-    if (isFounder) {
+    if (isOrgAdmin) {
       const [departmentSnap, publicSnap] = await Promise.all([
         getDocs(query(collection(db,"departments"),limit(100))),
         getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)))
@@ -516,12 +522,12 @@ async function loadResources() {
   if (!db) return;
   target.innerHTML = '<div class="surface empty-state">Loading resources…</div>';
   try {
-    const source = isFounder
+    const source = isOrgAdmin
       ? query(collection(db,"publicContent"),limit(100))
       : query(collection(db,"publicContent"),where("published","==",true),limit(100));
     const snap = await getDocs(source);
     const items = snap.docs.map(d => ({id:d.id,...d.data()}))
-      .filter(d => d.type === "resource" && (isFounder || d.published === true));
+      .filter(d => d.type === "resource" && (isOrgAdmin || d.published === true));
     items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
     renderPublishedCards(target,items,"No published resources","The resource library is empty until an administrator publishes its first item.","resource");
   } catch (error) {
@@ -532,7 +538,7 @@ async function loadResources() {
 }
 async function publishDepartment(event) {
   event.preventDefault();
-  if (!isFounder || !auth?.currentUser || !db) return;
+  if (!isOrgAdmin || !auth?.currentUser || !db) return;
   const title = $("departmentName").value.trim();
   const summary = $("departmentSummary").value.trim();
   if (!title || !summary) { showMessage("Enter a department name and purpose."); return; }
@@ -580,7 +586,7 @@ function resetDepartmentEditor() {
   $("cancelDepartmentEdit").hidden = true;
 }
 async function restoreDepartment(id) {
-  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  if (!isOrgAdmin || !db || !id || !auth?.currentUser) return;
   try {
     const departmentRef = doc(db,"departments",id);
     const snapshot = await getDoc(departmentRef);
@@ -607,7 +613,7 @@ async function restoreDepartment(id) {
 }
 
 async function archiveDepartment(id) {
-  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  if (!isOrgAdmin || !db || !id || !auth?.currentUser) return;
   if (!window.confirm("Archive this department? Its history and member references will be preserved, but it will disappear from the public directory.")) return;
   try {
     const departmentRef = doc(db,"departments",id);
@@ -636,7 +642,7 @@ async function archiveDepartment(id) {
 }
 
 async function editDepartment(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isOrgAdmin || !db || !id) return;
   try {
     const snapshot = await getDoc(doc(db,"publicContent",id));
     if (!snapshot.exists() || snapshot.data().type !== "department") {
@@ -666,7 +672,7 @@ function resetResourceEditor() {
 }
 
 async function editResource(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isOrgAdmin || !db || !id) return;
   try {
     const snapshot = await getDoc(doc(db,"publicContent",id));
     if (!snapshot.exists() || snapshot.data().type !== "resource") {
@@ -690,7 +696,7 @@ async function editResource(id) {
 }
 
 async function republishResource(id) {
-  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  if (!isOrgAdmin || !db || !id || !auth?.currentUser) return;
   try {
     await updateDoc(doc(db,"publicContent",id),{published:true,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
     showMessage("Resource republished.");
@@ -702,7 +708,7 @@ async function republishResource(id) {
 }
 
 async function unpublishResource(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isOrgAdmin || !db || !id) return;
   if (!window.confirm("Unpublish this resource? It will be hidden from members but retained for future restoration.")) return;
   try {
     await updateDoc(doc(db,"publicContent",id),{published:false,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
@@ -717,7 +723,7 @@ async function unpublishResource(id) {
 
 async function publishResource(event) {
   event.preventDefault();
-  if (!isFounder || !auth?.currentUser || !db) return;
+  if (!isOrgAdmin || !auth?.currentUser || !db) return;
   const title = $("resourceTitle").value.trim();
   const summary = $("resourceSummary").value.trim();
   const url = $("resourceUrl").value.trim();
@@ -792,11 +798,12 @@ async function start() {
           console.warn("Pending profile setup is not available yet:", profileError);
         }
         isFounder = access.isFounder;
+        isOrgAdmin = access.isAdmin;
         setAccount(user, access.isAdmin, access.isFounder, profile);
-        $("departmentForm").hidden = !access.isFounder;
-        $("resourceForm").hidden = !access.isFounder;
+        $("departmentForm").hidden = !access.isAdmin;
+        $("resourceForm").hidden = !access.isAdmin;
         showWorkspace();
-        if (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role]) setView("my-workspace");
+        if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
       } catch (error) {
         console.error("MIG access verification failed:", error);
         showStartupError("We could not verify your access. Check your connection and Firebase permissions, then try again. If the problem continues, contact the platform administrator.");
