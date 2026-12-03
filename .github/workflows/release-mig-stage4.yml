@@ -1,0 +1,54 @@
+name: Release MIG Stage 4 Backend and Workspace
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_release:
+        description: "Type RELEASE-MIG-STAGE4 to confirm a production release"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mig-stage4-production-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ inputs.confirm_production_release == 'RELEASE-MIG-STAGE4' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate trusted Functions source
+        working-directory: functions
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIG }}
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      # Deploy trusted callables first. If billing/APIs/permissions are missing,
+      # the job stops here and does not deploy rules or the matching frontend.
+      - name: Deploy trusted Cloud Functions
+        run: firebase deploy --only functions --project modern-innovation-group --non-interactive
+
+      - name: Deploy Firestore security rules
+        run: firebase deploy --only firestore:rules --project modern-innovation-group --non-interactive
+
+      - name: Deploy matching MIG workspace and public site
+        run: firebase deploy --only hosting --project modern-innovation-group --non-interactive
