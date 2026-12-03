@@ -78,7 +78,11 @@ Phone sign-in uses SMS and reCAPTCHA. SMS availability, quotas and billing depen
 
 ## Important implementation status
 
-The administrator sign-in gate verifies an active Firestore admin marker before showing the workspace. However, the administrator workspace's project, department, record and report data currently uses browser-local storage. It is **not synchronised with Firestore** and is not yet a shared multi-user cloud workspace. The noticeboard and assistant interface are placeholders. Cloud data operations, audit logging, server-side validation, account recovery and full production testing remain future work.
+The workspace now uses Firestore for the project register, canonical departments and published public content. Founder project, department and resource edit/archive/restore controls are implemented in source. A separate Administrator identity can manage projects, departments and public content without receiving Founder membership or audit authority. Six member-role workspaces remain descriptive shells rather than complete operational modules.
+
+Permanent deletion is being added through a trusted Cloud Function. The callable requires an active Founder or Administrator marker, writes an audit event, checks for linked tasks before deleting projects, and prevents department deletion while member profiles remain assigned. These new deletion actions are source changes only until the coordinated Stage 4 release can deploy the matching Functions and workspace safely.
+
+Production callable onboarding and membership actions are not verified because the trusted Cloud Functions have not been deployed. Do not weaken Firestore rules to bypass this limitation. Full Functions-emulator integration, end-to-end role tests, account recovery, accessibility review and production verification remain outstanding.
 
 ## Development principles
 
