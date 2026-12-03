@@ -46,6 +46,16 @@ function requiredString(value, label, max = 160) {
   return value.trim();
 }
 
+async function assertOrdinaryMemberTarget(tx, actor, uid, message) {
+  if (uid === actor.uid) {
+    throw new HttpsError("failed-precondition", message);
+  }
+  const adminSnap = await tx.get(db.collection("admins").doc(uid));
+  if (adminSnap.exists) {
+    throw new HttpsError("failed-precondition", message);
+  }
+}
+
 async function writeAudit(tx, actor, targetUid, action, before, after) {
   const auditRef = db.collection("auditLogs").doc();
   tx.create(auditRef, {
@@ -118,12 +128,10 @@ exports.approveMember = onCall({ region: REGION }, async (request) => {
   const role = requiredString(request.data && request.data.role, "Role", 40);
   const departmentId = request.data && request.data.departmentId ? requiredString(request.data.departmentId, "Department ID", 128) : null;
   if (!ASSIGNABLE_ROLES.includes(role)) throw new HttpsError("invalid-argument", "This role cannot be assigned through member approval.");
-  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
-    throw new HttpsError("failed-precondition", "Founder and administrator accounts cannot be changed through ordinary member approval.");
-  }
   const profileRef = db.collection("userProfiles").doc(uid);
   const deptRef = departmentId ? db.collection("departments").doc(departmentId) : null;
   await db.runTransaction(async (tx) => {
+    await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator accounts cannot be changed through ordinary member approval.");
     const profileSnap = await tx.get(profileRef);
     if (!profileSnap.exists) throw new HttpsError("not-found", "Member profile was not found.");
     const before = profileSnap.data();
@@ -147,11 +155,9 @@ exports.approveMember = onCall({ region: REGION }, async (request) => {
 exports.rejectMember = onCall({ region: REGION }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
-  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
-    throw new HttpsError("failed-precondition", "This account cannot be rejected through ordinary member review.");
-  }
   const ref = db.collection("userProfiles").doc(uid);
   await db.runTransaction(async (tx) => {
+    await assertOrdinaryMemberTarget(tx, actor, uid, "This account cannot be rejected through ordinary member review.");
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Member profile was not found.");
     const before = snap.data();
@@ -167,11 +173,9 @@ exports.updateMemberRole = onCall({ region: REGION }, async (request) => {
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const role = requiredString(request.data && request.data.role, "Role", 40);
   if (!ASSIGNABLE_ROLES.includes(role)) throw new HttpsError("invalid-argument", "This role cannot be assigned.");
-  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
-    throw new HttpsError("failed-precondition", "Founder and administrator roles are managed separately.");
-  }
   const ref = db.collection("userProfiles").doc(uid);
   await db.runTransaction(async (tx) => {
+    await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator roles are managed separately.");
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can have their role changed.");
     const before = snap.data();
@@ -186,11 +190,9 @@ exports.updateMemberStatus = onCall({ region: REGION }, async (request) => {
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const status = requiredString(request.data && request.data.status, "Status", 20);
   if (!["active", "suspended"].includes(status)) throw new HttpsError("invalid-argument", "Status must be active or suspended.");
-  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
-    throw new HttpsError("failed-precondition", "Founder and administrator accounts are managed separately.");
-  }
   const ref = db.collection("userProfiles").doc(uid);
   await db.runTransaction(async (tx) => {
+    await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator accounts are managed separately.");
     const snap = await tx.get(ref);
     if (!snap.exists || !["active", "suspended"].includes(snap.data().status)) throw new HttpsError("failed-precondition", "Only active or suspended members can be changed.");
     const before = snap.data();
@@ -204,11 +206,9 @@ exports.updateMemberDepartment = onCall({ region: REGION }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const departmentId = request.data && request.data.departmentId ? requiredString(request.data.departmentId, "Department ID", 128) : null;
-  if (uid === actor.uid || (await db.collection("admins").doc(uid).get()).exists) {
-    throw new HttpsError("failed-precondition", "Founder and administrator accounts are managed separately.");
-  }
   const ref = db.collection("userProfiles").doc(uid);
   await db.runTransaction(async (tx) => {
+    await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator accounts are managed separately.");
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can be assigned to a department.");
     if (departmentId) {
