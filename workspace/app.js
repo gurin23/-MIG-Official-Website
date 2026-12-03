@@ -256,7 +256,71 @@ async function loadFounderPanel() {
     $("auditRows").innerHTML =
       '<tr><td colspan="4">Audit history is currently unavailable.</td></tr>';
   }
+  await loadAdministratorPanel();
 }
+async function loadAdministratorPanel() {
+  if (!isFounder || !functionsClient) return;
+  $("administratorRows").innerHTML = '<tr><td colspan="3">Loading administrator directory…</td></tr>';
+  try {
+    const list = httpsCallable(functionsClient,"listAdministrators");
+    const result = await list();
+    administratorCache = Array.isArray(result.data?.administrators) ? result.data.administrators : [];
+    const activeIds = new Set(administratorCache.filter(item => item.active).map(item => item.uid));
+    const candidates = memberCache.filter(member => member.status === "active" && !activeIds.has(member.uid) && member.email.toLowerCase() !== ADMIN_EMAIL);
+    $("administratorCandidate").innerHTML = candidates.length
+      ? '<option value="">Select an approved member</option>' + candidates.map(member => `<option value="${escapeHtml(member.uid)}">${escapeHtml(member.displayName || member.email)} — ${escapeHtml(member.email)}</option>`).join("")
+      : '<option value="">No eligible approved members</option>';
+    $("grantAdministratorButton").disabled = candidates.length === 0;
+    $("administratorRows").innerHTML = administratorCache.length
+      ? administratorCache.map(item => `<tr><td><strong>${escapeHtml(item.email || "Unknown account")}</strong><small class="uid-short">${escapeHtml(item.uid)}</small></td><td><span class="status-chip status-${item.active ? "active" : "suspended"}">${item.active ? "Active" : "Revoked"}</span></td><td>${item.active ? `<button type="button" class="table-action reject" data-admin-action="revoke" data-uid="${escapeHtml(item.uid)}">Revoke</button>` : `<button type="button" class="table-action approve" data-admin-action="reactivate" data-uid="${escapeHtml(item.uid)}">Restore</button>`}</td></tr>`).join("")
+      : '<tr><td colspan="3">No separate administrators have been provisioned.</td></tr>';
+  } catch(error) {
+    console.error("Founder administrator directory failed:",error);
+    $("administratorRows").innerHTML = '<tr><td colspan="3">Administrator controls are unavailable. The trusted Cloud Functions must be deployed before these actions can be used.</td></tr>';
+    $("administratorCandidate").innerHTML = '<option value="">Administrator controls unavailable</option>';
+    $("grantAdministratorButton").disabled = true;
+  }
+}
+
+async function grantAdministrator(event) {
+  event.preventDefault();
+  if (!isFounder || !functionsClient) return;
+  const uid = $("administratorCandidate").value;
+  if (!uid) { showMessage("Select an approved member first."); return; }
+  const button = $("grantAdministratorButton");
+  button.disabled = true;
+  try {
+    const setAccess = httpsCallable(functionsClient,"setAdministratorAccess");
+    await setAccess({uid,active:true});
+    showMessage("Separate Administrator access granted.");
+    $("administratorForm").reset();
+    await loadFounderPanel();
+  } catch(error) {
+    console.error("Administrator access grant failed:",error);
+    showMessage(error.message || "Administrator access could not be granted.");
+    button.disabled = false;
+  }
+}
+
+async function changeAdministratorAccess(button) {
+  if (!isFounder || !functionsClient) return;
+  const uid = button.dataset.uid;
+  const active = button.dataset.adminAction === "reactivate";
+  if (!uid) return;
+  if (!active && !window.confirm("Revoke this Administrator's access? Their approved member profile will remain unchanged.")) return;
+  button.disabled = true;
+  try {
+    const setAccess = httpsCallable(functionsClient,"setAdministratorAccess");
+    await setAccess({uid,active});
+    showMessage(active ? "Administrator access restored." : "Administrator access revoked.");
+    await loadFounderPanel();
+  } catch(error) {
+    console.error("Administrator access change failed:",error);
+    showMessage(error.message || "Administrator access could not be changed.");
+    button.disabled = false;
+  }
+}
+
 async function runMemberAction(button) {
   const row = button.closest("tr");
   const uid = button.dataset.uid;
@@ -952,6 +1016,11 @@ $("resourceList").addEventListener("click", event => {
   if (editButton) editResource(editButton.dataset.editResource);
   if (unpublishButton) unpublishResource(unpublishButton.dataset.unpublishResource);
   if (republishButton) republishResource(republishButton.dataset.republishResource);
+});
+$("administratorForm").addEventListener("submit", grantAdministrator);
+$("administratorRows").addEventListener("click", event => {
+  const button = event.target.closest("[data-admin-action]");
+  if (button) changeAdministratorAccess(button);
 });
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
