@@ -56,14 +56,22 @@ if(!firebaseReady){
  if(useEmulators){connectAuthEmulator(auth,'http://127.0.0.1:9099');connectFirestoreEmulator(db,'127.0.0.1',8080);}
  onAuthStateChanged(auth,async user=>{
   if(!user){location.replace('../platform/'+(useEmulators?'?emulator=1':''));return;}
+  let membershipStep='starting';
   try{
-   const adminSnap=await getDoc(doc(db,'admins',user.uid));
-   if(user.email?.toLowerCase()===ADMIN_EMAIL&&adminSnap.exists()&&adminSnap.data().active===true&&adminSnap.data().email?.toLowerCase()===ADMIN_EMAIL){
-    location.replace('../workspace/'+(useEmulators?'?emulator=1':''));return;
+   // Only query the protected admin marker for the known Founder email.
+   // Ordinary members do not need access to the admins collection.
+   if(user.email?.toLowerCase()===ADMIN_EMAIL){
+    membershipStep='checking-founder-access';
+    const adminSnap=await getDoc(doc(db,'admins',user.uid));
+    if(adminSnap.exists()&&adminSnap.data().active===true&&adminSnap.data().email?.toLowerCase()===ADMIN_EMAIL){
+     location.replace('../workspace/'+(useEmulators?'?emulator=1':''));return;
+    }
    }
+   membershipStep='reading-membership-profile';
    const profileRef=doc(db,'userProfiles',user.uid);
    let profileSnap=await getDoc(profileRef);
    if(!profileSnap.exists()){
+    membershipStep='creating-pending-membership-profile';
     await setDoc(profileRef,{
      uid:user.uid,
      displayName:String(user.displayName||'').slice(0,120),
@@ -72,6 +80,7 @@ if(!firebaseReady){
      createdAt:serverTimestamp(),
      updatedAt:serverTimestamp()
     });
+    membershipStep='confirming-pending-membership-profile';
     profileSnap=await getDoc(profileRef);
    }
    const profile=profileSnap.exists()?profileSnap.data():null;
@@ -83,8 +92,10 @@ if(!firebaseReady){
    $('avatar').textContent=identity.slice(0,1).toUpperCase();
    $('provider').textContent=profile?.status==='pending'?'Membership awaiting Founder approval':profile?.status==='rejected'?'Your membership request was not approved':profile?.status==='suspended'?'Your membership is currently suspended':'Member account · access not yet approved';
   }catch(error){
-   console.error('MIG membership profile setup failed:',error);
-   $('provider').textContent=error.code==='permission-denied'?'Your membership profile could not be saved. Check Firestore security rules.':'Membership status could not be checked. Please refresh.';
+   console.error('MIG membership profile setup failed at '+membershipStep+':',error);
+   $('provider').textContent=error.code==='permission-denied'
+    ? 'Membership access was blocked while '+membershipStep+'. Please contact the MIG administrator.'
+    : 'Membership status could not be checked while '+membershipStep+'. Please refresh.';
   }
  });
  $('logout').onclick=()=>signOut(auth).then(()=>location.replace('../platform/'+(useEmulators?'?emulator=1':'')));
