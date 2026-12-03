@@ -10,7 +10,11 @@ service cloud.firestore {
         && request.auth.token.email != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email
+        && (
+          request.auth.token.email == "ibrahimgurinmuhammad@gmail.com"
+          || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.accessLevel == "administrator"
+        );
     }
 
     function isActiveMember() {
