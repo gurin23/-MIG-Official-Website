@@ -55,3 +55,10 @@ Stage 4 must remain open until those workspaces are implemented and tested, Func
 The PR #9 merge successfully deployed Firebase Hosting and Firestore Rules. The Cloud Functions workflow on that merge completed validation only; it did not deploy the callable backend. Therefore the production workspace's callable onboarding and Founder membership operations remain unverified until Functions are deployed. Keep the strict client-write rules in place.
 
 PR #10 and PR #11 are merged. The coordinated release controls are now in the repository, and the Founder project/department/resource edit and archive/restore controls are in source. PR #11's workspace changes have not been automatically deployed to Firebase Hosting or GitHub Pages; this is intentional. Run the coordinated release only after the Firebase project owner has approved a viable Functions deployment path.
+
+
+## Administrator source update — 3 December 2026
+
+PR #13 adds a separate Administrator marker and workspace. A grant requires an active approved member with an enabled Auth account and verified email. Only the designated Founder can list, grant, revoke or restore Administrator access through callable Functions. The Administrator can manage projects, departments and public content, but cannot read member profiles, audit history, tasks, settings or other Founder-only internal collections.
+
+The Firestore Rules emulator suite now covers active, inactive and legacy admin markers and passed 14 tests. Cloud Functions syntax validation and workspace syntax checks passed. Dedicated Functions-emulator integration tests and production deployment remain outstanding. PR #13 is merged to source but has not been deployed to production.
