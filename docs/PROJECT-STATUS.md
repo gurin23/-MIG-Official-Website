@@ -111,3 +111,10 @@ The current production rules deny browser-side profile and audit writes, and the
 The branch `feat/stage4-audited-delete-actions` adds explicit permanent-delete controls to the project, department and resource registers. The UI asks for confirmation and calls a trusted `deleteOrganisationRecord` callable rather than deleting directly from the browser. The callable accepts only the three supported record types, verifies an active Founder or Administrator marker, writes an audit event, blocks project deletion when linked task records exist, and blocks department deletion while member profiles remain assigned. Department deletion removes the canonical department and its public mirror in one transaction.
 
 The Firestore Rules suite has been extended to cover Administrator delete permissions and denial of direct deletion by ordinary members. These are rules-level tests only; the callable's transaction behaviour still requires Functions-emulator integration tests. This branch has not been merged or deployed, and no production data has been changed.
+
+
+## Production release guard — 3 December 2026
+
+The audited permanent-delete callable and UI controls are merged to `main`. GitHub Actions verified the feature on the Firebase Emulator Suite: 16 Firestore Rules tests and 8 callable integration tests passed (24 total), plus Functions and workspace JavaScript syntax checks. The callable is not deployed to production. Therefore `ENABLE_PERMANENT_DELETE` is intentionally `false` in the workspace UI; permanent-delete buttons remain hidden until the callable is deployed and verified. Archive/unpublish remain available as reversible controls.
+
+A documentation-only README change previously triggered Firebase Hosting and GitHub Pages because README was missing from the deployment workflows' path exclusions. Both deployments completed successfully. The follow-up release-guard change adds README to both path exclusions and publishes the explicit UI feature gate. No Functions, Firestore rules, production data or billing changes were made in that deployment.
