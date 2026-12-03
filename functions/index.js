@@ -1,5 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { initializeApp, getApps } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
 if (!getApps().length) initializeApp();
@@ -254,6 +255,14 @@ exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
 
   const profileRef = db.collection("userProfiles").doc(uid);
   const adminRef = db.collection("admins").doc(uid);
+  let verifiedEmail = "";
+  if (active) {
+    const targetUser = await getAuth().getUser(uid);
+    if (targetUser.disabled || !targetUser.emailVerified || !targetUser.email) {
+      throw new HttpsError("failed-precondition", "Administrator accounts must have an enabled Auth account and verified email.");
+    }
+    verifiedEmail = targetUser.email.trim().toLowerCase();
+  }
   await db.runTransaction(async (tx) => {
     const profileSnap = await tx.get(profileRef);
     const adminSnap = await tx.get(adminRef);
@@ -264,8 +273,8 @@ exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
         throw new HttpsError("failed-precondition", "Only active approved members with an operational role can become administrators.");
       }
       const email = String(profileSnap.data().email || "").trim().toLowerCase();
-      if (!email || email === FOUNDER_EMAIL) {
-        throw new HttpsError("failed-precondition", "This account cannot receive ordinary administrator access.");
+      if (!email || email !== verifiedEmail || email === FOUNDER_EMAIL) {
+        throw new HttpsError("failed-precondition", "The approved profile must match an enabled Auth account with a verified email.");
       }
       if (existing && existing.accessLevel !== "administrator") {
         throw new HttpsError("failed-precondition", "This account already has a protected administrator marker.");
