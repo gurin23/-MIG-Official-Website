@@ -875,6 +875,7 @@ async function loadAnnouncements() {
           <h2>${escapeHtml(item.title || "MIG announcement")}</h2>
           <p>${escapeHtml(item.message || "")}</p>
           <small>${escapeHtml(announcementDate(item.createdAt))}</small>
+          ${isFounder ? `<div class="operation-actions"><button type="button" data-edit-announcement="${escapeHtml(item.id)}">Edit</button><button type="button" data-delete-announcement="${escapeHtml(item.id)}">Delete</button></div>` : ""}
         </article>`).join("") : '<div class="surface empty-state"><h2>No announcements yet</h2><p>Official MIG updates will appear here.</p></div>';
     }
     announcementQueue = items.filter(item => !announcementReceipts.has(item.id));
@@ -907,6 +908,27 @@ async function dismissAnnouncement() {
   } catch(error) {
     console.error("MIG announcement acknowledgement failed:",error);
     showMessage("Could not save your acknowledgement. Please try again.");
+  }
+}
+async function handleAnnouncementAction(event) {
+  const edit=event.target.closest("[data-edit-announcement]");
+  const remove=event.target.closest("[data-delete-announcement]");
+  if(!isFounder||(!edit&&!remove))return;
+  const id=(edit||remove).dataset.editAnnouncement||(edit||remove).dataset.deleteAnnouncement;
+  const ref=doc(db,"announcements",id);
+  if(edit){
+    const snap=await getDoc(ref);if(!snap.exists())return;
+    const current=snap.data();
+    const title=window.prompt("Edit announcement title:",current.title||"");
+    if(title===null)return;
+    const message=window.prompt("Edit announcement message:",current.message||"");
+    if(message===null)return;
+    if(!title.trim()||!message.trim()||title.trim().length>120||message.trim().length>4000){showMessage("Title and message are required and must fit the allowed lengths.");return;}
+    try{await updateDoc(ref,{title:title.trim(),message:message.trim(),updatedAt:serverTimestamp()});showMessage("Announcement updated.");await loadAnnouncements();}
+    catch(error){console.error(error);showMessage("Announcement could not be updated.");}
+  }else if(window.confirm("Delete this official announcement?")){
+    try{await deleteDoc(ref);showMessage("Announcement deleted.");await loadAnnouncements();}
+    catch(error){console.error(error);showMessage("Announcement could not be deleted.");}
   }
 }
 async function publishAnnouncement(event) {
@@ -1394,6 +1416,7 @@ $("documentList")?.addEventListener("click",event=>{const b=event.target.closest
 $("profileSettingsForm").addEventListener("submit",saveProfileSettings);
 $("announcementForm").addEventListener("submit",publishAnnouncement);
 $("refreshAnnouncements").addEventListener("click",loadAnnouncements);
+$("announcementList").addEventListener("click",handleAnnouncementAction);
 $("closeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("chatComposer").addEventListener("submit",sendChatMessage);
