@@ -179,7 +179,7 @@ function renderMemberRows() {
     } else if (!protectedAccount && member.status === "suspended") {
       actions = `<button class="table-action approve" data-action="reactivate" data-uid="${uid}">Reactivate</button>`;
     }
-    return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small></td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
+    return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small>${member.application ? `<details class="application-review"><summary>View application</summary><p><strong>Reason:</strong> ${escapeHtml(member.application.joinReason || "Not supplied")}</p><p><strong>Department:</strong> ${escapeHtml(member.application.preferredDepartment || "Not specified")}</p><p><strong>Skills:</strong> ${escapeHtml(member.application.skills || "Not supplied")}</p><p><strong>Availability:</strong> ${escapeHtml(member.application.availability || "Not specified")}</p></details>` : ""}</td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
   }).join("");
 }
 async function loadFounderPanel() {
@@ -203,6 +203,7 @@ async function loadFounderPanel() {
         status: String(data.status || "pending"),
         role: String(data.role || ""),
         departmentId: String(data.departmentId || ""),
+        application: data.application && typeof data.application === "object" ? data.application : null,
         createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
           ? data.createdAt.toMillis()
           : null
