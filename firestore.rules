@@ -48,9 +48,6 @@ service cloud.firestore {
           'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt', 'application'
         ])
         && request.resource.data.uid == uid
