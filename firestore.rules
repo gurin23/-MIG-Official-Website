@@ -7,10 +7,10 @@ service cloud.firestore {
 
     function isFounder() {
       return signedIn()
-        && request.auth.token.email == "ibrahimgurinmuhammad@gmail.com"
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == "ibrahimgurinmuhammad@gmail.com"
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email;
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
     function isActiveAdmin() {
