@@ -49,3 +49,9 @@ Use synthetic test accounts and confirm:
 The current member-role dashboards are presentation shells, not complete operational workspaces. A distinct Administrator identity/workspace is not implemented. Department Director, Project Manager, Employee, HR Manager and Finance Manager require their own scoped data workflows and server-enforced permissions. Do not expose confidential HR or finance data until the corresponding rules and callable-function tests exist.
 
 Stage 4 must remain open until those workspaces are implemented and tested, Functions are deployed, and the full role acceptance suite passes.
+
+## Production state recorded 3 December 2026
+
+The PR #9 merge successfully deployed Firebase Hosting and Firestore Rules. The Cloud Functions workflow on that merge completed validation only; it did not deploy the callable backend. Therefore the production workspace's callable onboarding and Founder membership operations remain unverified until Functions are deployed. Keep the strict client-write rules in place.
+
+PR #10 and PR #11 are merged. The coordinated release controls are now in the repository, and the Founder project/department/resource edit and archive/restore controls are in source. PR #11's workspace changes have not been automatically deployed to Firebase Hosting or GitHub Pages; this is intentional. Run the coordinated release only after the Firebase project owner has approved a viable Functions deployment path.
