@@ -122,8 +122,17 @@
         <div class="founder-toolbar"><div><strong id="memberCount">Members</strong><p class="muted">Showing up to 100 most recently created profiles.</p></div><button class="primary-link founder-refresh" id="refreshMembers" type="button">Refresh directory</button></div>
         <div class="founder-filters"><input id="memberSearch" type="search" placeholder="Search name or email" aria-label="Search members"><select id="memberStatusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></div>
         <div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Member</th><th>Status</th><th>Role</th><th>Department</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="5">Loading member directory…</td></tr></tbody></table></div>
+        <section class="founder-admins">
+          <div class="page-heading"><h2>Administrator access</h2><p class="muted">Grant or revoke the separate Administrator workspace. This does not grant Founder authority or membership-approval powers.</p></div>
+          <form id="administratorForm" class="surface module-form">
+            <label for="administratorCandidate">Approved member</label>
+            <select id="administratorCandidate" required><option value="">Loading eligible members…</option></select>
+            <button class="primary-link" id="grantAdministratorButton" type="submit" disabled>Grant administrator access</button>
+          </form>
+          <div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Administrator</th><th>Access status</th><th>Actions</th></tr></thead><tbody id="administratorRows"><tr><td colspan="3">Loading administrator directory…</td></tr></tbody></table></div>
+        </section>
         <section class="founder-audit"><h2>Recent administrative activity</h2><div class="surface founder-table-wrap"><table class="founder-table"><thead><tr><th>Action</th><th>Actor UID</th><th>Target UID</th><th>Time</th></tr></thead><tbody id="auditRows"><tr><td colspan="4">Loading audit history…</td></tr></tbody></table></div></section>
-        <p class="founder-help muted">Administrator and Founder accounts are protected from ordinary member actions. Administrator authority remains a separate trusted process.</p>
+        <p class="founder-help muted">Founder authority remains exclusive. Administrators can manage approved organisation records but cannot approve members or grant administrator access.</p>
       </section>
       <section class="view" id="view-settings"><div class="page-heading"><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Manage your account display name and review security information.</p></div>
         <form id="profileSettingsForm" class="surface module-form"><h2>Personal profile</h2><label for="displayNameInput">Display name</label><input id="displayNameInput" maxlength="80" required><p class="muted">This updates your Firebase Authentication profile. Your sign-in email and password are not changed here.</p><button class="primary-link" type="submit">Save profile</button></form>
