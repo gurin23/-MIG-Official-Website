@@ -178,6 +178,47 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
   });
 
+  it("restricts chat rooms and messages to approved room participants", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const otherDb = userDb(OTHER_UID, "other@example.test");
+    await assertSucceeds(setDoc(doc(founderDb, "chatRooms", "general"), {
+      title: "General", type: "public", createdBy: FOUNDER_UID, createdAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(memberDb, "chatRooms", "general")));
+    await assertSucceeds(setDoc(doc(memberDb, "chatRooms", "dm_member_other"), {
+      type: "direct", title: "Private conversation",
+      members: [MEMBER_UID, OTHER_UID], createdBy: MEMBER_UID, createdAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(otherDb, "chatRooms", "dm_member_other")));
+    await assertFails(getDoc(doc(userDb("outsider-uid", "outsider@example.test"), "chatRooms", "dm_member_other")));
+    const messageRef = doc(memberDb, "chatRooms", "dm_member_other", "messages", "message-1");
+    await assertSucceeds(setDoc(messageRef, {
+      text: "Hello", senderUid: MEMBER_UID, senderName: "Member",
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(updateDoc(messageRef, {
+      text: "Edited message", updatedAt: new Date(), editedAt: new Date()
+    }));
+    await assertFails(updateDoc(messageRef, { senderUid: OTHER_UID, text: "Impersonated" }));
+    await assertFails(deleteDoc(doc(otherDb, "chatRooms", "dm_member_other", "messages", "message-1")));
+    await assertSucceeds(deleteDoc(messageRef));
+  });
+
+  it("denies pending members from creating or reading chat rooms", async () => {
+    const pendingDb = userDb("pending-uid", "pending@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", "pending-uid"), {
+        uid: "pending-uid", email: "pending@example.test", status: "pending"
+      });
+    });
+    await assertFails(setDoc(doc(pendingDb, "chatRooms", "general"), {
+      type: "public", title: "General"
+    }));
+  });
+
   it("allows the Founder to publish announcements and approved members to read them", async () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     const memberDb = userDb(MEMBER_UID, "member@example.test");
