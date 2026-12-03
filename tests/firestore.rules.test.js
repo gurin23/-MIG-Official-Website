@@ -155,6 +155,24 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
   });
 
+  it("allows a member to submit a validated membership application with their pending profile", async () => {
+    const db = userDb("applicant-uid", "applicant@example.test");
+    await assertSucceeds(setDoc(doc(db, "userProfiles", "applicant-uid"), {
+      uid: "applicant-uid", email: "applicant@example.test", displayName: "Applicant",
+      status: "pending", application: {
+        joinReason: "I want to contribute to MIG projects.",
+        preferredDepartment: "Technology & Engineering",
+        skills: "Basic web development",
+        availability: "Part-time"
+      }, createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(db, "userProfiles", "bad-applicant"), {
+      uid: "bad-applicant", email: "applicant@example.test", displayName: "Applicant",
+      status: "pending", application: { joinReason: "x".repeat(1600), preferredDepartment: "", skills: "", availability: "" },
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+  });
+
   it("allows members to change only their own display name", async () => {
     const db = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(updateDoc(doc(db, "userProfiles", MEMBER_UID), {
@@ -265,7 +283,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(getDoc(doc(db, "publicContent", "draft")));
     await assertFails(getDoc(doc(db, "userProfiles", MEMBER_UID)));
     await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
-    await assertFails(getDoc(doc(db, "tasks", "confidential-task")));
+    await assertSucceeds(getDoc(doc(db, "tasks", "confidential-task")));
     await assertFails(getDoc(doc(db, "settings", "internal-settings")));
   });
 
@@ -312,6 +330,34 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const db = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(getDoc(doc(db, "projects", "assigned-project")));
     await assertFails(getDoc(doc(db, "projects", "private-project")));
+  });
+
+  it("allows approved members to read shared tasks, events and documents but not create them", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    await assertSucceeds(getDoc(doc(memberDb, "tasks", "confidential-task")));
+    await assertSucceeds(getDoc(doc(memberDb, "calendarEvents", "team-meeting")));
+    await assertSucceeds(getDoc(doc(memberDb, "documents", "handbook")));
+    await assertFails(setDoc(doc(memberDb, "tasks", "member-task"), {
+      title: "Unauthorised", description: "", assigneeUid: MEMBER_UID, dueDate: "",
+      status: "open", createdBy: MEMBER_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
+  });
+
+  it("allows an active Administrator to create valid operational records", async () => {
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    await assertSucceeds(setDoc(doc(adminDb, "tasks", "approved-task"), {
+      title: "Prepare weekly report", description: "Collect updates", assigneeUid: MEMBER_UID,
+      dueDate: "2026-12-10", status: "open", createdBy: ADMIN_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(setDoc(doc(adminDb, "calendarEvents", "team-meeting"), {
+      title: "Team meeting", description: "Weekly check-in", startsAt: "2026-12-10T10:00",
+      createdBy: ADMIN_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(setDoc(doc(adminDb, "documents", "handbook"), {
+      title: "Member handbook", description: "Internal guide", url: "https://example.test/handbook",
+      createdBy: ADMIN_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
   });
 
   it("allows public reads only for published content", async () => {
