@@ -574,14 +574,25 @@ function resetDepartmentEditor() {
   $("cancelDepartmentEdit").hidden = true;
 }
 async function archiveDepartment(id) {
-  if (!isFounder || !db || !id) return;
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
   if (!window.confirm("Archive this department? Its history and member references will be preserved, but it will disappear from the public directory.")) return;
   try {
     const departmentRef = doc(db,"departments",id);
+    const departmentSnap = await getDoc(departmentRef);
+    if (!departmentSnap.exists()) throw new Error("The canonical department record was not found.");
+    const department = departmentSnap.data();
     const publicRef = doc(db,"publicContent",id);
+    const now = serverTimestamp();
     const batch = writeBatch(db);
-    batch.update(departmentRef,{active:false,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
-    batch.update(publicRef,{published:false,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+    batch.update(departmentRef,{active:false,updatedAt:now,updatedBy:auth.currentUser.uid});
+    batch.set(publicRef,{
+      type:"department",
+      title:String(department.title || department.name || id),
+      summary:String(department.summary || ""),
+      published:false,
+      updatedAt:now,
+      updatedBy:auth.currentUser.uid
+    },{merge:true});
     await batch.commit();
     showMessage("Department archived. Its records have been preserved.");
     await Promise.all([loadDepartments(),loadFounderPanel()]);
