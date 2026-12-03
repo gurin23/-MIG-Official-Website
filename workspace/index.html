@@ -44,6 +44,7 @@
       <button class="nav-item" data-view="projects"><span>◇</span>Projects</button>
       <button class="nav-item" data-view="resources"><span>▤</span>Resources</button>
       <button class="nav-item" data-view="announcements" id="announcementsNav" hidden><span>📢</span>Announcements</button>
+      <button class="nav-item" data-view="chat" id="chatNav" hidden><span>◉</span>Communication</button>
       <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
       <button class="nav-item" data-view="founder" id="founderNav" hidden><span>✦</span>Founder Control</button>
     </nav>
@@ -117,6 +118,41 @@
         <form id="resourceForm" class="surface module-form" hidden><h2>Publish a resource</h2><label for="resourceTitle">Resource title</label><input id="resourceTitle" maxlength="120" required placeholder="Resource title"><label for="resourceSummary">Description</label><textarea id="resourceSummary" maxlength="600" rows="2" required placeholder="What is this resource for?"></textarea><label for="resourceUrl">Resource link (HTTPS)</label><input id="resourceUrl" type="url" required placeholder="https://…"><div class="project-card-actions"><button class="primary-link" type="submit">Publish resource</button><button class="table-action" id="cancelResourceEdit" type="button" hidden>Cancel edit</button></div></form>
         <div class="module-toolbar"><h2>Resource library</h2><button class="primary-link founder-refresh" id="refreshResources" type="button">Refresh</button></div>
         <div id="resourceList" class="module-list"><div class="surface empty-state">Loading published resources…</div></div>
+      </section>
+      <section class="view" id="view-chat">
+        <div class="page-heading"><div class="eyebrow">MIG COMMUNICATION</div><h1>Communication</h1><p class="muted">General discussion, team rooms and private conversations.</p></div>
+        <div class="chat-layout">
+          <aside class="surface chat-sidebar">
+            <div class="chat-sidebar-heading"><h2>Chat rooms</h2><button id="refreshChat" class="table-action" type="button">Refresh</button></div>
+            <button class="chat-room active" id="generalRoomButton" type="button"><span class="chat-room-icon">#</span><span><strong>General</strong><small>Organisation-wide discussion</small></span></button>
+            <div class="chat-room-list" id="chatRoomList"><p class="muted chat-hint">Your private and group conversations will appear here.</p></div>
+            <form id="directChatForm" class="chat-start-form">
+              <h3>Start a private chat</h3>
+              <label for="directChatUid">Member UID</label>
+              <input id="directChatUid" required maxlength="128" autocomplete="off" placeholder="Paste an approved member UID">
+              <button class="primary-link" type="submit">Open private chat</button>
+              <small>Ask the member or Founder for their account UID. Only approved members can participate.</small>
+            </form>
+            <form id="groupChatForm" class="chat-start-form">
+              <h3>Create a group room</h3>
+              <label for="groupChatTitle">Room name</label>
+              <input id="groupChatTitle" required maxlength="60" placeholder="e.g. Engineering Team">
+              <label for="groupChatMembers">Other member UIDs</label>
+              <textarea id="groupChatMembers" rows="2" maxlength="1000" placeholder="Separate UIDs with commas"></textarea>
+              <button class="table-action" type="submit">Create group</button>
+            </form>
+          </aside>
+          <section class="surface chat-main">
+            <div class="chat-header"><div><span class="eyebrow" id="chatRoomType">PUBLIC ROOM</span><h2 id="chatRoomTitle"># General</h2><p id="chatRoomDescription" class="muted">A shared space for approved MIG members.</p></div><span class="chat-live"><i></i> Live</span></div>
+            <div id="chatMessages" class="chat-messages" aria-live="polite"><div class="empty-state">Loading conversation…</div></div>
+            <form id="chatComposer" class="chat-composer">
+              <label class="sr-only" for="chatMessageInput">Write a message</label>
+              <textarea id="chatMessageInput" maxlength="3000" rows="2" required placeholder="Write a message…"></textarea>
+              <button class="primary-link" id="sendChatMessage" type="submit">Send</button>
+            </form>
+            <p class="chat-footnote">You can edit or permanently delete your own messages. Deleted messages are removed from the database.</p>
+          </section>
+        </div>
       </section>
       <section class="view" id="view-announcements">
         <div class="page-heading"><div class="eyebrow">OFFICIAL UPDATES</div><h1>Announcements</h1><p class="muted">Official messages from MIG leadership.</p></div>
