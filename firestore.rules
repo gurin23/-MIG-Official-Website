@@ -50,12 +50,24 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
         ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt', 'application'
+        ])
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 120
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 254
         && request.resource.data.status == 'pending'
+        && (!('application' in request.resource.data)
+          || (request.resource.data.application is map
+            && request.resource.data.application.keys().hasOnly(['joinReason', 'preferredDepartment', 'skills', 'availability'])
+            && request.resource.data.application.joinReason is string
+            && request.resource.data.application.joinReason.size() <= 1500
+            && request.resource.data.application.preferredDepartment is string
+            && request.resource.data.application.skills is string
+            && request.resource.data.application.skills.size() <= 1200
+            && request.resource.data.application.availability is string))
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp;
       allow update: if signedIn()
