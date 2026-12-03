@@ -448,11 +448,14 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
       : "";
     let actions = "";
     if (isFounder && kind === "department") {
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button><button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button></div>`;
+      const archived = item.active === false;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}</div>`;
     } else if (isFounder && kind === "resource") {
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button><button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button></div>`;
+      const unpublished = item.published === false;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}</div>`;
     }
-    return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>Published ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
+    const stateLabel = kind === "department" && item.active === false ? "Archived" : kind === "resource" && item.published === false ? "Unpublished" : "Published";
+    return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
 async function loadDepartments() {
@@ -490,8 +493,7 @@ async function loadDepartments() {
       const refreshed = migrationCount
         ? await getDocs(query(collection(db,"departments"),limit(100)))
         : departmentSnap;
-      items = refreshed.docs.map(item => ({id:item.id,...item.data()}))
-        .filter(item => item.active !== false && item.published !== false);
+      items = refreshed.docs.map(item => ({id:item.id,...item.data()}));
       departments = refreshed.docs.map(item => ({
         id:item.id,
         name:String(item.data().name || item.data().title || item.id),
@@ -514,13 +516,17 @@ async function loadResources() {
   if (!db) return;
   target.innerHTML = '<div class="surface empty-state">Loading resources…</div>';
   try {
-    const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
-    const items = snap.docs.map(d => ({id:d.id,...d.data()})).filter(d => d.type === "resource");
+    const source = isFounder
+      ? query(collection(db,"publicContent"),limit(100))
+      : query(collection(db,"publicContent"),where("published","==",true),limit(100));
+    const snap = await getDocs(source);
+    const items = snap.docs.map(d => ({id:d.id,...d.data()}))
+      .filter(d => d.type === "resource" && (isFounder || d.published === true));
     items.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
     renderPublishedCards(target,items,"No published resources","The resource library is empty until an administrator publishes its first item.","resource");
   } catch (error) {
     console.error("MIG resources failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load published resources. Check Firestore connectivity and access rules.</p></div>';
+    target.innerHTML = '<div class="surface empty-state"><h2>Resource library unavailable</h2><p>Could not load resources. Check Firestore connectivity and access rules.</p></div>';
     showMessage(error.message || "Could not load resources.");
   }
 }
@@ -573,6 +579,33 @@ function resetDepartmentEditor() {
   $("departmentForm").querySelector('button[type="submit"]').textContent = "Create department";
   $("cancelDepartmentEdit").hidden = true;
 }
+async function restoreDepartment(id) {
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  try {
+    const departmentRef = doc(db,"departments",id);
+    const snapshot = await getDoc(departmentRef);
+    if (!snapshot.exists()) throw new Error("The canonical department record was not found.");
+    const department = snapshot.data();
+    const now = serverTimestamp();
+    const batch = writeBatch(db);
+    batch.update(departmentRef,{active:true,published:true,updatedAt:now,updatedBy:auth.currentUser.uid});
+    batch.set(doc(db,"publicContent",id),{
+      type:"department",
+      title:String(department.title || department.name || id),
+      summary:String(department.summary || ""),
+      published:true,
+      updatedAt:now,
+      updatedBy:auth.currentUser.uid
+    },{merge:true});
+    await batch.commit();
+    showMessage("Department restored to the published directory.");
+    await Promise.all([loadDepartments(),loadFounderPanel()]);
+  } catch(error) {
+    console.error("MIG department restore failed:",error);
+    showMessage(error.message || "Department could not be restored.");
+  }
+}
+
 async function archiveDepartment(id) {
   if (!isFounder || !db || !id || !auth?.currentUser) return;
   if (!window.confirm("Archive this department? Its history and member references will be preserved, but it will disappear from the public directory.")) return;
@@ -653,6 +686,18 @@ async function editResource(id) {
   } catch(error) {
     console.error("MIG resource load for editing failed:",error);
     showMessage(error.message || "Resource could not be opened for editing.");
+  }
+}
+
+async function republishResource(id) {
+  if (!isFounder || !db || !id || !auth?.currentUser) return;
+  try {
+    await updateDoc(doc(db,"publicContent",id),{published:true,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+    showMessage("Resource republished.");
+    await loadResources();
+  } catch(error) {
+    console.error("MIG resource republish failed:",error);
+    showMessage(error.message || "Resource could not be republished.");
   }
 }
 
@@ -873,8 +918,10 @@ $("refreshDepartments").addEventListener("click", loadDepartments);
 $("departmentList").addEventListener("click", event => {
   const editButton = event.target.closest("[data-edit-department]");
   const archiveButton = event.target.closest("[data-archive-department]");
+  const restoreButton = event.target.closest("[data-restore-department]");
   if (editButton) editDepartment(editButton.dataset.editDepartment);
   if (archiveButton) archiveDepartment(archiveButton.dataset.archiveDepartment);
+  if (restoreButton) restoreDepartment(restoreButton.dataset.restoreDepartment);
 });
 $("projectForm").addEventListener("submit", createProject);
 $("cancelProjectEdit").addEventListener("click", resetProjectEditor);
@@ -894,8 +941,10 @@ $("refreshResources").addEventListener("click", loadResources);
 $("resourceList").addEventListener("click", event => {
   const editButton = event.target.closest("[data-edit-resource]");
   const unpublishButton = event.target.closest("[data-unpublish-resource]");
+  const republishButton = event.target.closest("[data-republish-resource]");
   if (editButton) editResource(editButton.dataset.editResource);
   if (unpublishButton) unpublishResource(unpublishButton.dataset.unpublishResource);
+  if (republishButton) republishResource(republishButton.dataset.republishResource);
 });
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
