@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore,doc,getDoc,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig,firebaseReady } from "../firebase-config.js";
 const ADMIN_EMAIL="ibrahimgurinmuhammad@gmail.com";
 const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.search).get("mode")==="register"?"register":"login";let confirmation=null,recaptcha=null,auth=null,db=null;
 function msg(s){$("message").textContent=s}
-function setMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
+function setMode(next){mode=next;$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user) {
   try {
     const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
@@ -78,7 +78,18 @@ $("emailForm").addEventListener("submit",async e=>{
  const submit=$("emailSubmit");submit.disabled=true;
  const old=submit.textContent;submit.textContent=mode==="register"?"Creating account...":"Signing in...";
  try{
-  if(mode==="register")await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  if(mode==="register"){
+  const fullName=$("fullName").value.trim(),joinReason=$("joinReason").value.trim();
+  if(!fullName||!joinReason)throw new Error("Enter your full name and explain why you want to join MIG.");
+  const credential=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  await setDoc(doc(db,"userProfiles",credential.user.uid),{
+    uid:credential.user.uid,displayName:fullName,email:credential.user.email?.toLowerCase()||"",
+    status:"pending",application:{joinReason,preferredDepartment:$("preferredDepartment").value,
+    skills:$("skills").value.trim(),availability:$("availability").value},
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+  });
+  msg("Application submitted. Your membership is pending Founder approval.");
+ }
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
  }catch(err){console.error("MIG authentication error:",err);msg(errorText(err));}
  finally{submit.disabled=false;submit.textContent=old;}
