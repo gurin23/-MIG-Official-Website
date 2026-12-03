@@ -41,4 +41,4 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
       - name: Run Firestore Rules tests in the emulator
-        run: firebase emulators:exec --only firestore --project demo-mig-stage4 "npm --prefix tests test"
+        run: firebase emulators:exec --only firestore --project demo-mig-stage4 "node --test tests/firestore.rules.test.js"
