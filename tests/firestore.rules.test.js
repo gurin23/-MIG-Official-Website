@@ -7,7 +7,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, addDoc, collection } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection } = require("firebase/firestore");
 
 const PROJECT_ID = "demo-mig-stage4";
 const FOUNDER_UID = "founder-uid";
@@ -85,6 +85,10 @@ beforeEach(async () => {
     });
     await adminSetDoc(adminDoc(db, "tasks", "confidential-task"), {
       title: "Founder-only task record"
+    });
+    await adminSetDoc(adminDoc(db, "departments", "engineering"), {
+      name: "Engineering",
+      active: true
     });
     await adminSetDoc(adminDoc(db, "settings", "internal-settings"), {
       name: "Founder-only settings"
@@ -219,6 +223,20 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(setDoc(doc(db, "departments", "engineering"), {
       name: "Engineering"
     }));
+  });
+
+  it("allows an active Administrator to delete organisation register records through the permitted data boundary", async () => {
+    const db = userDb(ADMIN_UID, ADMIN_EMAIL);
+    await assertSucceeds(deleteDoc(doc(db, "projects", "private-project")));
+    await assertSucceeds(deleteDoc(doc(db, "departments", "engineering")));
+    await assertSucceeds(deleteDoc(doc(db, "publicContent", "draft")));
+  });
+
+  it("denies an ordinary member from deleting projects, departments or public content", async () => {
+    const db = userDb(MEMBER_UID, "member@example.test");
+    await assertFails(deleteDoc(doc(db, "projects", "assigned-project")));
+    await assertFails(deleteDoc(doc(db, "departments", "engineering")));
+    await assertFails(deleteDoc(doc(db, "publicContent", "published")));
   });
 
   it("denies unmatched collections by default", async () => {
