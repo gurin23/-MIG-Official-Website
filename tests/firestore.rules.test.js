@@ -7,7 +7,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection } = require("firebase/firestore");
+const { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection } = require("firebase/firestore");
 
 const PROJECT_ID = "demo-mig-stage4";
 const FOUNDER_UID = "founder-uid";
@@ -446,7 +446,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const memberDb = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(getDoc(doc(memberDb, "departments", "engineering")));
     await assertFails(getDoc(doc(memberDb, "departments", "another-department")));
-    await assertFails(getDoc(collection(memberDb, "departments")));
+    await assertFails(getDocs(collection(memberDb, "departments")));
   });
 
   it("allows active members to read only projects assigned to their UID", async () => {
