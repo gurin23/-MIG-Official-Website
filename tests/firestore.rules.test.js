@@ -216,6 +216,58 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(updateDoc(profileRef, { role: "administrator" }));
   });
 
+  it("allows the Founder to reject a pending member with a matching audit event", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", "reject-applicant"), {
+        uid: "reject-applicant", email: "reject@example.test", status: "pending", role: null
+      });
+    });
+    const profileRef = doc(founderDb, "userProfiles", "reject-applicant");
+    const auditRef = doc(collection(founderDb, "auditLogs"));
+    const { runTransaction, serverTimestamp } = require("firebase/firestore");
+    await assertSucceeds(runTransaction(founderDb, async tx => {
+      tx.update(profileRef, {
+        status: "rejected", role: "viewer", departmentId: null,
+        reviewedAt: serverTimestamp(), reviewedBy: FOUNDER_UID, updatedAt: serverTimestamp()
+      });
+      tx.set(auditRef, {
+        actorUid: FOUNDER_UID, targetUid: "reject-applicant", action: "member.rejected",
+        before: { status: "pending", role: null, departmentId: null },
+        after: { status: "rejected", role: "viewer", departmentId: null },
+        createdAt: serverTimestamp()
+      });
+    }));
+  });
+
+  it("allows audited Founder role and status changes but rejects unmatched audit events", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const profileRef = doc(founderDb, "userProfiles", MEMBER_UID);
+    const auditRef = doc(collection(founderDb, "auditLogs"));
+    const { runTransaction, serverTimestamp } = require("firebase/firestore");
+    await assertSucceeds(runTransaction(founderDb, async tx => {
+      const snap = await tx.get(profileRef);
+      const before = snap.data();
+      const after = { status: "active", role: "project_manager", departmentId: null };
+      tx.update(profileRef, {
+        ...after, reviewedAt: serverTimestamp(), reviewedBy: FOUNDER_UID, updatedAt: serverTimestamp()
+      });
+      tx.set(auditRef, {
+        actorUid: FOUNDER_UID, targetUid: MEMBER_UID, action: "member.role_updated",
+        before: { status: before.status, role: before.role, departmentId: before.departmentId || null },
+        after, createdAt: serverTimestamp()
+      });
+    }));
+    await assertFails(setDoc(doc(collection(founderDb, "auditLogs")), {
+      actorUid: FOUNDER_UID, targetUid: MEMBER_UID, action: "member.suspended",
+      before: { status: "active", role: "employee", departmentId: null },
+      after: { status: "active", role: "employee", departmentId: null },
+      createdAt: new Date()
+    }));
+  });
+
   it("rejects approval audit entries that do not match a pending-to-active transition", async () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     await testEnv.withSecurityRulesDisabled(async context => {
