@@ -1,6 +1,12 @@
 name: Deploy MIG Cloud Functions
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - ".github/workflows/deploy-mig-functions.yml"
+      - "firebase.json"
   workflow_dispatch:
 
 permissions:

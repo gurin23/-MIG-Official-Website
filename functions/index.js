@@ -94,7 +94,7 @@ async function writeAudit(tx, actor, targetUid, action, before, after) {
   });
 }
 
-exports.createMyPendingProfile = onCall({ region: REGION }, async (request) => {
+exports.createMyPendingProfile = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const user = requireUser(request);
   const profileRef = db.collection("userProfiles").doc(user.uid);
   const displayName = String(request.auth.token.name || "").trim().slice(0, 120);
@@ -123,7 +123,7 @@ exports.createMyPendingProfile = onCall({ region: REGION }, async (request) => {
   return { status: result.data().status || "pending" };
 });
 
-exports.listMembers = onCall({ region: REGION }, async (request) => {
+exports.listMembers = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("userProfiles").orderBy("createdAt", "desc").limit(100).get();
   return {
@@ -142,13 +142,13 @@ exports.listMembers = onCall({ region: REGION }, async (request) => {
   };
 });
 
-exports.listDepartments = onCall({ region: REGION }, async (request) => {
+exports.listDepartments = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("departments").orderBy("name").limit(100).get();
   return { departments: snap.docs.map((doc) => ({ id: doc.id, name: String(doc.data().name || doc.id) })) };
 });
 
-exports.approveMember = onCall({ region: REGION }, async (request) => {
+exports.approveMember = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const role = requiredString(request.data && request.data.role, "Role", 40);
@@ -178,7 +178,7 @@ exports.approveMember = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.rejectMember = onCall({ region: REGION }, async (request) => {
+exports.rejectMember = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const ref = db.collection("userProfiles").doc(uid);
@@ -194,7 +194,7 @@ exports.rejectMember = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.updateMemberRole = onCall({ region: REGION }, async (request) => {
+exports.updateMemberRole = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const role = requiredString(request.data && request.data.role, "Role", 40);
@@ -211,7 +211,7 @@ exports.updateMemberRole = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.updateMemberStatus = onCall({ region: REGION }, async (request) => {
+exports.updateMemberStatus = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const status = requiredString(request.data && request.data.status, "Status", 20);
@@ -228,7 +228,7 @@ exports.updateMemberStatus = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.updateMemberDepartment = onCall({ region: REGION }, async (request) => {
+exports.updateMemberDepartment = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const departmentId = request.data && request.data.departmentId ? requiredString(request.data.departmentId, "Department ID", 128) : null;
@@ -248,7 +248,7 @@ exports.updateMemberDepartment = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.listAdministrators = onCall({ region: REGION }, async (request) => {
+exports.listAdministrators = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("admins")
     .where("accessLevel", "==", "administrator")
@@ -267,7 +267,7 @@ exports.listAdministrators = onCall({ region: REGION }, async (request) => {
   };
 });
 
-exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
+exports.setAdministratorAccess = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireFounder(request);
   const uid = requiredString(request.data && request.data.uid, "Member UID", 128);
   const active = request.data && request.data.active;
@@ -342,7 +342,7 @@ exports.setAdministratorAccess = onCall({ region: REGION }, async (request) => {
   return { ok: true };
 });
 
-exports.deleteOrganisationRecord = onCall({ region: REGION }, async (request) => {
+exports.deleteOrganisationRecord = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const actor = await requireOrganisationAdmin(request);
   const kind = requiredString(request.data && request.data.kind, "Record type", 24);
   const id = requiredString(request.data && request.data.id, "Record ID", 128);
@@ -402,7 +402,7 @@ exports.deleteOrganisationRecord = onCall({ region: REGION }, async (request) =>
   return { ok: true, kind, id };
 });
 
-exports.listAuditLogs = onCall({ region: REGION }, async (request) => {
+exports.listAuditLogs = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("auditLogs").orderBy("createdAt", "desc").limit(30).get();
   return {
