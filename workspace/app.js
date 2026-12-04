@@ -227,7 +227,7 @@ async function loadFounderPanel() {
         $("memberCount").textContent =
           `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
         renderMemberRows();
-        if (functionsClient) loadAdministratorPanel();
+        
       },
       error => {
         console.error("Founder live member directory failed:", error);
@@ -285,7 +285,8 @@ async function loadFounderPanel() {
     $("auditRows").innerHTML =
       '<tr><td colspan="4">Audit history is currently unavailable.</td></tr>';
   }
-  await loadAdministratorPanel();
+  $("administratorForm").hidden = true;
+  $("administratorRows").innerHTML = '<tr><td colspan="3">Administrator provisioning requires the trusted Cloud Functions backend, which is not deployed on this Firebase Spark project.</td></tr>';
 }
 async function loadAdministratorPanel() {
   if (!isFounder || !functionsClient) return;
@@ -358,59 +359,73 @@ async function runMemberAction(button) {
   const action = button.dataset.action;
   button.disabled = true;
   try {
-    let callableName;
-    let payload = { uid };
-    if (action === "approve") {
-      if (!ROLES.includes(role)) throw new Error("Select an allowed operational role.");
-      callableName = "approveMember";
-      payload = { uid, role, departmentId };
-    } else if (action === "reject") {
-      callableName = "rejectMember";
-    } else if (action === "change-role") {
-      if (!ROLES.includes(role)) throw new Error("Select an allowed operational role.");
-      callableName = "updateMemberRole";
-      payload = { uid, role };
-    } else if (action === "change-department") {
-      callableName = "updateMemberDepartment";
-      payload = { uid, departmentId };
-    } else if (action === "suspend" || action === "reactivate") {
-      callableName = "updateMemberStatus";
-      payload = { uid, status: action === "suspend" ? "suspended" : "active" };
-    } else {
-      throw new Error("Unsupported member action.");
+    if (["approve", "change-role"].includes(action) && !ROLES.includes(role)) {
+      throw new Error("Select an allowed operational role.");
     }
-    if (action === "approve") {
-      // Membership approval uses a narrowly scoped Firestore rules transaction,
-      // so Founder approval continues to work on Firebase Spark without Cloud Functions.
-      const profileRef = doc(db, "userProfiles", uid);
-      const auditRef = doc(collection(db, "auditLogs"));
-      await runTransaction(db, async (transaction) => {
-        const profileSnapshot = await transaction.get(profileRef);
-        if (!profileSnapshot.exists() || profileSnapshot.data().status !== "pending") {
-          throw new Error("This member is no longer pending. Refresh the directory and try again.");
-        }
-        const before = profileSnapshot.data();
-        const after = { status: "active", role, departmentId };
-        transaction.update(profileRef, {
-          ...after,
-          reviewedAt: serverTimestamp(),
-          reviewedBy: auth.currentUser.uid,
-          updatedAt: serverTimestamp()
-        });
-        transaction.set(auditRef, {
-          actorUid: auth.currentUser.uid,
-          targetUid: uid,
-          action: "member.approved",
-          before: { status: before.status, role: before.role || null },
-          after,
-          createdAt: serverTimestamp()
-        });
+    const transitions = {
+      approve: { from: "pending", to: "active", audit: "member.approved" },
+      reject: { from: "pending", to: "rejected", audit: "member.rejected" },
+      "change-role": { from: "active", to: "active", audit: "member.role_updated" },
+      "change-department": { from: "active", to: "active", audit: "member.department_updated" },
+      suspend: { from: "active", to: "suspended", audit: "member.suspended" },
+      reactivate: { from: "suspended", to: "active", audit: "member.reactivated" }
+    };
+    const transition = transitions[action];
+    if (!transition) throw new Error("Unsupported member action.");
+
+    const profileRef = doc(db, "userProfiles", uid);
+    const auditRef = doc(collection(db, "auditLogs"));
+    await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(profileRef);
+      if (!snapshot.exists() || snapshot.data().status !== transition.from) {
+        throw new Error("This member's status has changed. Refresh the directory and try again.");
+      }
+      const beforeProfile = snapshot.data();
+      if (action === "change-role" && beforeProfile.role === role) {
+        throw new Error("That role is already assigned.");
+      }
+      if (action === "change-department" && (beforeProfile.departmentId || null) === departmentId) {
+        throw new Error("That department is already assigned.");
+      }
+      const nextRole = action === "approve" || action === "change-role"
+        ? role
+        : (beforeProfile.role || null);
+      const nextDepartment = action === "approve" || action === "change-department"
+        ? departmentId
+        : (beforeProfile.departmentId || null);
+      const after = {
+        status: transition.to,
+        role: nextRole,
+        departmentId: nextDepartment
+      };
+      transaction.update(profileRef, {
+        ...after,
+        reviewedAt: serverTimestamp(),
+        reviewedBy: auth.currentUser.uid,
+        updatedAt: serverTimestamp()
       });
-    } else {
-      const performMemberAction = httpsCallable(functionsClient, callableName);
-      await performMemberAction(payload);
-    }
-    showMessage(action === "approve" ? "Member approved." : action === "reject" ? "Member rejected." : "Member record updated.");
+      transaction.set(auditRef, {
+        actorUid: auth.currentUser.uid,
+        targetUid: uid,
+        action: transition.audit,
+        before: {
+          status: beforeProfile.status,
+          role: beforeProfile.role || null,
+          departmentId: beforeProfile.departmentId || null
+        },
+        after,
+        createdAt: serverTimestamp()
+      });
+    });
+    const successMessages = {
+      approve: "Member approved.",
+      reject: "Membership application rejected.",
+      "change-role": "Member role updated.",
+      "change-department": "Member department updated.",
+      suspend: "Member access suspended.",
+      reactivate: "Member access restored."
+    };
+    showMessage(successMessages[action]);
     await loadFounderPanel();
   } catch (error) {
     console.error("Founder member action failed:", error);
@@ -418,7 +433,6 @@ async function runMemberAction(button) {
     button.disabled = false;
   }
 }
-
 function projectDate(value) {
   if (!value) return "Date unavailable";
   const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
@@ -1311,8 +1325,14 @@ async function start() {
           const profileRef = doc(db,"userProfiles",user.uid);
           let profileSnap = await getDoc(profileRef);
           if (!profileSnap.exists() && !access.isFounder) {
-            const createPendingProfile = httpsCallable(functionsClient, "createMyPendingProfile");
-            await createPendingProfile();
+            await setDoc(profileRef, {
+              uid: user.uid,
+              displayName: user.displayName || "",
+              email: user.email || "",
+              status: "pending",
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
             profileSnap = await getDoc(profileRef);
           }
           profile = profileSnap.exists() ? profileSnap.data() : null;

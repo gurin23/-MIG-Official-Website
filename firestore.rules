@@ -78,16 +78,20 @@ service cloud.firestore {
           && request.resource.data.updatedAt is timestamp
         ) || (
           isFounder()
-          && resource.data.status == 'pending'
-          && request.resource.data.status == 'active'
-          && request.resource.data.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'departmentId', 'reviewedAt', 'reviewedBy', 'updatedAt'])
           && request.resource.data.reviewedAt is timestamp
           && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+            || (resource.data.status == 'pending' && request.resource.data.status == 'rejected' && request.resource.data.role == null))
           && (request.resource.data.departmentId == null
             || (request.resource.data.departmentId is string
               && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))))
+          && (
+            (resource.data.status == 'pending' && request.resource.data.status in ['active', 'rejected'])
+            || (resource.data.status == 'active' && request.resource.data.status in ['active', 'suspended'])
+            || (resource.data.status == 'suspended' && request.resource.data.status == 'active')
+          )
         );
       allow delete: if false;
     }
@@ -201,32 +205,43 @@ service cloud.firestore {
     // including administrators, cannot forge, edit or erase audit history.
     match /auditLogs/{eventId} {
       allow read: if isFounder();
-      // Spark-compatible Founder approval audit events only. Other audit writes
-      // remain server-only and immutable.
+      // Founder member-management events are accepted only when they match
+      // the exact before/after profile state in the same atomic transaction.
       allow create: if isFounder()
         && request.resource.data.keys().hasAll(['actorUid', 'targetUid', 'action', 'before', 'after', 'createdAt'])
         && request.resource.data.keys().hasOnly(['actorUid', 'targetUid', 'action', 'before', 'after', 'createdAt'])
         && request.resource.data.actorUid == request.auth.uid
         && request.resource.data.targetUid is string
-        && request.resource.data.action == 'member.approved'
+        && request.resource.data.action in [
+          'member.approved', 'member.rejected', 'member.role_updated',
+          'member.department_updated', 'member.suspended', 'member.reactivated'
+        ]
         && request.resource.data.before is map
-        && request.resource.data.before.status == 'pending'
         && request.resource.data.after is map
-        && request.resource.data.after.status == 'active'
-        && request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+        && request.resource.data.before.keys().hasAll(['status', 'role', 'departmentId'])
+        && request.resource.data.before.keys().hasOnly(['status', 'role', 'departmentId'])
+        && request.resource.data.after.keys().hasAll(['status', 'role', 'departmentId'])
+        && request.resource.data.after.keys().hasOnly(['status', 'role', 'departmentId'])
+        && (request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+          || (request.resource.data.action == 'member.rejected' && request.resource.data.after.role == null))
         && request.resource.data.createdAt is timestamp
-        // The audit entry must describe the exact profile transition in this
-        // atomic transaction: pending before, active after.
         && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid))
-        && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status == 'pending'
         && request.resource.data.before.status == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
-        && request.resource.data.before.role == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.role
-        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status == 'active'
+        && request.resource.data.before.role == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('role', null)
+        && request.resource.data.before.departmentId == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('departmentId', null)
+        && request.resource.data.after.status == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
+        && request.resource.data.after.role == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('role', null)
+        && request.resource.data.after.departmentId == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('departmentId', null)
         && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedBy == request.auth.uid
         && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedAt is timestamp
-        && request.resource.data.after.status == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
-        && request.resource.data.after.role == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.role
-        && request.resource.data.after.departmentId == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.departmentId;
+        && (
+          (request.resource.data.action == 'member.approved' && request.resource.data.before.status == 'pending' && request.resource.data.after.status == 'active')
+          || (request.resource.data.action == 'member.rejected' && request.resource.data.before.status == 'pending' && request.resource.data.after.status == 'rejected')
+          || (request.resource.data.action == 'member.role_updated' && request.resource.data.before.status == 'active' && request.resource.data.after.status == 'active' && request.resource.data.before.role != request.resource.data.after.role)
+          || (request.resource.data.action == 'member.department_updated' && request.resource.data.before.status == 'active' && request.resource.data.after.status == 'active' && request.resource.data.before.departmentId != request.resource.data.after.departmentId)
+          || (request.resource.data.action == 'member.suspended' && request.resource.data.before.status == 'active' && request.resource.data.after.status == 'suspended')
+          || (request.resource.data.action == 'member.reactivated' && request.resource.data.before.status == 'suspended' && request.resource.data.after.status == 'active')
+        );
       allow update, delete: if false;
     }
 
