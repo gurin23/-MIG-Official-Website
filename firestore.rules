@@ -67,12 +67,26 @@ service cloud.firestore {
             && request.resource.data.application.availability is string))
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp;
-      allow update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() <= 120
-        && request.resource.data.updatedAt is timestamp;
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 120
+          && request.resource.data.updatedAt is timestamp
+        ) || (
+          isFounder()
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'active'
+          && request.resource.data.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'departmentId', 'reviewedAt', 'reviewedBy', 'updatedAt'])
+          && request.resource.data.reviewedAt is timestamp
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.updatedAt is timestamp
+          && (request.resource.data.departmentId == null
+            || (request.resource.data.departmentId is string
+              && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))))
+        );
       allow delete: if false;
     }
 
@@ -185,7 +199,23 @@ service cloud.firestore {
     // including administrators, cannot forge, edit or erase audit history.
     match /auditLogs/{eventId} {
       allow read: if isFounder();
-      allow create, update, delete: if false;
+      // Spark-compatible Founder approval audit events only. Other audit writes
+      // remain server-only and immutable.
+      allow create: if isFounder()
+        && request.resource.data.keys().hasAll(['actorUid', 'targetUid', 'action', 'before', 'after', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['actorUid', 'targetUid', 'action', 'before', 'after', 'createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.targetUid is string
+        && request.resource.data.action == 'member.approved'
+        && request.resource.data.before is map
+        && request.resource.data.before.status == 'pending'
+        && request.resource.data.after is map
+        && request.resource.data.after.status == 'active'
+        && request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+        && request.resource.data.createdAt is timestamp
+        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status == 'active'
+        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedBy == request.auth.uid;
+      allow update, delete: if false;
     }
 
     // Approved project members can read only projects that explicitly include their UID.
