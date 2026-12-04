@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, runTransaction, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
@@ -379,8 +379,37 @@ async function runMemberAction(button) {
     } else {
       throw new Error("Unsupported member action.");
     }
-    const performMemberAction = httpsCallable(functionsClient, callableName);
-    await performMemberAction(payload);
+    if (action === "approve") {
+      // Membership approval uses a narrowly scoped Firestore rules transaction,
+      // so Founder approval continues to work on Firebase Spark without Cloud Functions.
+      const profileRef = doc(db, "userProfiles", uid);
+      const auditRef = doc(collection(db, "auditLogs"));
+      await runTransaction(db, async (transaction) => {
+        const profileSnapshot = await transaction.get(profileRef);
+        if (!profileSnapshot.exists() || profileSnapshot.data().status !== "pending") {
+          throw new Error("This member is no longer pending. Refresh the directory and try again.");
+        }
+        const before = profileSnapshot.data();
+        const after = { status: "active", role, departmentId };
+        transaction.update(profileRef, {
+          ...after,
+          reviewedAt: serverTimestamp(),
+          reviewedBy: auth.currentUser.uid,
+          updatedAt: serverTimestamp()
+        });
+        transaction.set(auditRef, {
+          actorUid: auth.currentUser.uid,
+          targetUid: uid,
+          action: "member.approved",
+          before: { status: before.status, role: before.role || null },
+          after,
+          createdAt: serverTimestamp()
+        });
+      });
+    } else {
+      const performMemberAction = httpsCallable(functionsClient, callableName);
+      await performMemberAction(payload);
+    }
     showMessage(action === "approve" ? "Member approved." : action === "reject" ? "Member rejected." : "Member record updated.");
     await loadFounderPanel();
   } catch (error) {
