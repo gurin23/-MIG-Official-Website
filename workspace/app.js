@@ -21,6 +21,9 @@ let editingDepartmentId = null;
 let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
+let memberDirectoryUnsubscribe = null;
+let ownProfileUnsubscribe = null;
+let ownAdminMarkerUnsubscribe = null;
 let projectsUnsubscribe = null;
 let myProjectsUnsubscribe = null;
 let announcementsUnsubscribe = null;
@@ -202,28 +205,36 @@ async function loadFounderPanel() {
   // Load each Founder panel section independently. Optional department or
   // audit failures must not prevent the member directory from rendering.
   try {
-    const memberSnapshot = await getDocs(
-      query(collection(db, "userProfiles"), limit(100))
+    if (memberDirectoryUnsubscribe) memberDirectoryUnsubscribe();
+    memberDirectoryUnsubscribe = onSnapshot(
+      query(collection(db, "userProfiles"), limit(100)),
+      memberSnapshot => {
+        memberCache = memberSnapshot.docs.map((item) => {
+          const data = item.data();
+          return {
+            uid: item.id,
+            displayName: String(data.displayName || ""),
+            email: String(data.email || ""),
+            status: String(data.status || "pending"),
+            role: String(data.role || ""),
+            departmentId: String(data.departmentId || ""),
+            application: data.application && typeof data.application === "object" ? data.application : null,
+            createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
+              ? data.createdAt.toMillis()
+              : null
+          };
+        }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        $("memberCount").textContent =
+          `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
+        renderMemberRows();
+        if (functionsClient) loadAdministratorPanel();
+      },
+      error => {
+        console.error("Founder live member directory failed:", error);
+        $("memberCount").textContent = "Member directory unavailable";
+        $("memberRows").innerHTML = '<tr><td colspan="5">The live member directory could not connect. Check Founder access and Firestore rules.</td></tr>';
+      }
     );
-    memberCache = memberSnapshot.docs.map((item) => {
-      const data = item.data();
-      return {
-        uid: item.id,
-        displayName: String(data.displayName || ""),
-        email: String(data.email || ""),
-        status: String(data.status || "pending"),
-        role: String(data.role || ""),
-        departmentId: String(data.departmentId || ""),
-        application: data.application && typeof data.application === "object" ? data.application : null,
-        createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
-          ? data.createdAt.toMillis()
-          : null
-      };
-    }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-    $("memberCount").textContent =
-      `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
-    renderMemberRows();
   } catch (error) {
     console.error("Founder member directory failed:", error);
     memberCache = [];
@@ -1293,6 +1304,56 @@ async function start() {
         showWorkspace();
         if (access.isFounder || profile?.status === "active") await loadAnnouncements();
         if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
+
+        // Keep each signed-in account's own membership and appointment live.
+        // Founder/admin permissions remain verified separately from member roles.
+        if (ownProfileUnsubscribe) ownProfileUnsubscribe();
+        if (ownAdminMarkerUnsubscribe) ownAdminMarkerUnsubscribe();
+        ownProfileUnsubscribe = onSnapshot(doc(db, "userProfiles", user.uid), snapshot => {
+          const nextProfile = snapshot.exists() ? snapshot.data() : null;
+          const previousRole = currentRole;
+          currentProfile = nextProfile;
+          if (!isFounder && !isOrgAdmin) {
+            setAccount(user, false, false, nextProfile);
+            const active = nextProfile?.status === "active";
+            $("announcementsNav").hidden = !active;
+            $("chatNav").hidden = !active;
+            $("roleWorkspaceNav").hidden = !(active && ROLE_WORKSPACES[nextProfile?.role]);
+            if (active && ROLE_WORKSPACES[nextProfile.role]) {
+              renderRoleWorkspace(nextProfile.role);
+              if (previousRole !== nextProfile.role) {
+                setView("my-workspace");
+                showMessage("Your MIG role appointment has been updated: " + nextProfile.role.replaceAll("_", " ") + ".");
+              }
+            } else if (!active) {
+              $("roleWorkspaceNav").hidden = true;
+              if (currentView === "my-workspace" || currentView === "chat" || currentView === "announcements") setView("overview");
+            }
+          } else if (nextProfile) {
+            currentProfile = nextProfile;
+          }
+        }, error => console.error("MIG live membership profile listener failed:", error));
+
+        ownAdminMarkerUnsubscribe = onSnapshot(doc(db, "admins", user.uid), snapshot => {
+          const marker = snapshot.exists() ? snapshot.data() : {};
+          const email = String(user.email || "").toLowerCase();
+          const matches = marker.active === true && String(marker.email || "").toLowerCase() === email;
+          const nextFounder = matches && email === ADMIN_EMAIL;
+          const nextAdmin = nextFounder || (matches && marker.accessLevel === "administrator" && email !== ADMIN_EMAIL);
+          if (nextFounder !== isFounder || nextAdmin !== isOrgAdmin) {
+            isFounder = nextFounder;
+            isOrgAdmin = nextAdmin;
+            setAccount(user, nextAdmin, nextFounder, currentProfile);
+            $("departmentForm").hidden = !nextAdmin;
+            $("resourceForm").hidden = !nextAdmin;
+            $("taskForm").hidden = !nextAdmin;
+            $("eventForm").hidden = !nextAdmin;
+            $("documentForm").hidden = !nextAdmin;
+            $("announcementForm").hidden = !nextFounder;
+            if (nextFounder) loadFounderPanel();
+            showMessage(nextAdmin ? "Your MIG access appointment has been updated." : "Your administrator access has changed.");
+          }
+        }, error => console.error("MIG live administrator access listener failed:", error));
       } catch (error) {
         console.error("MIG access verification failed:", error);
         showStartupError("We could not verify your access. Check your connection and Firebase permissions, then try again. If the problem continues, contact the platform administrator.");
