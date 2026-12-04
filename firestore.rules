@@ -218,7 +218,7 @@ service cloud.firestore {
         ]
         && request.resource.data.before is map
         && request.resource.data.after is map
-        && request.resource.data.before.keys().hasAll(['status', 'role', 'departmentId'])
+        && request.resource.data.before.keys().hasAll(['status', 'role'])
         && request.resource.data.before.keys().hasOnly(['status', 'role', 'departmentId'])
         && request.resource.data.after.keys().hasAll(['status', 'role', 'departmentId'])
         && request.resource.data.after.keys().hasOnly(['status', 'role', 'departmentId'])
@@ -228,7 +228,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid))
         && request.resource.data.before.status == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
         && request.resource.data.before.role == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('role', null)
-        && request.resource.data.before.departmentId == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('departmentId', null)
+        && request.resource.data.before.get('departmentId', null) == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('departmentId', null)
         && request.resource.data.after.status == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
         && request.resource.data.after.role == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('role', null)
         && request.resource.data.after.departmentId == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.get('departmentId', null)
