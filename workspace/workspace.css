@@ -617,3 +617,38 @@ html{scroll-padding-top:24px}
   .sidebar-bottom{margin-top:8px}
   #view-founder .founder-table{min-width:850px}
 }
+
+
+/* Founder-only navigation shell. The existing Member sidebar remains unchanged. */
+.app-layout.founder-mode{
+  grid-template-columns:minmax(0,296px) minmax(0,1fr);
+}
+.founder-sidebar .founder-nav-list{gap:5px}
+.founder-sidebar .nav-section-label{
+  flex:0 0 auto;
+  padding:13px 11px 5px;
+  color:#8f819f;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.15em;
+}
+.founder-sidebar .nav-section-label:first-child{padding-top:5px}
+.founder-sidebar .nav-item{width:100%;min-width:0}
+@media(max-width:850px){
+  .app-layout.founder-mode{grid-template-columns:minmax(0,252px) minmax(0,1fr)}
+}
+@media(max-width:680px){
+  .app-layout.founder-mode{display:block}
+  .founder-sidebar{
+    position:fixed;
+    left:12px;
+    top:12px;
+    width:min(300px,calc(100vw - 24px));
+    height:calc(100vh - 24px);
+    height:calc(100dvh - 24px);
+    max-height:calc(100dvh - 24px);
+    margin:0;
+    padding:19px 13px 13px;
+  }
+  .founder-sidebar .nav-list{flex:1 1 0;min-height:0;overflow-y:auto}
+}
