@@ -652,3 +652,60 @@ html{scroll-padding-top:24px}
   }
   .founder-sidebar .nav-list{flex:1 1 0;min-height:0;overflow-y:auto}
 }
+
+
+/* Founder-only: keep the complete navigation usable inside the fixed-height sidebar. */
+.founder-sidebar{
+  box-sizing:border-box;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.founder-sidebar > .brand,
+.founder-sidebar > .workspace-label,
+.founder-sidebar > .sidebar-bottom{
+  flex:0 0 auto;
+}
+.founder-sidebar > .founder-nav-list{
+  display:flex;
+  flex:1 1 0%;
+  flex-direction:column;
+  align-content:normal;
+  min-width:0;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:scroll;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(190,151,235,.55) rgba(255,255,255,.035);
+}
+.founder-sidebar > .founder-nav-list > *{
+  flex-shrink:0;
+}
+.founder-sidebar > .founder-nav-list::-webkit-scrollbar{width:7px}
+.founder-sidebar > .founder-nav-list::-webkit-scrollbar-track{
+  background:rgba(255,255,255,.035);
+  border-radius:99px;
+}
+.founder-sidebar > .founder-nav-list::-webkit-scrollbar-thumb{
+  background:rgba(190,151,235,.55);
+  border-radius:99px;
+}
+.founder-sidebar > .sidebar-bottom{
+  margin-top:8px;
+}
+@media(max-width:680px){
+  .founder-sidebar{
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    overflow:hidden;
+  }
+  .founder-sidebar > .founder-nav-list{
+    flex:1 1 0%;
+    min-height:0;
+    overflow-y:scroll;
+  }
+}
