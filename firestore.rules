@@ -218,7 +218,9 @@ service cloud.firestore {
         ]
         && request.resource.data.before is map
         && request.resource.data.after is map
+        && request.resource.data.before.keys().hasAll(['status', 'role', 'departmentId'])
         && request.resource.data.before.keys().hasOnly(['status', 'role', 'departmentId'])
+        && request.resource.data.after.keys().hasAll(['status', 'role', 'departmentId'])
         && request.resource.data.after.keys().hasOnly(['status', 'role', 'departmentId'])
         && (request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
           || (request.resource.data.action == 'member.rejected' && request.resource.data.after.role == null))
