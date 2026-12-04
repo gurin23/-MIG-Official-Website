@@ -381,6 +381,12 @@ async function runMemberAction(button) {
         throw new Error("This member's status has changed. Refresh the directory and try again.");
       }
       const beforeProfile = snapshot.data();
+      if (action === "change-role" && beforeProfile.role === role) {
+        throw new Error("That role is already assigned.");
+      }
+      if (action === "change-department" && (beforeProfile.departmentId || null) === departmentId) {
+        throw new Error("That department is already assigned.");
+      }
       const nextRole = action === "approve" || action === "change-role"
         ? role
         : (beforeProfile.role || null);
