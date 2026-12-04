@@ -69,7 +69,8 @@ beforeEach(async () => {
       uid: MEMBER_UID,
       email: "member@example.test",
       status: "active",
-      role: "employee"
+      role: "employee",
+      departmentId: "engineering"
     });
     await adminSetDoc(adminDoc(db, "userProfiles", OTHER_UID), {
       uid: OTHER_UID,
@@ -439,6 +440,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
       active: true,
       email: "new-admin@example.test"
     }));
+  });
+
+  it("allows active members to read only their assigned department record", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    await assertSucceeds(getDoc(doc(memberDb, "departments", "engineering")));
+    await assertFails(getDoc(doc(memberDb, "departments", "another-department")));
+    await assertFails(getDoc(collection(memberDb, "departments")));
   });
 
   it("allows active members to read only projects assigned to their UID", async () => {
