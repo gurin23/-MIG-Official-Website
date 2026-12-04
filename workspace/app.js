@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, runTransaction, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
 import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,10 +10,8 @@ const ROLES = ["department_director","project_manager","employee","hr_manager","
 const ENABLE_PERMANENT_DELETE = false;
 let auth;
 let db;
-let functionsClient;
 let isFounder = false;
 let isOrgAdmin = false;
-let administratorCache = [];
 let currentView = "overview";
 let departments = [];
 let editingDepartmentId = null;
@@ -288,69 +285,6 @@ async function loadFounderPanel() {
   $("administratorForm").hidden = true;
   $("administratorRows").innerHTML = '<tr><td colspan="3">Administrator provisioning requires the trusted Cloud Functions backend, which is not deployed on this Firebase Spark project.</td></tr>';
 }
-async function loadAdministratorPanel() {
-  if (!isFounder || !functionsClient) return;
-  $("administratorRows").innerHTML = '<tr><td colspan="3">Loading administrator directory…</td></tr>';
-  try {
-    const list = httpsCallable(functionsClient,"listAdministrators");
-    const result = await list();
-    administratorCache = Array.isArray(result.data?.administrators) ? result.data.administrators : [];
-    const activeIds = new Set(administratorCache.filter(item => item.active).map(item => item.uid));
-    const candidates = memberCache.filter(member => member.status === "active" && !activeIds.has(member.uid) && member.email.toLowerCase() !== ADMIN_EMAIL);
-    $("administratorCandidate").innerHTML = candidates.length
-      ? '<option value="">Select an approved member</option>' + candidates.map(member => `<option value="${escapeHtml(member.uid)}">${escapeHtml(member.displayName || member.email)} — ${escapeHtml(member.email)}</option>`).join("")
-      : '<option value="">No eligible approved members</option>';
-    $("grantAdministratorButton").disabled = candidates.length === 0;
-    $("administratorRows").innerHTML = administratorCache.length
-      ? administratorCache.map(item => `<tr><td><strong>${escapeHtml(item.email || "Unknown account")}</strong><small class="uid-short">${escapeHtml(item.uid)}</small></td><td><span class="status-chip status-${item.active ? "active" : "suspended"}">${item.active ? "Active" : "Revoked"}</span></td><td>${item.active ? `<button type="button" class="table-action reject" data-admin-action="revoke" data-uid="${escapeHtml(item.uid)}">Revoke</button>` : `<button type="button" class="table-action approve" data-admin-action="reactivate" data-uid="${escapeHtml(item.uid)}">Restore</button>`}</td></tr>`).join("")
-      : '<tr><td colspan="3">No separate administrators have been provisioned.</td></tr>';
-  } catch(error) {
-    console.error("Founder administrator directory failed:",error);
-    $("administratorRows").innerHTML = '<tr><td colspan="3">Administrator controls are unavailable. The trusted Cloud Functions must be deployed before these actions can be used.</td></tr>';
-    $("administratorCandidate").innerHTML = '<option value="">Administrator controls unavailable</option>';
-    $("grantAdministratorButton").disabled = true;
-  }
-}
-
-async function grantAdministrator(event) {
-  event.preventDefault();
-  if (!isFounder || !functionsClient) return;
-  const uid = $("administratorCandidate").value;
-  if (!uid) { showMessage("Select an approved member first."); return; }
-  const button = $("grantAdministratorButton");
-  button.disabled = true;
-  try {
-    const setAccess = httpsCallable(functionsClient,"setAdministratorAccess");
-    await setAccess({uid,active:true});
-    showMessage("Separate Administrator access granted.");
-    $("administratorForm").reset();
-    await loadFounderPanel();
-  } catch(error) {
-    console.error("Administrator access grant failed:",error);
-    showMessage(error.message || "Administrator access could not be granted.");
-    button.disabled = false;
-  }
-}
-
-async function changeAdministratorAccess(button) {
-  if (!isFounder || !functionsClient) return;
-  const uid = button.dataset.uid;
-  const active = button.dataset.adminAction === "reactivate";
-  if (!uid) return;
-  if (!active && !window.confirm("Revoke this Administrator's access? Their approved member profile will remain unchanged.")) return;
-  button.disabled = true;
-  try {
-    const setAccess = httpsCallable(functionsClient,"setAdministratorAccess");
-    await setAccess({uid,active});
-    showMessage(active ? "Administrator access restored." : "Administrator access revoked.");
-    await loadFounderPanel();
-  } catch(error) {
-    console.error("Administrator access change failed:",error);
-    showMessage(error.message || "Administrator access could not be changed.");
-    button.disabled = false;
-  }
-}
-
 async function runMemberAction(button) {
   const row = button.closest("tr");
   const uid = button.dataset.uid;
@@ -601,28 +535,8 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
-async function deleteOrganisationRecord(kind,id) {
-  if (!ENABLE_PERMANENT_DELETE || !isOrgAdmin || !functionsClient || !id || !["project","department","resource"].includes(kind)) return;
-  const labels = {project:"project",department:"department",resource:"resource"};
-  if (!window.confirm(`Permanently delete this ${labels[kind]}? This cannot be undone. The server will prevent deletion if the record is still in use.`)) return;
-  try {
-    const removeRecord = httpsCallable(functionsClient,"deleteOrganisationRecord");
-    await removeRecord({kind,id,confirmDelete:true});
-    if (kind === "project") {
-      if (editingProjectId === id) resetProjectEditor();
-      await loadProjects();
-    } else if (kind === "department") {
-      if (editingDepartmentId === id) resetDepartmentEditor();
-      await Promise.all([loadDepartments(),loadFounderPanel()]);
-    } else {
-      if (editingResourceId === id) resetResourceEditor();
-      await loadResources();
-    }
-    showMessage(`The ${labels[kind]} was permanently deleted.`);
-  } catch(error) {
-    console.error("MIG record deletion failed:",error);
-    showMessage(error.message || "The record could not be deleted.");
-  }
+async function deleteOrganisationRecord() {
+  showMessage("Permanent deletion is disabled. Records can be archived instead.");
 }
 
 async function loadDepartments() {
@@ -1304,14 +1218,12 @@ async function start() {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
-    functionsClient = getFunctions(app, "europe-west1");
     const useEmulators =
       ["localhost", "127.0.0.1"].includes(location.hostname) &&
       new URLSearchParams(location.search).get("emulator") === "1";
     if (useEmulators) {
       connectAuthEmulator(auth, "http://127.0.0.1:9099");
       connectFirestoreEmulator(db, "127.0.0.1", 8080);
-      connectFunctionsEmulator(functionsClient, "127.0.0.1", 5001);
       console.info("MIG: Connected to local Firebase emulators.");
     } else {
       console.info("MIG: Using configured Firebase services.");
@@ -1561,11 +1473,6 @@ $("resourceList").addEventListener("click", event => {
   if (editButton) editResource(editButton.dataset.editResource);
   if (unpublishButton) unpublishResource(unpublishButton.dataset.unpublishResource);
   if (republishButton) republishResource(republishButton.dataset.republishResource);
-});
-$("administratorForm").addEventListener("submit", grantAdministrator);
-$("administratorRows").addEventListener("click", event => {
-  const button = event.target.closest("[data-admin-action]");
-  if (button) changeAdministratorAccess(button);
 });
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
