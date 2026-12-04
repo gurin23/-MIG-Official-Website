@@ -82,7 +82,8 @@ service cloud.firestore {
           && request.resource.data.reviewedAt is timestamp
           && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.updatedAt is timestamp
-          && request.resource.data.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+          && (request.resource.data.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+            || (resource.data.status == 'pending' && request.resource.data.status == 'rejected' && request.resource.data.role == null))
           && (request.resource.data.departmentId == null
             || (request.resource.data.departmentId is string
               && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))))
@@ -219,7 +220,8 @@ service cloud.firestore {
         && request.resource.data.after is map
         && request.resource.data.before.keys().hasOnly(['status', 'role', 'departmentId'])
         && request.resource.data.after.keys().hasOnly(['status', 'role', 'departmentId'])
-        && request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+        && (request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
+          || (request.resource.data.action == 'member.rejected' && request.resource.data.after.role == null))
         && request.resource.data.createdAt is timestamp
         && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid))
         && request.resource.data.before.status == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
