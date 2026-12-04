@@ -194,8 +194,9 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await testEnv.withSecurityRulesDisabled(async context => {
       const db = context.firestore();
       const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "departments", "engineering"), { name: "Engineering" });
       await adminSetDoc(adminDoc(db, "userProfiles", "pending-applicant"), {
-        uid: "pending-applicant", email: "pending@example.test", status: "pending", role: null
+        uid: "pending-applicant", email: "pending@example.test", status: "pending", role: null, departmentId: null
       });
     });
     const profileRef = doc(founderDb, "userProfiles", "pending-applicant");
