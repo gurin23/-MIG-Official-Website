@@ -295,7 +295,10 @@ service cloud.firestore {
     }
 
     match /departments/{departmentId} {
-      allow read, write: if isActiveAdmin();
+      allow get: if isActiveAdmin()
+        || (isActiveMember()
+          && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.departmentId == departmentId);
+      allow list, create, update, delete: if isActiveAdmin();
     }
 
     match /publicContent/{document=**} {

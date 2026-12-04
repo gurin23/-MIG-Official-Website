@@ -18,6 +18,7 @@ let editingDepartmentId = null;
 let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
+let selectedProjectTeamUids = new Set();
 let memberDirectoryUnsubscribe = null;
 let ownProfileUnsubscribe = null;
 let ownAdminMarkerUnsubscribe = null;
@@ -29,13 +30,13 @@ let chatRoomsUnsubscribe = null;
 let currentRole = "viewer";
 let currentProfile = null;
 const ROLE_WORKSPACES = {
-  department_director: {title:"Department Director Workspace",intro:"Lead your department, coordinate its people and align departmental work with MIG projects.",modules:[["Department operations","Review your department, goals and assigned responsibilities."],["Team coordination","Coordinate members and cross-functional contributions."],["Project oversight","Follow projects connected to your department."],["Department reporting","Prepare progress updates for organisational leadership."]]},
-  project_manager: {title:"Project Manager Workspace",intro:"Coordinate delivery across software, AI, hardware, research and other disciplines.",modules:[["Project portfolio","Monitor projects you lead and their milestones."],["Team coordination","Coordinate specialists from multiple departments."],["Tasks and delivery","Organise responsibilities, deadlines and dependencies."],["Risks and reporting","Track blockers and prepare project updates."]]},
-  employee: {title:"Employee Workspace",intro:"Your assigned work, project teams and professional development in MIG.",modules:[["My assignments","Review the work assigned to you."],["Project teams","Collaborate with specialists across MIG."],["Shared resources","Find approved project documentation and resources."],["Progress updates","Submit work and communicate blockers."]]},
-  hr_manager: {title:"Human Resources Workspace",intro:"Support MIG people operations, recruitment, onboarding and development.",modules:[["People directory","Work with authorised employee information."],["Recruitment","Coordinate applications and hiring workflows."],["Onboarding","Support new member onboarding and training."],["People development","Coordinate skills and development programmes."]]},
-  finance_manager: {title:"Finance Workspace",intro:"Support responsible financial planning and project-level financial oversight.",modules:[["Financial overview","Review authorised financial summaries."],["Project budgets","Coordinate approved project budget records."],["Expenses and procurement","Track authorised expense and purchasing workflows."],["Financial reporting","Prepare finance reports for approved stakeholders."]]},
-  admin: {title:"Administrator Workspace",intro:"Manage approved organisation records and shared platform content. Founder-only membership authority remains separate.",modules:[["Organisation directory","Create, edit, archive and restore approved department records."],["Project register","Create, edit, assign teams and archive organisation projects."],["Resource library","Publish, edit, unpublish and restore approved resources."],["Account and access","Review your administrator status and personal account settings."]]},
-  viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]]}
+  department_director: {title:"Department Director Workspace",intro:"Lead your department, coordinate its people and align departmental work with MIG projects.",modules:[["Department operations","Review your department, goals and assigned responsibilities."],["Team coordination","Coordinate members and cross-functional contributions."],["Project oversight","Follow projects connected to your department."],["Department reporting","Prepare progress updates for organisational leadership."]],responsibilities:["Set departmental priorities and objectives.","Coordinate department members and distribute approved work.","Review delivery quality, deadlines and operational risks.","Submit progress, staffing and resource reports to the Founder.","Coordinate cross-functional work with project managers."]},
+  project_manager: {title:"Project Manager Workspace",intro:"Coordinate delivery across software, AI, hardware, research and other disciplines.",modules:[["Project portfolio","Monitor projects you lead and their milestones."],["Team coordination","Coordinate specialists from multiple departments."],["Tasks and delivery","Organise responsibilities, deadlines and dependencies."],["Risks and reporting","Track blockers and prepare project updates."]],responsibilities:["Translate project goals into milestones and deliverables.","Coordinate assigned team members and clarify each person's contribution.","Track deadlines, dependencies, quality and risks.","Provide progress updates to the Founder and relevant directors.","Escalate scope, staffing or budget changes for approval."]},
+  employee: {title:"Employee Workspace",intro:"Your assigned work, project teams and professional development in MIG.",modules:[["My assignments","Review the work assigned to you."],["Project teams","Collaborate with specialists across MIG."],["Shared resources","Find approved project documentation and resources."],["Progress updates","Submit work and communicate blockers."]],responsibilities:["Complete assigned tasks to the agreed quality and deadline.","Keep task progress accurate and report blockers early.","Follow department procedures and project documentation standards.","Collaborate with teammates and share relevant work updates.","Protect MIG accounts, data and confidential information."]},
+  hr_manager: {title:"Human Resources Workspace",intro:"Support MIG people operations, recruitment, onboarding and development.",modules:[["People directory","Work with authorised employee information."],["Recruitment","Coordinate applications and hiring workflows."],["Onboarding","Support new member onboarding and training."],["People development","Coordinate skills and development programmes."]],responsibilities:["Coordinate recruitment, screening and onboarding.","Maintain accurate authorised membership and personnel records.","Support role orientation, training and development plans.","Coordinate attendance, engagement and people-related reporting.","Escalate sensitive personnel matters through approved leadership channels."]},
+  finance_manager: {title:"Finance Workspace",intro:"Support responsible financial planning and project-level financial oversight.",modules:[["Financial overview","Review authorised financial summaries."],["Project budgets","Coordinate approved project budget records."],["Expenses and procurement","Track authorised expense and purchasing workflows."],["Financial reporting","Prepare finance reports for approved stakeholders."]],responsibilities:["Prepare budgets and track approved spending.","Maintain supporting records for income, expenses and procurement.","Review project funding needs and report variances.","Prepare periodic financial summaries for authorised leadership.","Do not approve commitments outside delegated authority."]},
+  admin: {title:"Administrator Workspace",intro:"Manage approved organisation records and shared platform content. Founder-only membership authority remains separate.",modules:[["Organisation directory","Create, edit, archive and restore approved department records."],["Project register","Create, edit, assign teams and archive organisation projects."],["Resource library","Publish, edit, unpublish and restore approved resources."],["Account and access","Review your administrator status and personal account settings."]],responsibilities:["Maintain organisation records and published workspace content.","Support project and department administration within granted access.","Keep records accurate and follow data-handling rules.","Report platform issues and unusual access activity to the Founder.","Do not grant privileged access to yourself or others."]},
+  viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]],responsibilities:["Read approved organisational information and published updates.","Use shared resources for legitimate MIG activities.","Respect access restrictions and keep internal information confidential.","Request additional access through the appropriate department lead."]}
 };
 
 function showMessage(message) {
@@ -54,6 +55,7 @@ function setView(name) {
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
+  if (name === "projects" && isFounder && !memberDirectoryUnsubscribe) loadFounderPanel();
   if (name === "my-workspace") loadMyProjects();
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
@@ -110,6 +112,18 @@ function renderRoleWorkspace(role) {
   $("roleWorkspaceTitle").textContent = config.title;
   $("roleWorkspaceIntro").textContent = config.intro;
   $("roleWorkspaceModules").innerHTML = config.modules.map(([title,description]) => `<article class="workspace-card role-module"><span class="card-icon">◇</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></article>`).join("");
+  $("roleResponsibilities").innerHTML = config.responsibilities.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+  $("roleDepartmentName").textContent = departments.find(item => item.id === currentProfile?.departmentId)?.name || "Your assigned department";
+  $("roleDepartmentSummary").textContent = currentProfile?.departmentId ? "Loading your department's purpose and scope…" : "No department has been assigned to your profile yet. Ask the Founder to assign one.";
+  if (db && currentProfile?.departmentId) {
+    const departmentId = currentProfile.departmentId;
+    getDoc(doc(db,"departments",departmentId)).then(snapshot => {
+      if (currentRole !== role || currentProfile?.departmentId !== departmentId || !snapshot.exists()) return;
+      const data = snapshot.data();
+      $("roleDepartmentName").textContent = String(data.name || data.title || "Assigned department");
+      $("roleDepartmentSummary").textContent = String(data.summary || "This department has not published a purpose statement yet.");
+    }).catch(error => console.warn("Department workspace details unavailable:",error));
+  }
 }
 async function loadMyProjects() {
   const target = $("myProjectList");
@@ -167,6 +181,26 @@ function roleOptions(selected) {
 function departmentOptions(selected) {
   return '<option value="">No department</option>' + departments.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===selected?"selected":""}>${escapeHtml(d.name)}</option>`).join("");
 }
+function activeProjectMembers() {
+  return memberCache.filter(member => member.status === "active" && member.uid !== auth?.currentUser?.uid);
+}
+function renderProjectMemberPicker() {
+  const host = $("projectTeamPicker");
+  if (!host) return;
+  const term = $("projectTeamSearch").value.trim().toLowerCase();
+  const eligible = activeProjectMembers();
+  const visible = eligible.filter(member => `${member.displayName} ${member.email}`.toLowerCase().includes(term));
+  const selected = eligible.filter(member => selectedProjectTeamUids.has(member.uid));
+  $("projectTeamCount").textContent = `${selected.length} selected`;
+  $("projectTeamSelected").innerHTML = selected.length ? selected.map(member => `<span class="member-selection-chip">${escapeHtml(member.displayName || member.email)}<button type="button" data-remove-project-member="${escapeHtml(member.uid)}" aria-label="Remove ${escapeHtml(member.displayName || member.email)}">×</button></span>`).join("") : '<span class="muted">No team members selected yet.</span>';
+  if (!eligible.length) { host.innerHTML = '<p class="muted">Approved member selection is available to the Founder. The member directory is not available to this account.</p>'; return; }
+  host.innerHTML = visible.length ? visible.map(member => `<label class="member-picker-option"><input type="checkbox" data-project-member="${escapeHtml(member.uid)}" ${selectedProjectTeamUids.has(member.uid) ? "checked" : ""}><span><strong>${escapeHtml(member.displayName || "Unnamed member")}</strong><small>${escapeHtml(member.email)} · ${escapeHtml(member.role.replaceAll("_"," ") || "Member")}</small></span></label>`).join("") : '<p class="muted">No approved members match that search.</p>';
+}
+function setProjectTeamSelection(uids) {
+  selectedProjectTeamUids = new Set(activeProjectMembers().filter(member => uids.includes(member.uid)).map(member => member.uid));
+  renderProjectMemberPicker();
+}
+
 function renderMemberRows() {
   const query = $("memberSearch").value.trim().toLowerCase();
   const statusFilter = $("memberStatusFilter").value;
@@ -224,7 +258,7 @@ async function loadFounderPanel() {
         $("memberCount").textContent =
           `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
         renderMemberRows();
-        
+        renderProjectMemberPicker();
       },
       error => {
         console.error("Founder live member directory failed:", error);
@@ -417,6 +451,8 @@ async function loadProjects() {
 function resetProjectEditor() {
   editingProjectId = null;
   $("projectForm").reset();
+  selectedProjectTeamUids.clear();
+  renderProjectMemberPicker();
   $("projectForm").querySelector("h2").textContent = "Create a project";
   $("projectForm").querySelector('button[type="submit"]').textContent = "Create project";
   $("cancelProjectEdit").hidden = true;
@@ -433,7 +469,7 @@ async function editProject(id) {
     $("projectSummary").value = String(data.summary || "");
     $("projectDiscipline").value = data.discipline || "other";
     $("projectDiscipline").dispatchEvent(new Event("change",{bubbles:true}));
-    $("projectTeamUids").value = Array.isArray(data.teamUids) ? data.teamUids.join(", ") : "";
+    setProjectTeamSelection(Array.isArray(data.teamUids) ? data.teamUids : []);
     $("projectStatus").value = data.status || "proposed";
     $("projectForm").querySelector("h2").textContent = "Edit project";
     $("projectForm").querySelector('button[type="submit"]').textContent = "Save changes";
@@ -467,7 +503,7 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
-  const teamUids = $("projectTeamUids").value.split(/[\s,]+/).map(value => value.trim()).filter(Boolean).filter((value,index,array) => array.indexOf(value) === index).slice(0,30);
+  const teamUids = [...selectedProjectTeamUids].slice(0,30);
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
@@ -1476,6 +1512,22 @@ $("resourceList").addEventListener("click", event => {
 });
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
+$("projectTeamSearch").addEventListener("input", renderProjectMemberPicker);
+$("projectTeamPicker").addEventListener("change", event => {
+  const checkbox = event.target.closest("[data-project-member]");
+  if (!checkbox) return;
+  if (checkbox.checked) {
+    if (selectedProjectTeamUids.size >= 30) { checkbox.checked = false; showMessage("A project can have up to 30 selected team members."); return; }
+    selectedProjectTeamUids.add(checkbox.dataset.projectMember);
+  } else selectedProjectTeamUids.delete(checkbox.dataset.projectMember);
+  renderProjectMemberPicker();
+});
+$("projectTeamSelected").addEventListener("click", event => {
+  const remove = event.target.closest("[data-remove-project-member]");
+  if (!remove) return;
+  selectedProjectTeamUids.delete(remove.dataset.removeProjectMember);
+  renderProjectMemberPicker();
+});
 $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
