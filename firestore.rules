@@ -10,7 +10,9 @@ service cloud.firestore {
         && request.auth.token.email is string
         && request.auth.token.email.lower() == "ibrahimgurinmuhammad@gmail.com"
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email is string
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email.lower() == request.auth.token.email.lower();
     }
 
     function isActiveAdmin() {
@@ -213,8 +215,18 @@ service cloud.firestore {
         && request.resource.data.after.status == 'active'
         && request.resource.data.after.role in ['department_director', 'project_manager', 'employee', 'hr_manager', 'finance_manager', 'viewer']
         && request.resource.data.createdAt is timestamp
+        // The audit entry must describe the exact profile transition in this
+        // atomic transaction: pending before, active after.
+        && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid))
+        && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status == 'pending'
+        && request.resource.data.before.status == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
+        && request.resource.data.before.role == get(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.role
         && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status == 'active'
-        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedBy == request.auth.uid;
+        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.reviewedAt is timestamp
+        && request.resource.data.after.status == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.status
+        && request.resource.data.after.role == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.role
+        && request.resource.data.after.departmentId == getAfter(/databases/$(database)/documents/userProfiles/$(request.resource.data.targetUid)).data.departmentId;
       allow update, delete: if false;
     }
 
