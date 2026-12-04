@@ -230,13 +230,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const { runTransaction, serverTimestamp } = require("firebase/firestore");
     await assertSucceeds(runTransaction(founderDb, async tx => {
       tx.update(profileRef, {
-        status: "rejected", role: "viewer", departmentId: null,
+        status: "rejected", role: null, departmentId: null,
         reviewedAt: serverTimestamp(), reviewedBy: FOUNDER_UID, updatedAt: serverTimestamp()
       });
       tx.set(auditRef, {
         actorUid: FOUNDER_UID, targetUid: "reject-applicant", action: "member.rejected",
         before: { status: "pending", role: null, departmentId: null },
-        after: { status: "rejected", role: "viewer", departmentId: null },
+        after: { status: "rejected", role: null, departmentId: null },
         createdAt: serverTimestamp()
       });
     }));
