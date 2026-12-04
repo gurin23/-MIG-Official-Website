@@ -216,6 +216,37 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(updateDoc(profileRef, { role: "administrator" }));
   });
 
+  it("rejects approval audit entries that do not match a pending-to-active transition", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", "already-active"), {
+        uid: "already-active", email: "active@example.test", status: "active",
+        role: "employee", departmentId: "engineering", reviewedBy: FOUNDER_UID,
+        reviewedAt: new Date()
+      });
+    });
+    await assertFails(setDoc(doc(collection(founderDb, "auditLogs")), {
+      actorUid: FOUNDER_UID, targetUid: "already-active", action: "member.approved",
+      before: { status: "pending", role: null },
+      after: { status: "active", role: "employee", departmentId: "engineering" },
+      createdAt: new Date()
+    }));
+  });
+
+  it("does not recognise the Founder when the administrator marker email differs", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "admins", FOUNDER_UID), {
+        active: true, email: "different@example.test"
+      });
+    });
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    await assertFails(getDoc(doc(founderDb, "userProfiles", MEMBER_UID)));
+  });
+
   it("denies ordinary members and the Founder from making unapproved role-only changes", async () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     const memberDb = userDb(MEMBER_UID, "member@example.test");
