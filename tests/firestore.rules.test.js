@@ -189,10 +189,41 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
   });
 
-  it("denies browser-side role changes by the Founder", async () => {
+  it("allows only the Founder to approve a pending member with a valid role and audit event", async () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", "pending-applicant"), {
+        uid: "pending-applicant", email: "pending@example.test", status: "pending", role: null
+      });
+    });
+    const profileRef = doc(founderDb, "userProfiles", "pending-applicant");
+    const auditRef = doc(collection(founderDb, "auditLogs"));
+    const { runTransaction, serverTimestamp } = require("firebase/firestore");
+    await assertSucceeds(runTransaction(founderDb, async tx => {
+      tx.update(profileRef, {
+        status: "active", role: "employee", departmentId: "engineering",
+        reviewedAt: serverTimestamp(), reviewedBy: FOUNDER_UID, updatedAt: serverTimestamp()
+      });
+      tx.set(auditRef, {
+        actorUid: FOUNDER_UID, targetUid: "pending-applicant", action: "member.approved",
+        before: { status: "pending", role: null },
+        after: { status: "active", role: "employee", departmentId: "engineering" },
+        createdAt: serverTimestamp()
+      });
+    }));
+    await assertFails(updateDoc(profileRef, { role: "administrator" }));
+  });
+
+  it("denies ordinary members and the Founder from making unapproved role-only changes", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
     await assertFails(updateDoc(doc(founderDb, "userProfiles", MEMBER_UID), {
       role: "finance_manager"
+    }));
+    await assertFails(updateDoc(doc(memberDb, "userProfiles", MEMBER_UID), {
+      status: "active", role: "administrator"
     }));
   });
 
