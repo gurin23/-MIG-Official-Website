@@ -853,6 +853,7 @@ async function publishResource(event) {
 }
 let announcementQueue = [];
 let announcementReceipts = new Set();
+let announcementItemsCache = [];
 
 function announcementDate(value) {
   if (!value) return "Recently published";
@@ -896,21 +897,15 @@ function loadAnnouncements() {
       const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
       return time(b.createdAt) - time(a.createdAt);
     });
-    renderAnnouncementItems(items);
+    announcementItemsCache = items;
+    renderAnnouncementItems(announcementItemsCache);
   }, error => {
     console.error("MIG live announcement listener failed:",error);
     if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements unavailable</h2><p>Check your connection and announcement access permissions.</p></div>';
   });
   announcementReceiptsUnsubscribe = onSnapshot(receiptsQuery, snapshot => {
     announcementReceipts = new Set(snapshot.docs.map(item => item.data().announcementId));
-    const currentItems = Array.from(document.querySelectorAll(".announcement-card")).map(card => card);
-    if (currentItems.length || $("announcementPopup").dataset.announcementId) {
-      const popupId = $("announcementPopup").dataset.announcementId;
-      if (popupId && announcementReceipts.has(popupId)) {
-        announcementQueue = announcementQueue.filter(item => item.id !== popupId);
-        showNextAnnouncement();
-      }
-    }
+    renderAnnouncementItems(announcementItemsCache);
   }, error => console.error("MIG announcement receipt listener failed:",error));
 }
 
