@@ -80,6 +80,9 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("settingsUid").textContent = user.uid;
   $("founderNav").hidden = !isFounder;
+  $("workspace").classList.toggle("founder-mode", isFounder);
+  $("sidebar").hidden = isFounder;
+  $("founderSidebar").hidden = !isFounder;
   $("chatNav").hidden = !(isFounder || (profile && profile.status === "active"));
   $("announcementsNav").hidden = !(isFounder || (profile && profile.status === "active"));
   window.migIsFounder = isFounder;
@@ -1277,17 +1280,21 @@ async function start() {
 }
 document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
+function getActiveSidebar() {
+  return isFounder ? $("founderSidebar") : $("sidebar");
+}
 function closeMobileNavigation() {
-  $("sidebar").classList.remove("open");
+  getActiveSidebar()?.classList.remove("open");
   $("sidebarBackdrop").classList.remove("active");
   $("menuToggle").setAttribute("aria-expanded","false");
 }
 $("menuToggle").addEventListener("click", () => {
-  const open = $("sidebar").classList.toggle("open");
+  const open = getActiveSidebar().classList.toggle("open");
   $("sidebarBackdrop").classList.toggle("active",open);
   $("menuToggle").setAttribute("aria-expanded",String(open));
 });
 $("sidebarBackdrop").addEventListener("click",closeMobileNavigation);
+$("signOutFounderSidebar")?.addEventListener("click", () => $("signOutSidebar").click());
 document.addEventListener("keydown",event => {
   if(event.key === "Escape") closeMobileNavigation();
 });
