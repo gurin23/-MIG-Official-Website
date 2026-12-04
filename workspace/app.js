@@ -21,6 +21,11 @@ let editingDepartmentId = null;
 let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
+let projectsUnsubscribe = null;
+let myProjectsUnsubscribe = null;
+let announcementsUnsubscribe = null;
+let announcementReceiptsUnsubscribe = null;
+let chatRoomsUnsubscribe = null;
 let currentRole = "viewer";
 let currentProfile = null;
 const ROLE_WORKSPACES = {
@@ -110,15 +115,16 @@ async function loadMyProjects() {
   const target = $("myProjectList");
   if (!db || !auth?.currentUser) return;
   if (currentRole === "founder" || currentRole === "admin") { target.innerHTML = '<div class="surface empty-state">Use the organisation-wide project register to review all projects.</div>'; return; }
-  target.innerHTML = '<div class="surface empty-state">Loading project assignments…</div>';
-  try {
-    const snap = await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50)));
+  if (myProjectsUnsubscribe) myProjectsUnsubscribe();
+  target.innerHTML = '<div class="surface empty-state">Connecting to live project assignments…</div>';
+  const assignedQuery = query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50));
+  myProjectsUnsubscribe = onSnapshot(assignedQuery, snap => {
     const assigned = snap.docs.map(d => ({id:d.id,...d.data()}));
-    renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here.","project");
-  } catch(error) {
-    console.error("MIG assigned projects failed:",error);
+    renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here automatically.","project");
+  }, error => {
+    console.error("MIG assigned project listener failed:",error);
     target.innerHTML = '<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Your account may not yet have project access configured. Ask the project lead to confirm your assignment.</p></div>';
-  }
+  });
 }
 function showWorkspace() {
   window.__migWorkspaceReady = true;
@@ -403,21 +409,22 @@ async function loadProjects() {
   }
   $("projectsRestricted").hidden = true;
   $("projectsManager").hidden = false;
-  $("projectList").innerHTML = '<div class="surface empty-state">Loading project records from Firestore…</div>';
-  try {
-    const snapshot = await getDocs(query(collection(db,"projects"),limit(50)));
+  if (projectsUnsubscribe) projectsUnsubscribe();
+  $("projectList").innerHTML = '<div class="surface empty-state">Connecting to live project records…</div>';
+  const projectsQuery = query(collection(db,"projects"),limit(50));
+  projectsUnsubscribe = onSnapshot(projectsQuery, snapshot => {
     const projects = snapshot.docs.map(item => ({id:item.id,...item.data()}));
     projects.sort((a,b) => {
       const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
       return time(b.updatedAt || b.createdAt) - time(a.updatedAt || a.createdAt);
     });
     renderProjects(projects);
-  } catch (error) {
-    console.error("MIG project register failed:", error);
+  }, error => {
+    console.error("MIG project register listener failed:", error);
     $("projectCount").textContent = "Project register unavailable";
     $("projectList").innerHTML = '<div class="surface empty-state"><h2>Could not load projects</h2><p>Firestore denied or could not complete this request. Confirm your active Administrator marker, Firestore rules deployment and database availability, then retry.</p></div>';
-    showMessage(error.message || "Could not load project register.");
-  }
+    showMessage(error.message || "Could not connect to live project updates.");
+  });
 }
 function resetProjectEditor() {
   editingProjectId = null;
@@ -846,6 +853,7 @@ async function publishResource(event) {
 }
 let announcementQueue = [];
 let announcementReceipts = new Set();
+let announcementItemsCache = [];
 
 function announcementDate(value) {
   if (!value) return "Recently published";
@@ -855,41 +863,52 @@ function announcementDate(value) {
 function announcementReceiptId(announcementId, uid) {
   return String(announcementId).replace(/[^a-zA-Z0-9_-]/g,"_") + "_" + uid;
 }
-async function loadAnnouncements() {
+function renderAnnouncementItems(items) {
+  const target = $("announcementList");
+  if (target) {
+    target.innerHTML = items.length ? items.map(item => `
+      <article class="surface announcement-card">
+        <div class="announcement-card-top"><span class="announcement-label">MIG · OFFICIAL</span>${item.important ? '<span class="announcement-important">IMPORTANT</span>' : ''}</div>
+        <h2>${escapeHtml(item.title || "MIG announcement")}</h2>
+        <p>${escapeHtml(item.message || "")}</p>
+        <small>${escapeHtml(announcementDate(item.createdAt))}</small>
+        ${isFounder ? `<div class="operation-actions"><button type="button" data-edit-announcement="${escapeHtml(item.id)}">Edit</button><button type="button" data-delete-announcement="${escapeHtml(item.id)}">Delete</button></div>` : ""}
+      </article>`).join("") : '<div class="surface empty-state"><h2>No announcements yet</h2><p>Official MIG updates will appear here.</p></div>';
+  }
+  announcementQueue = items.filter(item => !announcementReceipts.has(item.id));
+  const activePopupId = $("announcementPopup").dataset.announcementId;
+  if (activePopupId && !announcementQueue.some(item => item.id === activePopupId)) $("announcementPopup").hidden = true;
+  if (announcementQueue.length && $("announcementPopup").hidden) showNextAnnouncement();
+}
+function loadAnnouncements() {
   const target = $("announcementList");
   if (!db || !auth?.currentUser || (!isFounder && currentProfile?.status !== "active")) {
     if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements are for approved members</h2><p>Your announcement access will be available when your MIG membership is active.</p></div>';
     return;
   }
-  if (target) target.innerHTML = '<div class="surface empty-state">Loading official announcements…</div>';
-  try {
-    const [announcementSnap, receiptSnap] = await Promise.all([
-      getDocs(query(collection(db,"announcements"),where("published","==",true),limit(50))),
-      getDocs(query(collection(db,"announcementReads"),where("uid","==",auth.currentUser.uid),limit(100)))
-    ]);
-    const items = announcementSnap.docs.map(item => ({id:item.id,...item.data()}));
+  if (announcementsUnsubscribe) announcementsUnsubscribe();
+  if (announcementReceiptsUnsubscribe) announcementReceiptsUnsubscribe();
+  if (target) target.innerHTML = '<div class="surface empty-state">Connecting to live official announcements…</div>';
+  const publishedQuery = query(collection(db,"announcements"),where("published","==",true),limit(50));
+  const receiptsQuery = query(collection(db,"announcementReads"),where("uid","==",auth.currentUser.uid),limit(100));
+  announcementsUnsubscribe = onSnapshot(publishedQuery, snapshot => {
+    const items = snapshot.docs.map(item => ({id:item.id,...item.data()}));
     items.sort((a,b) => {
       const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
       return time(b.createdAt) - time(a.createdAt);
     });
-    announcementReceipts = new Set(receiptSnap.docs.map(item => item.data().announcementId));
-    if (target) {
-      target.innerHTML = items.length ? items.map(item => `
-        <article class="surface announcement-card">
-          <div class="announcement-card-top"><span class="announcement-label">MIG · OFFICIAL</span>${item.important ? '<span class="announcement-important">IMPORTANT</span>' : ''}</div>
-          <h2>${escapeHtml(item.title || "MIG announcement")}</h2>
-          <p>${escapeHtml(item.message || "")}</p>
-          <small>${escapeHtml(announcementDate(item.createdAt))}</small>
-          ${isFounder ? `<div class="operation-actions"><button type="button" data-edit-announcement="${escapeHtml(item.id)}">Edit</button><button type="button" data-delete-announcement="${escapeHtml(item.id)}">Delete</button></div>` : ""}
-        </article>`).join("") : '<div class="surface empty-state"><h2>No announcements yet</h2><p>Official MIG updates will appear here.</p></div>';
-    }
-    announcementQueue = items.filter(item => !announcementReceipts.has(item.id));
-    if (announcementQueue.length && $("announcementPopup").hidden) showNextAnnouncement();
-  } catch(error) {
-    console.error("MIG announcements could not be loaded:",error);
-    if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements unavailable</h2><p>Check your connection and announcement access permissions, then refresh.</p></div>';
-  }
+    announcementItemsCache = items;
+    renderAnnouncementItems(announcementItemsCache);
+  }, error => {
+    console.error("MIG live announcement listener failed:",error);
+    if (target) target.innerHTML = '<div class="surface empty-state"><h2>Announcements unavailable</h2><p>Check your connection and announcement access permissions.</p></div>';
+  });
+  announcementReceiptsUnsubscribe = onSnapshot(receiptsQuery, snapshot => {
+    announcementReceipts = new Set(snapshot.docs.map(item => item.data().announcementId));
+    renderAnnouncementItems(announcementItemsCache);
+  }, error => console.error("MIG announcement receipt listener failed:",error));
 }
+
 function showNextAnnouncement() {
   const item = announcementQueue[0];
   if (!item) { $("announcementPopup").hidden = true; return; }
@@ -995,9 +1014,18 @@ async function loadChat() {
     }
     $("generalRoomButton").onclick = () => openChatRoom("general",generalSnap.data());
     const roomsQuery = query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
-    const roomSnap = await getDocs(roomsQuery);
-    chatRoomsCache = roomSnap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
-    renderChatRooms();
+    if (chatRoomsUnsubscribe) chatRoomsUnsubscribe();
+    chatRoomsUnsubscribe = onSnapshot(roomsQuery, roomSnap => {
+      chatRoomsCache = roomSnap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
+      renderChatRooms();
+      if (activeChatRoom && activeChatRoom.id !== "general") {
+        const updatedRoom = chatRoomsCache.find(room => room.id === activeChatRoom.id);
+        if (updatedRoom) activeChatRoom = updatedRoom;
+      }
+    }, error => {
+      console.error("MIG chat room listener failed:",error);
+      $("chatRoomList").innerHTML = '<p class="muted chat-hint">Conversation list is temporarily unavailable.</p>';
+    });
     if (!activeChatRoom) await openChatRoom("general",generalSnap.data());
   } catch(error) {
     console.error("MIG chat initialisation failed:",error);
