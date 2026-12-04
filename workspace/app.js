@@ -55,6 +55,7 @@ function setView(name) {
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
+  if (name === "projects" && isFounder && !memberDirectoryUnsubscribe) loadFounderPanel();
   if (name === "my-workspace") loadMyProjects();
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
