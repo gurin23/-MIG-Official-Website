@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, runTransaction, writeBatch, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { firebaseConfig, firebaseReady } from "../firebase-config.js";
+import { firebaseConfig, firebaseReady, adminGatewayUrl } from "../firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
@@ -209,6 +209,29 @@ function renderRoleNavigation(role) {
   if (!allowed.has(currentView)) setView("overview");
   else nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === currentView));
 }
+async function callMigAdminFunction(functionName, data) {
+  const gateway = String(adminGatewayUrl || "").trim().replace(/\\/+$/, "");
+  if (!gateway) {
+    throw new Error("The MIG admin gateway URL has not been configured. No record was deleted.");
+  }
+  if (!auth?.currentUser) throw new Error("Sign in again before performing this action.");
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(gateway + "/api/admin/" + encodeURIComponent(functionName), {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ data })
+  });
+  let payload = {};
+  try { payload = await response.json(); } catch { /* handled below */ }
+  if (!response.ok) {
+    throw new Error(payload.message || payload.error || "The secure MIG backend rejected the request.");
+  }
+  return payload.result ?? payload.data ?? payload;
+}
+
 function showMessage(message) {
   const toast = $("message");
   toast.textContent = message;
@@ -811,61 +834,64 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
 }
 async function deleteOrganisationRecord(kind, id) {
   if (!ENABLE_PROJECT_DEPARTMENT_DELETE || !isOrgAdmin || !db || !id) return;
-  if (kind === "project") {
-    try {
-      const ref = doc(db,"projects",id);
-      const snapshot = await getDoc(ref);
-      if (!snapshot.exists()) { showMessage("This project no longer exists."); return; }
-      const title = String(snapshot.data().title || "Untitled project");
-      if (!window.confirm("Permanently delete “" + title + "”? Assigned members will immediately lose access to this project.")) return;
-      const confirmation = window.prompt("Type the exact project name to permanently delete it:\n" + title);
-      if (confirmation !== title) { showMessage("Deletion cancelled. The project name did not match."); return; }
-      await deleteDoc(ref);
-      if (editingProjectId === id) resetProjectEditor();
-      showMessage("Project permanently deleted.");
-    } catch(error) {
-      console.error("MIG project deletion failed:",error);
-      showMessage(error.message || "Project could not be deleted.");
-    }
+  if (!["project", "department"].includes(kind)) return;
+  if (kind === "department" && !isFounder) {
+    showMessage("Only the Founder can permanently delete a department.");
     return;
   }
 
-  if (kind === "department") {
-    // Department deletion is Founder-only because checking member references
-    // requires access to the protected userProfiles directory.
-    if (!isFounder) { showMessage("Only the Founder can permanently delete a department."); return; }
-    try {
-      const departmentRef = doc(db,"departments",id);
-      const publicRef = doc(db,"publicContent",id);
-      const [departmentSnap, publicSnap] = await Promise.all([getDoc(departmentRef),getDoc(publicRef)]);
-      if (!departmentSnap.exists() && !publicSnap.exists()) { showMessage("This department no longer exists."); return; }
+  try {
+    let title = "";
+    if (kind === "project") {
+      const snapshot = await getDoc(doc(db, "projects", id));
+      if (!snapshot.exists()) { showMessage("This project no longer exists."); return; }
+      title = String(snapshot.data().title || "Untitled project");
+      if (!window.confirm("Permanently delete “" + title + "”? Assigned members will immediately lose access to this project.")) return;
+    } else {
+      const [departmentSnap, publicSnap] = await Promise.all([
+        getDoc(doc(db, "departments", id)),
+        getDoc(doc(db, "publicContent", id))
+      ]);
+      if (!departmentSnap.exists() && !publicSnap.exists()) {
+        showMessage("This department no longer exists.");
+        return;
+      }
       if (publicSnap.exists() && publicSnap.data().type !== "department") {
         throw new Error("The matching public-content record is not a department. Nothing was deleted.");
       }
       const data = departmentSnap.exists() ? departmentSnap.data() : publicSnap.data();
-      const title = String(data.name || data.title || "Untitled department");
-      const assignedMembers = await getDocs(query(collection(db,"userProfiles"),where("departmentId","==",id),limit(100)));
-      if (!assignedMembers.empty) {
-        showMessage("Cannot delete " + title + ": " + assignedMembers.size + " member profile(s) still reference it. Reassign those members first.");
-        return;
-      }
+      title = String(data.name || data.title || "Untitled department");
       if (!window.confirm("Permanently delete the department “" + title + "” and its published directory entry? This cannot be undone.")) return;
-      const confirmation = window.prompt("Type the exact department name to permanently delete it:\n" + title);
-      if (confirmation !== title) { showMessage("Deletion cancelled. The department name did not match."); return; }
-      const batch = writeBatch(db);
-      if (departmentSnap.exists()) batch.delete(departmentRef);
-      if (publicSnap.exists()) batch.delete(publicRef);
-      await batch.commit();
+    }
+
+    const confirmation = window.prompt("Type the exact " + kind + " name to permanently delete it:\n" + title);
+    if (confirmation !== title) {
+      showMessage("Deletion cancelled. The name did not match.");
+      return;
+    }
+
+    // All destructive checks, permission enforcement, deletion and audit
+    // recording happen in the trusted Firebase callable, never in the browser.
+    await callMigAdminFunction("deleteOrganisationRecord", {
+      kind,
+      id,
+      confirmDelete: true
+    });
+
+    if (kind === "project") {
+      if (editingProjectId === id) resetProjectEditor();
+      showMessage("Project permanently deleted.");
+      await loadProjects();
+    } else {
       if (editingDepartmentId === id) resetDepartmentEditor();
       showMessage("Department and its public directory entry permanently deleted.");
-      await Promise.all([loadDepartments(),loadFounderPanel()]);
-    } catch(error) {
-      console.error("MIG department deletion failed:",error);
-      showMessage(error.message || "Department could not be deleted.");
+      await Promise.all([loadDepartments(), loadFounderPanel()]);
     }
+  } catch (error) {
+    console.error("MIG organisation-record deletion failed:", error);
+    showMessage(error.message || "The record could not be deleted.");
   }
 }
-
 async function loadDepartments() {
   const target = $("departmentList");
   if (!db) return;
