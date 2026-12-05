@@ -44,6 +44,56 @@ const ROLE_WORKSPACES = {
   viewer: {title:"Viewer Workspace",intro:"Explore the MIG information and project updates that have been shared with your account.",modules:[["Approved projects","View project information you are authorised to access."],["Published reports","Read approved organisational reports."],["Resources","Access published documents and learning resources."],["Announcements","Review organisation updates."]],responsibilities:["Read approved organisational information and published updates.","Use shared resources for legitimate MIG activities.","Respect access restrictions and keep internal information confidential.","Request additional access through the appropriate department lead."]}
 };
 
+const ROLE_NAVIGATION = {
+  admin: [
+    ["ADMINISTRATION", [["overview","Admin dashboard"],["organisation","Departments"],["projects","Project register"],["resources","Resource library"]]],
+    ["OPERATIONS", [["operations","Tasks & calendar"],["documents","Document centre"],["announcements","Announcements"],["chat","Communication"]]],
+    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+  ],
+  department_director: [
+    ["DEPARTMENT", [["overview","Department dashboard"],["my-workspace","My department workspace"],["organisation","Organisation directory"]]],
+    ["DELIVERY & COLLABORATION", [["resources","Department resources"],["documents","Shared documents"],["announcements","Announcements"],["chat","Communication"]]],
+    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+  ],
+  project_manager: [
+    ["PROJECT DELIVERY", [["overview","Project dashboard"],["my-workspace","My projects & tasks"],["documents","Project documents"]]],
+    ["COLLABORATION", [["resources","Resources"],["announcements","Announcements"],["chat","Communication"]]],
+    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+  ],
+  employee: [
+    ["WORKSPACE", [["overview","Overview"],["my-workspace","My work"],["profile","My profile"]]],
+    ["COLLABORATION", [["organisation","Organisation directory"],["resources","Resources"],["documents","Shared documents"],["announcements","Announcements"],["chat","Communication"]]],
+    ["ACCOUNT", [["settings","Settings"]]]
+  ],
+  hr_manager: [
+    ["PEOPLE OPERATIONS", [["overview","HR dashboard"],["my-workspace","HR workspace"],["organisation","Organisation directory"]]],
+    ["INFORMATION", [["documents","HR documents"],["resources","Resources"],["announcements","Announcements"],["chat","Communication"]]],
+    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+  ],
+  finance_manager: [
+    ["FINANCE OPERATIONS", [["overview","Finance dashboard"],["my-workspace","Finance workspace"]]],
+    ["INFORMATION", [["documents","Financial documents"],["resources","Resources"],["announcements","Announcements"]]],
+    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+  ],
+  viewer: [
+    ["WORKSPACE", [["overview","Overview"],["my-workspace","My workspace"],["profile","My profile"]]],
+    ["ORGANISATION", [["organisation","Organisation directory"],["resources","Resources"],["documents","Shared documents"],["announcements","Announcements"]]],
+    ["ACCOUNT", [["settings","Settings"]]]
+  ]
+};
+const ROLE_NAV_ICONS = {overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
+function renderRoleNavigation(role) {
+  const nav = $("sidebar")?.querySelector(".nav-list");
+  if (!nav) return;
+  const groups = ROLE_NAVIGATION[role] || ROLE_NAVIGATION.viewer;
+  nav.innerHTML = groups.map(([heading,items]) =>
+    '<div class="nav-section-label">' + escapeHtml(heading) + '</div>' +
+    items.map(([view,label]) => '<button class="nav-item" type="button" data-view="' + escapeHtml(view) + '"><span aria-hidden="true">' + (ROLE_NAV_ICONS[view] || "•") + '</span>' + escapeHtml(label) + '</button>').join("")
+  ).join("");
+  const allowed = new Set(groups.flatMap(([,items]) => items.map(([view]) => view)));
+  if (!allowed.has(currentView)) setView("overview");
+  else nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === currentView));
+}
 function showMessage(message) {
   const toast = $("message");
   toast.textContent = message;
@@ -1517,7 +1567,7 @@ async function start() {
     showStartupError("The workspace could not initialise. Check the Firebase configuration and reload.");
   }
 }
-document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
 function getActiveSidebar() {
   return isFounder ? $("founderSidebar") : $("sidebar");
