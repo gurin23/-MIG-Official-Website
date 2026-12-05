@@ -253,11 +253,12 @@ service cloud.firestore {
     match /tasks/{taskId} {
       allow read: if isActiveAdmin() || isActiveMember();
       allow create: if isActiveAdmin()
-        && request.resource.data.keys().hasAll(['title','description','assigneeUid','dueDate','status','createdBy','createdAt','updatedAt'])
-        && request.resource.data.keys().hasOnly(['title','description','assigneeUid','dueDate','status','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
         && request.resource.data.description is string && request.resource.data.description.size() <= 2000
         && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
+        && request.resource.data.assigneeUids is list && request.resource.data.assigneeUids.size() <= 30
         && request.resource.data.dueDate is string && request.resource.data.status == 'open'
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./workspace.css?v=20261204-5">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-<script type="module" src="./app.js?v=20261204-7"></script>
+<script type="module" src="./app.js?v=20261205-1"></script>
 </head>
 <body>
 <div id="loading" class="loading-screen" role="status">Verifying your MIG account…</div>
@@ -101,7 +101,7 @@
         </div>
         <div class="notice"><strong>Platform status</strong><p>This is the unified workspace foundation. Live project records, team data, announcements and role-specific tools will be connected in the next implementation stage. No sample records are being displayed.</p></div>
       </section>
-      <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="surface role-responsibilities"><div><div class="eyebrow">YOUR ROLE</div><h2>Responsibilities</h2><ul id="roleResponsibilities"></ul></div><div class="role-department"><div class="eyebrow">DEPARTMENT</div><h3 id="roleDepartmentName">Your assigned department</h3><p id="roleDepartmentSummary" class="muted">Department information will appear here.</p></div></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
+      <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="surface role-responsibilities"><div><div class="eyebrow">YOUR ROLE</div><h2>Responsibilities</h2><ul id="roleResponsibilities"></ul></div><div class="role-department"><div class="eyebrow">DEPARTMENT</div><h3 id="roleDepartmentName">Your assigned department</h3><p id="roleDepartmentSummary" class="muted">Department information will appear here.</p></div></div><div class="project-register-heading"><div><h2>My assigned tasks</h2><p class="muted">Work assigned directly to your MIG account.</p></div></div><div id="myAssignedTaskList" class="announcement-list"><div class="surface empty-state">Loading your assigned tasks…</div></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
       <section class="view" id="view-profile">
         <div class="page-heading"><div class="eyebrow">ACCOUNT</div><h1>My profile</h1><p class="muted">Your authenticated account information.</p></div>
         <div class="surface profile-panel"><div class="profile-avatar" id="profileAvatar">M</div><div><h2 id="profileName">Loading…</h2><p class="muted" id="profileEmail">—</p><span class="role-pill" id="profileRole">Checking access</span></div></div>
@@ -214,7 +214,7 @@
         <form id="taskForm" class="surface module-form" hidden>
           <h2>Create a task</h2><label for="taskTitle">Task title</label><input id="taskTitle" maxlength="140" required>
           <label for="taskDescription">Description</label><textarea id="taskDescription" rows="3" maxlength="2000"></textarea>
-          <label for="taskAssignee">Assignee UID (optional)</label><input id="taskAssignee" maxlength="128" placeholder="Member UID">
+          <div class="project-team-picker"><div class="project-team-picker-heading"><label for="taskAssigneeSearch">Assign to approved members</label><span class="muted" id="taskAssigneeCount">0 selected</span></div><input id="taskAssigneeSearch" type="search" autocomplete="off" placeholder="Search members by name or email"><div id="taskAssigneeSelected" class="member-selection-chips"><span class="muted">No members selected.</span></div><div id="taskAssigneePicker" class="member-picker-list" aria-label="Select task assignees"><p class="muted">Loading approved members…</p></div><p class="muted">The Founder can assign a task to several approved members.</p></div>
           <label for="taskDueDate">Due date</label><input id="taskDueDate" type="date">
           <button class="primary-link" type="submit">Create task</button>
         </form>

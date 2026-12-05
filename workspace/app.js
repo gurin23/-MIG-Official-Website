@@ -19,6 +19,8 @@ let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
 let selectedProjectTeamUids = new Set();
+let editingProjectTeamUids = [];
+let selectedTaskAssigneeUids = new Set();
 let memberDirectoryUnsubscribe = null;
 let ownProfileUnsubscribe = null;
 let ownAdminMarkerUnsubscribe = null;
@@ -56,11 +58,11 @@ function setView(name) {
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (name === "projects" && isFounder && !memberDirectoryUnsubscribe) loadFounderPanel();
-  if (name === "my-workspace") loadMyProjects();
+  if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
-  if (name === "operations") { loadTasks(); loadCalendarEvents(); }
+  if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
@@ -123,6 +125,23 @@ function renderRoleWorkspace(role) {
       $("roleDepartmentName").textContent = String(data.name || data.title || "Assigned department");
       $("roleDepartmentSummary").textContent = String(data.summary || "This department has not published a purpose statement yet.");
     }).catch(error => console.warn("Department workspace details unavailable:",error));
+  }
+}
+async function loadMyAssignedTasks() {
+  const target = $("myAssignedTaskList");
+  if (!target || !db || !auth?.currentUser) return;
+  if (currentRole === "founder" || currentRole === "admin") {
+    target.innerHTML = '<div class="surface empty-state">Use Tasks & Calendar to manage organisation-wide tasks.</div>';
+    return;
+  }
+  target.innerHTML = '<div class="surface empty-state">Loading your assigned tasks…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"tasks"),where("assigneeUids","array-contains",auth.currentUser.uid),limit(50)));
+    const items = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status || "open")}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder assigns work to your account, it will appear here.</p></div>';
+  } catch(error) {
+    console.error("MIG personal task list failed:",error);
+    target.innerHTML = `<div class="surface empty-state"><h3>Your task list is unavailable</h3><p>${escapeHtml(error.code || error.message || "Check your account permissions.")}</p></div>`;
   }
 }
 async function loadMyProjects() {
@@ -259,6 +278,7 @@ async function loadFounderPanel() {
           `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
         renderMemberRows();
         renderProjectMemberPicker();
+        renderTaskAssigneePicker();
       },
       error => {
         console.error("Founder live member directory failed:", error);
@@ -450,6 +470,7 @@ async function loadProjects() {
 }
 function resetProjectEditor() {
   editingProjectId = null;
+  editingProjectTeamUids = [];
   $("projectForm").reset();
   selectedProjectTeamUids.clear();
   renderProjectMemberPicker();
@@ -465,6 +486,7 @@ async function editProject(id) {
     if (!snapshot.exists()) { showMessage("This project could not be found."); return; }
     const data = snapshot.data();
     editingProjectId = id;
+    editingProjectTeamUids = Array.isArray(data.teamUids) ? [...data.teamUids] : [];
     $("projectTitle").value = String(data.title || "");
     $("projectSummary").value = String(data.summary || "");
     $("projectDiscipline").value = data.discipline || "other";
@@ -503,7 +525,7 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
-  const teamUids = [...selectedProjectTeamUids].slice(0,30);
+  const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
@@ -1200,10 +1222,51 @@ async function loadDocuments() {
   }
 }
 async function createTask(event) {
-  event.preventDefault(); if(!isOrgAdmin)return;
-  const title=$("taskTitle").value.trim(); if(!title)return;
-  try{await addDoc(collection(db,"tasks"),{title,description:$("taskDescription").value.trim(),assigneeUid:$("taskAssignee").value.trim(),dueDate:$("taskDueDate").value,status:"open",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});$("taskForm").reset();await loadTasks();showMessage("Task created.");}
-  catch(error){console.error(error);showMessage("Task could not be created. Check administrator access.");}
+  event.preventDefault();
+  if (!isOrgAdmin || !auth?.currentUser) return;
+  const title = $("taskTitle").value.trim();
+  if (!title) return;
+  const assigneeUids = isFounder
+    ? [...selectedTaskAssigneeUids].filter(uid => activeProjectMembers().some(member => member.uid === uid)).slice(0,30)
+    : [];
+  try {
+    await addDoc(collection(db,"tasks"),{
+      title,
+      description:$("taskDescription").value.trim(),
+      assigneeUid:assigneeUids[0] || "",
+      assigneeUids,
+      dueDate:$("taskDueDate").value,
+      status:"open",
+      createdBy:auth.currentUser.uid,
+      createdAt:serverTimestamp(),
+      updatedAt:serverTimestamp()
+    });
+    $("taskForm").reset();
+    selectedTaskAssigneeUids.clear();
+    renderTaskAssigneePicker();
+    await loadTasks();
+    showMessage("Task created and assigned to the selected members.");
+  } catch(error) {
+    console.error("MIG task creation failed:",error);
+    showMessage(error.message || "Task could not be created. Check administrator access.");
+  }
+}
+function renderTaskAssigneePicker() {
+  const host = $("taskAssigneePicker");
+  if (!host) return;
+  if (!isFounder) {
+    host.innerHTML = '<p class="muted">Task assignment is managed by the Founder.</p>';
+    return;
+  }
+  const term = $("taskAssigneeSearch").value.trim().toLowerCase();
+  const eligible = activeProjectMembers();
+  const selected = eligible.filter(member => selectedTaskAssigneeUids.has(member.uid));
+  $("taskAssigneeCount").textContent = `${selected.length} selected`;
+  $("taskAssigneeSelected").innerHTML = selected.length
+    ? selected.map(member => `<span class="member-selection-chip">${escapeHtml(member.displayName || member.email)}<button type="button" data-remove-task-assignee="${escapeHtml(member.uid)}" aria-label="Remove ${escapeHtml(member.displayName || member.email)}">×</button></span>`).join("")
+    : '<span class="muted">No members selected.</span>';
+  const visible = eligible.filter(member => `${member.displayName} ${member.email}`.toLowerCase().includes(term));
+  host.innerHTML = visible.length ? visible.map(member => `<label class="member-picker-option"><input type="checkbox" data-task-assignee="${escapeHtml(member.uid)}" ${selectedTaskAssigneeUids.has(member.uid) ? "checked" : ""}><span><strong>${escapeHtml(member.displayName || "Unnamed member")}</strong><small>${escapeHtml(member.email)} · ${escapeHtml(member.role.replaceAll("_"," "))}</small></span></label>`).join("") : '<p class="muted">No approved members match that search.</p>';
 }
 async function createCalendarEvent(event) {
   event.preventDefault();if(!isOrgAdmin)return;
@@ -1533,6 +1596,9 @@ $("memberRows").addEventListener("click", (event) => {
   if (button) runMemberAction(button);
 });
 $("taskForm")?.addEventListener("submit",createTask);
+$("taskAssigneeSearch")?.addEventListener("input",renderTaskAssigneePicker);
+$("taskAssigneePicker")?.addEventListener("change",event=>{const input=event.target.closest("[data-task-assignee]");if(!input)return;if(input.checked)selectedTaskAssigneeUids.add(input.dataset.taskAssignee);else selectedTaskAssigneeUids.delete(input.dataset.taskAssignee);renderTaskAssigneePicker();});
+$("taskAssigneeSelected")?.addEventListener("click",event=>{const button=event.target.closest("[data-remove-task-assignee]");if(!button)return;selectedTaskAssigneeUids.delete(button.dataset.removeTaskAssignee);renderTaskAssigneePicker();});
 $("eventForm")?.addEventListener("submit",createCalendarEvent);
 $("documentForm")?.addEventListener("submit",createDocumentLink);
 $("refreshTasks")?.addEventListener("click",loadTasks);

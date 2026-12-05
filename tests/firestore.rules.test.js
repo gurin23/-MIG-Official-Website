@@ -468,7 +468,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(getDoc(doc(memberDb, "calendarEvents", "team-meeting")));
     await assertSucceeds(getDoc(doc(memberDb, "documents", "handbook")));
     await assertFails(setDoc(doc(memberDb, "tasks", "member-task"), {
-      title: "Unauthorised", description: "", assigneeUid: MEMBER_UID, dueDate: "",
+      title: "Unauthorised", description: "", assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "",
       status: "open", createdBy: MEMBER_UID, createdAt: new Date(), updatedAt: new Date()
     }));
   });
@@ -476,7 +476,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
   it("allows an active Administrator to create valid operational records", async () => {
     const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
     await assertSucceeds(setDoc(doc(adminDb, "tasks", "approved-task"), {
-      title: "Prepare weekly report", description: "Collect updates", assigneeUid: MEMBER_UID,
+      title: "Prepare weekly report", description: "Collect updates", assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID],
       dueDate: "2026-12-10", status: "open", createdBy: ADMIN_UID,
       createdAt: new Date(), updatedAt: new Date()
     }));
