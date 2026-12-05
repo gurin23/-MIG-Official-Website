@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
 // Permanent deletion is limited to projects and Founder-controlled departments.
-const ENABLE_PROJECT_DEPARTMENT_DELETE = true;
+const ENABLE_PROJECT_DEPARTMENT_DELETE = Boolean(adminGatewayUrl);
 // Resources remain archive/unpublish-only in this release.
 const ENABLE_PERMANENT_DELETE = false;
 let auth;
