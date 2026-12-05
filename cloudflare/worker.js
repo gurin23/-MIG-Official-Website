@@ -116,6 +116,7 @@ async function verifyFirebaseUser(request, env) {
     throw fail("unauthenticated", "Your Firebase session is invalid or expired. Sign in again.", 401);
   }
   if (user.disabled === true) throw fail("permission-denied", "This account is disabled.", 403);
+  if (user.emailVerified !== true) throw fail("permission-denied", "A verified email address is required for privileged MIG actions.", 403);
   return { uid: user.localId, email: String(user.email).trim().toLowerCase() };
 }
 
@@ -193,11 +194,10 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
       name: auditName,
       fields: {
         actorUid: stringValue(actor.uid),
-        targetType: stringValue(kind),
-        targetId: stringValue(id),
+        targetUid: stringValue(""),
         action: stringValue(kind + ".deleted"),
         before: mapValue(before),
-        after: { nullValue: null },
+        after: mapValue({}),
         createdAt: timestampValue(now)
       }
     },
