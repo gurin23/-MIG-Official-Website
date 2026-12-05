@@ -137,7 +137,7 @@ async function loadMyProjects() {
     renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here automatically.","project");
   }, error => {
     console.error("MIG assigned project listener failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Your account may not yet have project access configured. Ask the project lead to confirm your assignment.</p></div>';
+    target.innerHTML = `<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Firestore returned ${escapeHtml(error.code || "an error")}: ${escapeHtml(error.message || "Could not load assigned projects.")}</p><p>Confirm that your membership is active and that the project includes your exact account UID in its team member list.</p></div>`;
   });
 }
 function showWorkspace() {
@@ -624,7 +624,7 @@ async function loadDepartments() {
     renderPublishedCards(target,items,"No departments available","The organisation directory has no department records yet.","department");
   } catch (error) {
     console.error("MIG departments failed:",error);
-    target.innerHTML = '<div class="surface empty-state"><h2>Department register unavailable</h2><p>Could not load departments from Firestore. Check Administrator access and Firestore permissions.</p></div>';
+    target.innerHTML = `<div class="surface empty-state"><h2>Department register unavailable</h2><p>Firestore returned ${escapeHtml(error.code || "an error")}: ${escapeHtml(error.message || "Could not load departments.")}</p><p>Check the signed-in account's active Administrator marker and the deployed department/publicContent rules.</p></div>`;
     showMessage(error.message || "Could not load departments.");
   }
 }
