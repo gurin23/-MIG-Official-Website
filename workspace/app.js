@@ -19,6 +19,7 @@ let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
 let selectedProjectTeamUids = new Set();
+let editingProjectTeamUids = [];
 let selectedTaskAssigneeUids = new Set();
 let memberDirectoryUnsubscribe = null;
 let ownProfileUnsubscribe = null;
@@ -469,6 +470,7 @@ async function loadProjects() {
 }
 function resetProjectEditor() {
   editingProjectId = null;
+  editingProjectTeamUids = [];
   $("projectForm").reset();
   selectedProjectTeamUids.clear();
   renderProjectMemberPicker();
@@ -484,6 +486,7 @@ async function editProject(id) {
     if (!snapshot.exists()) { showMessage("This project could not be found."); return; }
     const data = snapshot.data();
     editingProjectId = id;
+    editingProjectTeamUids = Array.isArray(data.teamUids) ? [...data.teamUids] : [];
     $("projectTitle").value = String(data.title || "");
     $("projectSummary").value = String(data.summary || "");
     $("projectDiscipline").value = data.discipline || "other";
@@ -522,7 +525,7 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
-  const teamUids = [...selectedProjectTeamUids].slice(0,30);
+  const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
