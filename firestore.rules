@@ -21,7 +21,8 @@ service cloud.firestore {
         && request.auth.token.email != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email is string
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email.lower() == request.auth.token.email.lower()
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.accessLevel == "administrator"
       );
     }
