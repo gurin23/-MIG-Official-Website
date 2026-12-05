@@ -560,6 +560,7 @@ async function createProject(event) {
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
   const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
+  if (isFounder && memberDirectoryState !== "ready") { showMessage("The approved member directory is still loading or unavailable. Wait for it to load before saving a project team."); return; }
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
