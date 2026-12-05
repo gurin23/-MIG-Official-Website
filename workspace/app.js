@@ -90,6 +90,99 @@ const ROLE_NAVIGATION = {
   ]
 };
 const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
+
+const FOUNDER_NAVIGATION = [
+  ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
+  ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
+  ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
+];
+const FOUNDER_MODULES = {
+  "organisation-performance": {title:"Organisation Performance",description:"Founder Office register for organisation-wide performance reviews and decisions.",section:"organisation_performance"},
+  "strategic-objectives": {title:"Strategic Objectives",description:"Record MIG strategic objectives, owners, measures and progress.",section:"strategic_objectives"},
+  "leadership-directory": {title:"Leadership Directory",description:"Maintain leadership appointments and responsibilities.",section:"leadership_directory"},
+  "all-tasks": {title:"All Tasks",description:"Organisation task oversight. Operational task assignments remain in the Tasks & Calendar module.",section:"founder_task_register"},
+  "reports-analytics": {title:"Reports & Analytics",description:"Register formal reports and analytical findings for the Founder Office.",section:"reports_analytics"},
+  "policies-constitution": {title:"Policies & Constitution",description:"Maintain official policy and constitutional document records and their approved links.",section:"policies_constitution"},
+  "approvals": {title:"Approvals",description:"Record approval requests, decisions and supporting notes. This register does not replace any separately enforced approval workflow.",section:"approvals"},
+  "audit-logs": {title:"Audit Logs",description:"Read the platform audit history recorded by existing Founder-controlled workflows.",section:"audit_logs"},
+  "financial-overview": {title:"Financial Overview",description:"Record financial summaries and references. This is not a live bank feed or accounting ledger.",section:"financial_overview"},
+  "organisation-settings": {title:"Organisation Settings",description:"Maintain Founder-controlled organisation settings and operating notes.",section:"organisation_settings"}
+};
+const FOUNDER_NAV_ICONS = {"overview":"◫","organisation-performance":"◷","strategic-objectives":"◎","founder":"◎","leadership-directory":"♙","organisation":"⌂","projects":"◇","resources":"▤","all-tasks":"▣","reports-analytics":"▤","announcements":"✦","chat":"◉","policies-constitution":"▧","approvals":"✓","audit-logs":"≡","financial-overview":"₦","organisation-settings":"⚙","profile":"◎","sign-out":"↪"};
+function renderFounderNavigation() {
+  const sidebar = $("founderSidebar");
+  const nav = sidebar?.querySelector(".founder-nav-list");
+  if (!sidebar || !nav) return;
+  const label = sidebar.querySelector(".workspace-label");
+  if (label) label.textContent = "FOUNDER WORKSPACE";
+  let identity = sidebar.querySelector(".founder-identity");
+  if (!identity) {
+    identity = document.createElement("div");
+    identity.className = "founder-identity";
+    nav.before(identity);
+  }
+  identity.innerHTML = "<strong>Founder</strong><span>Executive Office</span>";
+  nav.innerHTML = FOUNDER_NAVIGATION.map(([heading,items]) =>
+    '<div class="nav-section-label">' + escapeHtml(heading) + '</div>' +
+    items.map(([view,label]) => '<button class="nav-item" type="button" data-view="' + escapeHtml(view) + '"><span aria-hidden="true">' + (FOUNDER_NAV_ICONS[view] || "•") + '</span>' + escapeHtml(label) + '</button>').join("")
+  ).join("");
+  nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active",item.dataset.view === currentView));
+}
+function ensureFounderModuleView(name) {
+  const config = FOUNDER_MODULES[name];
+  if (!config) return null;
+  let view = $("view-" + name);
+  if (view) return view;
+  const host = document.querySelector(".content-area");
+  if (!host) return null;
+  view = document.createElement("section");
+  view.className = "view";
+  view.id = "view-" + name;
+  view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>' + escapeHtml(config.title) + '</h1><p class="muted">' + escapeHtml(config.description) + '</p></div>' +
+    '<form class="surface module-form founder-record-form" data-founder-record-form="' + escapeHtml(name) + '">' +
+    '<h2>Add a record</h2><label>Title</label><input name="title" maxlength="140" required><label>Details / summary</label><textarea name="summary" maxlength="3000" rows="4" required></textarea>' +
+    '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
+    '<button class="primary-link" type="submit">Save to MIG records</button></form>' +
+    '<div class="module-toolbar"><h2>Saved records</h2><button class="primary-link" type="button" data-refresh-founder-records="' + escapeHtml(name) + '">Refresh</button></div>' +
+    '<div class="module-list" data-founder-record-list="' + escapeHtml(name) + '"><div class="surface empty-state">Loading records…</div></div>';
+  host.append(view);
+  return view;
+}
+async function loadFounderModuleRecords(name) {
+  const config = FOUNDER_MODULES[name];
+  const target = document.querySelector('[data-founder-record-list="' + name + '"]');
+  if (!config || !target || !db || !isFounder) return;
+  target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"records"),where("section","==",config.section),limit(100)));
+    const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
+    rows.sort((a,b) => (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0));
+    target.innerHTML = rows.length ? rows.map(row => '<article class="surface operation-card"><div class="operation-meta"><span>' + escapeHtml(String(row.status || "active").replaceAll("_"," ")) + '</span><span>' + escapeHtml(row.updatedAt?.toDate?.().toLocaleString?.() || row.createdAt?.toDate?.().toLocaleString?.() || "Date unavailable") + '</span></div><h3>' + escapeHtml(row.title || "Untitled record") + '</h3><p>' + escapeHtml(row.summary || "") + '</p></article>').join("") : '<div class="surface empty-state"><h3>No records yet</h3><p>Create the first official record using the form above. No sample data is inserted.</p></div>';
+  } catch(error) {
+    console.error("Founder module records unavailable:",name,error);
+    target.innerHTML = '<div class="surface empty-state"><h3>Records could not load</h3><p>' + escapeHtml(error.code || error.message || "Check Firestore access.") + '</p></div>';
+  }
+}
+async function saveFounderModuleRecord(form) {
+  const name = form.dataset.founderRecordForm;
+  const config = FOUNDER_MODULES[name];
+  if (!config || !isFounder || !auth?.currentUser) throw new Error("Founder access is required.");
+  const data = new FormData(form);
+  const title = String(data.get("title") || "").trim();
+  const summary = String(data.get("summary") || "").trim();
+  if (!title || !summary) throw new Error("Enter a title and details before saving.");
+  await addDoc(collection(db,"records"),{
+    section:config.section,title,summary,status:String(data.get("status") || "active"),
+    createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid,
+    createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+  });
+  form.reset();
+  showMessage("Record saved to the MIG database.");
+  await loadFounderModuleRecords(name);
+}
+
 function renderRoleNavigation(role) {
   const nav = $("sidebar")?.querySelector(".nav-list");
   if (!nav) return;
@@ -113,7 +206,9 @@ function setView(name) {
     const allowedViews = new Set((ROLE_NAVIGATION[currentRole] || ROLE_NAVIGATION.viewer).flatMap(([,items]) => items.map(([view]) => view)));
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
-  const target = document.getElementById("view-" + name);
+  if (name === "sign-out") { handleSignOut(); return; }
+  let target = document.getElementById("view-" + name);
+  if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target) { showMessage("This workspace section is not available yet."); return; }
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
@@ -122,6 +217,8 @@ function setView(name) {
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
+  if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
+  if (name === "all-tasks") { loadTasks(); }
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (name === "projects") loadProjects();
@@ -161,7 +258,8 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("workspace").classList.toggle("founder-mode", isFounder);
   setOptionalHidden("sidebar", isFounder);
   setOptionalHidden("founderSidebar", !isFounder);
-  if (!isFounder) renderRoleNavigation(currentRole);
+  if (isFounder) renderFounderNavigation();
+  else renderRoleNavigation(currentRole);
   setOptionalHidden("chatNav", !(isFounder || (profile && profile.status === "active")));
   setOptionalHidden("announcementsNav", !(isFounder || (profile && profile.status === "active")));
   window.migIsFounder = isFounder;
@@ -1792,5 +1890,17 @@ async function handleSignOut() {
 }
 $("signOutSidebar")?.addEventListener("click", handleSignOut);
 $("signOutHeader")?.addEventListener("click", handleSignOut);
+document.addEventListener("submit",event=>{
+  const form=event.target.closest("[data-founder-record-form]");
+  if(!form)return;
+  event.preventDefault();
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit)submit.disabled=true;
+  saveFounderModuleRecord(form).catch(error=>{console.error("Founder record save failed:",error);showMessage(error.message || "Record could not be saved.");}).finally(()=>{if(submit)submit.disabled=false;});
+});
+document.addEventListener("click",event=>{
+  const refresh=event.target.closest("[data-refresh-founder-records]");
+  if(refresh)loadFounderModuleRecords(refresh.dataset.refreshFounderRecords);
+});
 setupMigDisciplineSelect();
 start();
