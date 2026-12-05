@@ -6,7 +6,9 @@ import { firebaseConfig, firebaseReady } from "../firebase-config.js";
 const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
-// Keep destructive UI hidden until the trusted callable has been deployed and verified in production.
+// Permanent deletion is limited to projects and Founder-controlled departments.
+const ENABLE_PROJECT_DEPARTMENT_DELETE = true;
+// Resources remain archive/unpublish-only in this release.
 const ENABLE_PERMANENT_DELETE = false;
 let auth;
 let db;
@@ -473,7 +475,7 @@ function renderProjects(projects) {
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
       <p class="muted project-team-summary"><strong>Team (${teamUids.length}):</strong> ${escapeHtml(teamNames.join(", ") || "No members assigned")}</p>
-      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button>${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button>` : ""}</div>
+      <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button>${ENABLE_PROJECT_DEPARTMENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button>` : ""}</div>
     </article>`;
   }).join("");
 }
@@ -619,7 +621,7 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     let actions = "";
     if (isOrgAdmin && kind === "department") {
       const archived = item.active === false;
-      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="department" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
+      actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-department="${escapeHtml(item.id)}">Edit</button>${archived ? `<button type="button" class="table-action approve" data-restore-department="${escapeHtml(item.id)}">Restore</button>` : `<button type="button" class="table-action reject" data-archive-department="${escapeHtml(item.id)}">Archive</button>`}${isFounder && ENABLE_PROJECT_DEPARTMENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="department" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
     } else if (isOrgAdmin && kind === "resource") {
       const unpublished = item.published === false;
       actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="resource" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
@@ -628,8 +630,61 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
     return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
-async function deleteOrganisationRecord() {
-  showMessage("Permanent deletion is disabled. Records can be archived instead.");
+async function deleteOrganisationRecord(kind, id) {
+  if (!ENABLE_PROJECT_DEPARTMENT_DELETE || !isOrgAdmin || !db || !id) return;
+  if (kind === "project") {
+    try {
+      const ref = doc(db,"projects",id);
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists()) { showMessage("This project no longer exists."); return; }
+      const title = String(snapshot.data().title || "Untitled project");
+      if (!window.confirm("Permanently delete “" + title + "”? Assigned members will immediately lose access to this project.")) return;
+      const confirmation = window.prompt("Type the exact project name to permanently delete it:\n" + title);
+      if (confirmation !== title) { showMessage("Deletion cancelled. The project name did not match."); return; }
+      await deleteDoc(ref);
+      if (editingProjectId === id) resetProjectEditor();
+      showMessage("Project permanently deleted.");
+    } catch(error) {
+      console.error("MIG project deletion failed:",error);
+      showMessage(error.message || "Project could not be deleted.");
+    }
+    return;
+  }
+
+  if (kind === "department") {
+    // Department deletion is Founder-only because checking member references
+    // requires access to the protected userProfiles directory.
+    if (!isFounder) { showMessage("Only the Founder can permanently delete a department."); return; }
+    try {
+      const departmentRef = doc(db,"departments",id);
+      const publicRef = doc(db,"publicContent",id);
+      const [departmentSnap, publicSnap] = await Promise.all([getDoc(departmentRef),getDoc(publicRef)]);
+      if (!departmentSnap.exists() && !publicSnap.exists()) { showMessage("This department no longer exists."); return; }
+      if (publicSnap.exists() && publicSnap.data().type !== "department") {
+        throw new Error("The matching public-content record is not a department. Nothing was deleted.");
+      }
+      const data = departmentSnap.exists() ? departmentSnap.data() : publicSnap.data();
+      const title = String(data.name || data.title || "Untitled department");
+      const assignedMembers = await getDocs(query(collection(db,"userProfiles"),where("departmentId","==",id),limit(100)));
+      if (!assignedMembers.empty) {
+        showMessage("Cannot delete " + title + ": " + assignedMembers.size + " member profile(s) still reference it. Reassign those members first.");
+        return;
+      }
+      if (!window.confirm("Permanently delete the department “" + title + "” and its published directory entry? This cannot be undone.")) return;
+      const confirmation = window.prompt("Type the exact department name to permanently delete it:\n" + title);
+      if (confirmation !== title) { showMessage("Deletion cancelled. The department name did not match."); return; }
+      const batch = writeBatch(db);
+      if (departmentSnap.exists()) batch.delete(departmentRef);
+      if (publicSnap.exists()) batch.delete(publicRef);
+      await batch.commit();
+      if (editingDepartmentId === id) resetDepartmentEditor();
+      showMessage("Department and its public directory entry permanently deleted.");
+      await Promise.all([loadDepartments(),loadFounderPanel()]);
+    } catch(error) {
+      console.error("MIG department deletion failed:",error);
+      showMessage(error.message || "Department could not be deleted.");
+    }
+  }
 }
 
 async function loadDepartments() {
