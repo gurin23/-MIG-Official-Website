@@ -22,6 +22,7 @@ let selectedProjectTeamUids = new Set();
 let editingProjectTeamUids = [];
 let selectedTaskAssigneeUids = new Set();
 let memberDirectoryUnsubscribe = null;
+let memberDirectoryState = "idle";
 let ownProfileUnsubscribe = null;
 let ownAdminMarkerUnsubscribe = null;
 let projectsUnsubscribe = null;
@@ -57,7 +58,7 @@ function setView(name) {
   $("pageTitle").textContent = labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
-  if (name === "projects" && isFounder && !memberDirectoryUnsubscribe) loadFounderPanel();
+  if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
@@ -156,7 +157,7 @@ async function loadMyProjects() {
     renderPublishedCards(target,assigned,"No project assignments yet","When a project manager or Founder adds your account to a project team, it will appear here automatically.","project");
   }, error => {
     console.error("MIG assigned project listener failed:",error);
-    target.innerHTML = `<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Firestore returned ${escapeHtml(error.code || "an error")}: ${escapeHtml(error.message || "Could not load assigned projects.")}</p><p>Confirm that your membership is active and that the project includes your exact account UID in its team member list.</p></div>`;
+    target.innerHTML = `<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Firestore returned ${escapeHtml(error.code || "an error")}: ${escapeHtml(error.message || "Could not load assigned projects.")}</p><p>Check that your membership is approved and that your signed-in account UID is included in the project team. Ask the Founder to compare the UID shown on your profile with the project assignment.</p><button type="button" class="table-action" id="retryMyProjects">Retry project assignments</button></div>`;
   });
 }
 function showWorkspace() {
@@ -201,22 +202,41 @@ function departmentOptions(selected) {
   return '<option value="">No department</option>' + departments.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===selected?"selected":""}>${escapeHtml(d.name)}</option>`).join("");
 }
 function activeProjectMembers() {
-  return memberCache.filter(member => member.status === "active" && member.uid !== auth?.currentUser?.uid);
+  return memberCache.filter(member => member.status === "active");
 }
 function renderProjectMemberPicker() {
   const host = $("projectTeamPicker");
   if (!host) return;
-  const term = $("projectTeamSearch").value.trim().toLowerCase();
+  const search = $("projectTeamSearch");
+  const term = search ? search.value.trim().toLowerCase() : "";
   const eligible = activeProjectMembers();
   const visible = eligible.filter(member => `${member.displayName} ${member.email}`.toLowerCase().includes(term));
-  const selected = eligible.filter(member => selectedProjectTeamUids.has(member.uid));
-  $("projectTeamCount").textContent = `${selected.length} selected`;
-  $("projectTeamSelected").innerHTML = selected.length ? selected.map(member => `<span class="member-selection-chip">${escapeHtml(member.displayName || member.email)}<button type="button" data-remove-project-member="${escapeHtml(member.uid)}" aria-label="Remove ${escapeHtml(member.displayName || member.email)}">×</button></span>`).join("") : '<span class="muted">No team members selected yet.</span>';
-  if (!eligible.length) { host.innerHTML = '<p class="muted">Approved member selection is available to the Founder. The member directory is not available to this account.</p>'; return; }
+  const selectedIds = [...selectedProjectTeamUids];
+  const selectedMembers = selectedIds.map(uid => memberCache.find(member => member.uid === uid));
+  $("projectTeamCount").textContent = `${selectedIds.length} selected`;
+  $("projectTeamSelected").innerHTML = selectedIds.length ? selectedIds.map((uid,index) => {
+    const member = selectedMembers[index];
+    const label = member ? (member.displayName || member.email || uid) : `Previously assigned member (${uid.slice(0,8)}…)`;
+    return `<span class="member-selection-chip">${escapeHtml(label)}<button type="button" data-remove-project-member="${escapeHtml(uid)}" aria-label="Remove ${escapeHtml(label)}">×</button></span>`;
+  }).join("") : '<span class="muted">No team members selected yet.</span>';
+  if (memberDirectoryState === "loading" || memberDirectoryState === "idle") {
+    host.innerHTML = '<p class="muted">Loading approved member accounts… Existing project assignments will be preserved.</p>';
+    return;
+  }
+  if (memberDirectoryState === "error") {
+    host.innerHTML = '<p class="muted">The approved member directory could not load. Existing assignments are preserved, but new member selection is unavailable. Open Founder Control Centre and retry.</p>';
+    return;
+  }
+  if (!eligible.length) {
+    host.innerHTML = '<p class="muted">No approved member accounts are available yet. Approve members in Founder Control Centre first.</p>';
+    return;
+  }
   host.innerHTML = visible.length ? visible.map(member => `<label class="member-picker-option"><input type="checkbox" data-project-member="${escapeHtml(member.uid)}" ${selectedProjectTeamUids.has(member.uid) ? "checked" : ""}><span><strong>${escapeHtml(member.displayName || "Unnamed member")}</strong><small>${escapeHtml(member.email)} · ${escapeHtml(member.role.replaceAll("_"," ") || "Member")}</small></span></label>`).join("") : '<p class="muted">No approved members match that search.</p>';
 }
 function setProjectTeamSelection(uids) {
-  selectedProjectTeamUids = new Set(activeProjectMembers().filter(member => uids.includes(member.uid)).map(member => member.uid));
+  // Preserve stored IDs even while the asynchronous member directory is loading.
+  // Filtering against an empty cache here previously erased project teams on edit.
+  selectedProjectTeamUids = new Set((Array.isArray(uids) ? uids : []).filter(uid => typeof uid === "string" && uid).slice(0,30));
   renderProjectMemberPicker();
 }
 
@@ -248,6 +268,8 @@ function renderMemberRows() {
 }
 async function loadFounderPanel() {
   if (!db || !auth?.currentUser || !isFounder) return;
+  memberDirectoryState = "loading";
+  renderProjectMemberPicker();
 
   $("memberRows").innerHTML = '<tr><td colspan="5">Loading member directory…</td></tr>';
   $("auditRows").innerHTML = '<tr><td colspan="4">Loading audit history…</td></tr>';
@@ -274,20 +296,29 @@ async function loadFounderPanel() {
               : null
           };
         }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        memberDirectoryState = "ready";
         $("memberCount").textContent =
           `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
         renderMemberRows();
         renderProjectMemberPicker();
+        if (projectsUnsubscribe) loadProjects();
         renderTaskAssigneePicker();
       },
       error => {
         console.error("Founder live member directory failed:", error);
+        memberDirectoryState = "error";
+        memberCache = [];
+        if (memberDirectoryUnsubscribe) memberDirectoryUnsubscribe();
+        memberDirectoryUnsubscribe = null;
+        renderProjectMemberPicker();
         $("memberCount").textContent = "Member directory unavailable";
         $("memberRows").innerHTML = '<tr><td colspan="5">The live member directory could not connect. Check Founder access and Firestore rules.</td></tr>';
       }
     );
   } catch (error) {
     console.error("Founder member directory failed:", error);
+    memberDirectoryState = "error";
+    memberDirectoryUnsubscribe = null;
     memberCache = [];
     $("memberCount").textContent = "Member directory unavailable";
     $("memberRows").innerHTML =
@@ -435,10 +466,13 @@ function renderProjects(projects) {
   $("projectList").innerHTML = projects.map(project => {
     const status = ["proposed","active","paused","completed","archived"].includes(project.status) ? project.status : "proposed";
     const discipline = String(project.discipline || "other").replaceAll("_"," ");
+    const teamUids = Array.isArray(project.teamUids) ? project.teamUids : [];
+    const teamNames = teamUids.map(uid => memberCache.find(member => member.uid === uid)?.displayName || memberCache.find(member => member.uid === uid)?.email || `Member ${uid.slice(0,8)}…`);
     return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
       <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
+      <p class="muted project-team-summary"><strong>Team (${teamUids.length}):</strong> ${escapeHtml(teamNames.join(", ") || "No members assigned")}</p>
       <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button>${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button>` : ""}</div>
     </article>`;
   }).join("");
@@ -548,7 +582,7 @@ async function createProject(event) {
     await loadProjects();
   } catch(error) {
     console.error("MIG project save failed:",error);
-    showMessage(error.message || "Project could not be saved.");
+    showMessage(`Project save failed (${error.code || "unknown"}): ${error.message || "Check project permissions and try again."}`);
   } finally {
     submit.disabled = false;
   }
@@ -1576,6 +1610,7 @@ $("resourceList").addEventListener("click", event => {
 $("memberSearch").addEventListener("input", renderMemberRows);
 $("memberStatusFilter").addEventListener("change", renderMemberRows);
 $("projectTeamSearch").addEventListener("input", renderProjectMemberPicker);
+$("myProjectList")?.addEventListener("click",event=>{if(event.target.closest("#retryMyProjects"))loadMyProjects();});
 $("projectTeamPicker").addEventListener("change", event => {
   const checkbox = event.target.closest("[data-project-member]");
   if (!checkbox) return;
