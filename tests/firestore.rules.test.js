@@ -7,7 +7,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection } = require("firebase/firestore");
+const { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, query, where } = require("firebase/firestore");
 
 const PROJECT_ID = "demo-mig-stage4";
 const FOUNDER_UID = "founder-uid";
@@ -460,6 +460,15 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const db = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(getDoc(doc(db, "projects", "assigned-project")));
     await assertFails(getDoc(doc(db, "projects", "private-project")));
+  });
+
+  it("allows a member workspace query to return only projects containing that member UID", async () => {
+    const db = userDb(MEMBER_UID, "member@example.test");
+    const result = await assertSucceeds(getDocs(query(
+      collection(db, "projects"),
+      where("teamUids", "array-contains", MEMBER_UID)
+    )));
+    assert.deepEqual(result.docs.map(item => item.id), ["assigned-project"]);
   });
 
   it("allows approved members to read shared tasks, events and documents but not create them", async () => {
