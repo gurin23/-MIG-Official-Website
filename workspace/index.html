@@ -214,7 +214,7 @@
         <form id="taskForm" class="surface module-form" hidden>
           <h2>Create a task</h2><label for="taskTitle">Task title</label><input id="taskTitle" maxlength="140" required>
           <label for="taskDescription">Description</label><textarea id="taskDescription" rows="3" maxlength="2000"></textarea>
-          <label for="taskAssignee">Assignee UID (optional)</label><input id="taskAssignee" maxlength="128" placeholder="Member UID">
+          <div class="project-team-picker"><div class="project-team-picker-heading"><label for="taskAssigneeSearch">Assign to approved members</label><span class="muted" id="taskAssigneeCount">0 selected</span></div><input id="taskAssigneeSearch" type="search" autocomplete="off" placeholder="Search members by name or email"><div id="taskAssigneeSelected" class="member-selection-chips"><span class="muted">No members selected.</span></div><div id="taskAssigneePicker" class="member-picker-list" aria-label="Select task assignees"><p class="muted">Loading approved members…</p></div><p class="muted">The Founder can assign a task to several approved members.</p></div>
           <label for="taskDueDate">Due date</label><input id="taskDueDate" type="date">
           <button class="primary-link" type="submit">Create task</button>
         </form>
