@@ -57,7 +57,7 @@ function setView(name) {
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (name === "projects" && isFounder && !memberDirectoryUnsubscribe) loadFounderPanel();
-  if (name === "my-workspace") loadMyProjects();
+  if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
@@ -124,6 +124,23 @@ function renderRoleWorkspace(role) {
       $("roleDepartmentName").textContent = String(data.name || data.title || "Assigned department");
       $("roleDepartmentSummary").textContent = String(data.summary || "This department has not published a purpose statement yet.");
     }).catch(error => console.warn("Department workspace details unavailable:",error));
+  }
+}
+async function loadMyAssignedTasks() {
+  const target = $("myAssignedTaskList");
+  if (!target || !db || !auth?.currentUser) return;
+  if (currentRole === "founder" || currentRole === "admin") {
+    target.innerHTML = '<div class="surface empty-state">Use Tasks & Calendar to manage organisation-wide tasks.</div>';
+    return;
+  }
+  target.innerHTML = '<div class="surface empty-state">Loading your assigned tasks…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"tasks"),where("assigneeUids","array-contains",auth.currentUser.uid),limit(50)));
+    const items = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status || "open")}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder assigns work to your account, it will appear here.</p></div>';
+  } catch(error) {
+    console.error("MIG personal task list failed:",error);
+    target.innerHTML = `<div class="surface empty-state"><h3>Your task list is unavailable</h3><p>${escapeHtml(error.code || error.message || "Check your account permissions.")}</p></div>`;
   }
 }
 async function loadMyProjects() {
