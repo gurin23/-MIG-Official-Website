@@ -195,9 +195,11 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
       fields: {
         actorUid: stringValue(actor.uid),
         targetUid: stringValue(""),
+        targetType: stringValue(kind),
+        targetId: stringValue(id),
         action: stringValue(kind + ".deleted"),
         before: mapValue(before),
-        after: mapValue({}),
+        after: { nullValue: null },
         createdAt: timestampValue(now)
       }
     },
@@ -209,7 +211,7 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
 async function deleteOrganisationRecord(actor, data, env) {
   const kind = typeof data.kind === "string" ? data.kind : "";
   const id = typeof data.id === "string" ? data.id.trim() : "";
-  if (!["project", "department"].includes(kind) || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+  if (!["project", "department", "resource"].includes(kind) || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
     throw fail("invalid_argument", "The requested record type or ID is invalid.");
   }
   if (data.confirmDelete !== true) throw fail("confirmation_required", "Explicit deletion confirmation is required.");
@@ -220,7 +222,9 @@ async function deleteOrganisationRecord(actor, data, env) {
     const adminName = docName("admins", actor.uid);
     const refs = kind === "project"
       ? [adminName, docName("projects", id)]
-      : [adminName, docName("departments", id), docName("publicContent", id)];
+      : kind === "department"
+        ? [adminName, docName("departments", id), docName("publicContent", id)]
+        : [adminName, docName("publicContent", id)];
     const docs = await batchGet(accessToken, transaction, refs);
     const admin = foundDocument(docs, adminName);
     const adminData = admin && admin.fields ? admin.fields : {};
@@ -248,6 +252,20 @@ async function deleteOrganisationRecord(actor, data, env) {
         status: fields.status || stringValue("")
       };
       deleteNames.push(projectName);
+    } else if (kind === "resource") {
+      const publicName = docName("publicContent", id);
+      const publicEntry = foundDocument(docs, publicName);
+      if (!publicEntry) throw fail("not_found", "Published content record was not found.", 404);
+      const fields = publicEntry.fields || {};
+      if (!fields.type || fields.type.stringValue !== "resource") {
+        throw fail("record_type_mismatch", "The selected record is not a resource.", 409);
+      }
+      before = {
+        title: fields.title || stringValue(""),
+        name: fields.name || stringValue(""),
+        published: fields.published || { booleanValue: false }
+      };
+      deleteNames.push(publicName);
     } else {
       const departmentName = docName("departments", id);
       const publicName = docName("publicContent", id);
