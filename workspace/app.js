@@ -46,42 +46,50 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["ADMINISTRATION", [["overview","Admin dashboard"],["organisation","Departments"],["projects","Project register"],["resources","Resource library"]]],
-    ["OPERATIONS", [["operations","Tasks & calendar"],["documents","Document centre"],["announcements","Announcements"],["chat","Communication"]]],
-    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
+    ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
+    ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
+    ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["DEPARTMENT", [["overview","Department dashboard"],["my-workspace","My department workspace"],["organisation","Organisation directory"]]],
-    ["DELIVERY & COLLABORATION", [["resources","Department resources"],["documents","Shared documents"],["announcements","Announcements"],["chat","Communication"]]],
-    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
+    ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
+    ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
-    ["PROJECT DELIVERY", [["overview","Project dashboard"],["my-workspace","My projects & tasks"],["documents","Project documents"]]],
-    ["COLLABORATION", [["resources","Resources"],["announcements","Announcements"],["chat","Communication"]]],
-    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
-  ],
-  employee: [
-    ["WORKSPACE", [["overview","Overview"],["my-workspace","My work"],["profile","My profile"]]],
-    ["COLLABORATION", [["organisation","Organisation directory"],["resources","Resources"],["documents","Shared documents"],["announcements","Announcements"],["chat","Communication"]]],
-    ["ACCOUNT", [["settings","Settings"]]]
+    ["PROJECT MANAGEMENT", [["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
+    ["DELIVERY", [["task-board","Task Board"],["create-task","Create Task"],["assign-tasks","Assign Tasks"],["task-progress","Task Progress"],["milestones","Milestones"],["project-timeline","Project Timeline"]]],
+    ["PROJECT RECORDS", [["project-documents","Project Documents"],["risks-issues","Risks & Issues"],["progress-reports","Progress Reports"],["project-performance","Project Performance"],["submit-report","Submit Report"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["PEOPLE OPERATIONS", [["overview","HR dashboard"],["my-workspace","HR workspace"],["organisation","Organisation directory"]]],
-    ["INFORMATION", [["documents","HR documents"],["resources","Resources"],["announcements","Announcements"],["chat","Communication"]]],
-    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
+    ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
+    ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCE OPERATIONS", [["overview","Finance dashboard"],["my-workspace","Finance workspace"]]],
-    ["INFORMATION", [["documents","Financial documents"],["resources","Resources"],["announcements","Announcements"]]],
-    ["ACCOUNT", [["profile","My profile"],["settings","Settings"]]]
+    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
+    ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
+    ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
+    ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
+  ],
+  employee: [
+    ["MY WORK", [["overview","My Overview"],["my-workspace","My Workspace"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"]]],
+    ["MY ORGANISATION", [["my-department","My Department"],["department-information","Department Information"],["department-announcements","Department Announcements"],["team-directory","Team Directory"]]],
+    ["COLLABORATION & LEARNING", [["chat","Internal Communications"],["meetings","Meetings"],["learning-materials","Learning Materials"],["documents","Shared Documents"],["resources","Organisation Resources"],["notifications","Notifications"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   viewer: [
-    ["WORKSPACE", [["overview","Overview"],["my-workspace","My workspace"],["profile","My profile"]]],
-    ["ORGANISATION", [["organisation","Organisation directory"],["resources","Resources"],["documents","Shared documents"],["announcements","Announcements"]]],
+    ["WORKSPACE", [["overview","Overview"],["my-workspace","My Workspace"],["profile","My Profile"]]],
+    ["ORGANISATION", [["organisation","Organisation Directory"],["resources","Resources"],["documents","Shared Documents"],["announcements","Announcements"]]],
     ["ACCOUNT", [["settings","Settings"]]]
   ]
 };
-const ROLE_NAV_ICONS = {overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
+const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
 function renderRoleNavigation(role) {
   const nav = $("sidebar")?.querySelector(".nav-list");
   if (!nav) return;
@@ -106,7 +114,7 @@ function setView(name) {
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
   const target = document.getElementById("view-" + name);
-  if (!target) return;
+  if (!target) { showMessage("This workspace section is not available yet."); return; }
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
