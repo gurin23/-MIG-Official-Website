@@ -101,6 +101,10 @@ function showMessage(message) {
   window.setTimeout(() => toast.classList.remove("show"), 3200);
 }
 function setView(name) {
+  if (!isFounder) {
+    const allowedViews = new Set((ROLE_NAVIGATION[currentRole] || ROLE_NAVIGATION.viewer).flatMap(([,items]) => items.map(([view]) => view)));
+    if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
+  }
   const target = document.getElementById("view-" + name);
   if (!target) return;
   currentView = name;
@@ -145,6 +149,7 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("workspace").classList.toggle("founder-mode", isFounder);
   $("sidebar").hidden = isFounder;
   $("founderSidebar").hidden = !isFounder;
+  if (!isFounder) renderRoleNavigation(currentRole);
   $("chatNav").hidden = !(isFounder || (profile && profile.status === "active"));
   $("announcementsNav").hidden = !(isFounder || (profile && profile.status === "active"));
   window.migIsFounder = isFounder;
