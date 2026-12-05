@@ -296,19 +296,26 @@ service cloud.firestore {
       allow get, list: if isActiveAdmin()
         || (isActiveMember()
           && request.auth.uid in resource.data.teamUids);
-      allow create, update, delete: if isActiveAdmin();
+      // Permanent project deletion is performed only by the trusted
+      // deleteOrganisationRecord callable, which checks linked tasks and writes audit history.
+      allow create, update: if isActiveAdmin();
+      allow delete: if false;
     }
 
     match /departments/{departmentId} {
       allow get: if isActiveAdmin()
         || (isActiveMember()
           && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.departmentId == departmentId);
-      allow list, create, update, delete: if isActiveAdmin();
+      // Department creation and updates remain administrator-managed. Permanent
+      // deletion is Founder-only and must pass through the trusted callable.
+      allow list, create, update: if isActiveAdmin();
+      allow delete: if false;
     }
 
     match /publicContent/{document=**} {
       allow read: if isActiveAdmin() || (resource != null && resource.data.published == true);
-      allow create, update, delete: if isActiveAdmin();
+      allow create, update: if isActiveAdmin();
+      allow delete: if false;
     }
 
     // Internal organisation data remains administrator-managed. Profile and

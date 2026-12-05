@@ -346,6 +346,9 @@ exports.deleteOrganisationRecord = onCall({ region: REGION, cors: ["https://mode
   const actor = await requireOrganisationAdmin(request);
   const kind = requiredString(request.data && request.data.kind, "Record type", 24);
   const id = requiredString(request.data && request.data.id, "Record ID", 128);
+  // Department removal is a Founder-only governance action. This check is
+  // enforced by the trusted backend, not merely by hiding the UI control.
+  if (kind === "department") await requireFounder(request);
   if (request.data.confirmDelete !== true) {
     throw new HttpsError("failed-precondition", "Explicit deletion confirmation is required.");
   }
@@ -368,15 +371,19 @@ exports.deleteOrganisationRecord = onCall({ region: REGION, cors: ["https://mode
       return;
     }
 
-    const ref = db.collection("publicContent").doc(id);
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw new HttpsError("not-found", "Published content record was not found.");
-    const data = snap.data();
-    if (data.type !== kind) {
-      throw new HttpsError("failed-precondition", "The selected record does not match the requested type.");
-    }
-
+    const publicRef = db.collection("publicContent").doc(id);
+    const publicSnap = await tx.get(publicRef);
+    let canonicalRef = null;
+    let canonicalSnap = null;
     if (kind === "department") {
+      canonicalRef = db.collection("departments").doc(id);
+      canonicalSnap = await tx.get(canonicalRef);
+      if (!publicSnap.exists && !canonicalSnap.exists) {
+        throw new HttpsError("not-found", "Department record was not found.");
+      }
+      if (publicSnap.exists && publicSnap.data().type !== "department") {
+        throw new HttpsError("failed-precondition", "The matching public-content record is not a department.");
+      }
       const assignedMembers = await tx.get(db.collection("userProfiles").where("departmentId", "==", id).limit(1));
       if (!assignedMembers.empty) {
         throw new HttpsError("failed-precondition", "This department still has assigned member profiles. Reassign those members before deleting the department.");
@@ -386,12 +393,23 @@ exports.deleteOrganisationRecord = onCall({ region: REGION, cors: ["https://mode
       if (!linkedProjects.empty || !legacyLinkedProject.empty) {
         throw new HttpsError("failed-precondition", "This department is still referenced by a project. Remove the department from those projects before deleting it.");
       }
-      const canonicalRef = db.collection("departments").doc(id);
-      const canonical = await tx.get(canonicalRef);
-      if (canonical.exists) tx.delete(canonicalRef);
+      const data = canonicalSnap.exists ? canonicalSnap.data() : publicSnap.data();
+      if (canonicalSnap.exists) tx.delete(canonicalRef);
+      if (publicSnap.exists) tx.delete(publicRef);
+      await writeRecordAudit(tx, actor, kind, id, "department.deleted", {
+        title: String(data.title || ""),
+        name: String(data.name || ""),
+        published: data.published === true
+      });
+      return;
     }
 
-    tx.delete(ref);
+    if (!publicSnap.exists) throw new HttpsError("not-found", "Published content record was not found.");
+    const data = publicSnap.data();
+    if (data.type !== kind) {
+      throw new HttpsError("failed-precondition", "The selected record does not match the requested type.");
+    }
+    tx.delete(publicRef);
     await writeRecordAudit(tx, actor, kind, id, `${kind}.deleted`, {
       title: String(data.title || ""),
       name: String(data.name || ""),

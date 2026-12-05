@@ -14,3 +14,9 @@ export const firebaseConfig = {
 export const firebaseReady = Object.values(firebaseConfig).every(
   (value) => typeof value === "string" && value.length > 0
 );
+
+
+// Set this to the deployed MIG Cloudflare Worker origin (for example,
+// https://<worker-subdomain>.workers.dev). Leave empty until the exact
+// production Worker URL has been verified. Never put credentials here.
+export const adminGatewayUrl = "https://76e116c1-mig-official-website.ibrahimgurinmuhammad.workers.dev";

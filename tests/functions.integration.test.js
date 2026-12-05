@@ -13,8 +13,10 @@ let app;
 let auth;
 let db;
 let administrator;
+let founder;
 let member;
 let administratorToken;
+let founderToken;
 let memberToken;
 
 async function createIdentity(email) {
@@ -47,14 +49,14 @@ async function callDelete(token, data) {
   return { status: response.status, body: await response.json() };
 }
 
-async function assertAudit(kind, id, action) {
+async function assertAudit(kind, id, action, actor = administrator) {
   const snapshot = await db.collection("auditLogs")
     .where("targetType", "==", kind)
     .where("targetId", "==", id)
     .get();
   assert.equal(snapshot.size, 1, "exactly one audit event should be written");
   assert.equal(snapshot.docs[0].data().action, action);
-  assert.equal(snapshot.docs[0].data().actorUid, administrator.uid);
+  assert.equal(snapshot.docs[0].data().actorUid, actor.uid);
 }
 
 before(async () => {
@@ -62,13 +64,20 @@ before(async () => {
   auth = getAuth(app);
   db = getFirestore(app);
   administrator = await createIdentity("admin-delete@example.test");
+  founder = await createIdentity("ibrahimgurinmuhammad@gmail.com");
   member = await createIdentity("member-delete@example.test");
   administratorToken = administrator.token;
+  founderToken = founder.token;
   memberToken = member.token;
   await db.collection("admins").doc(administrator.uid).set({
     active: true,
     email: "admin-delete@example.test",
     accessLevel: "administrator"
+  });
+  await db.collection("admins").doc(founder.uid).set({
+    active: true,
+    email: "ibrahimgurinmuhammad@gmail.com",
+    accessLevel: "founder"
   });
   await db.collection("userProfiles").doc(member.uid).set({
     uid: member.uid,
@@ -80,6 +89,7 @@ before(async () => {
 
 after(async () => {
   if (administrator?.uid) await auth.deleteUser(administrator.uid).catch(() => {});
+  if (founder?.uid) await auth.deleteUser(founder.uid).catch(() => {});
   if (member?.uid) await auth.deleteUser(member.uid).catch(() => {});
   if (app) await deleteApp(app);
 });
@@ -103,15 +113,25 @@ test("Project deletion is blocked while linked tasks exist", async () => {
   await db.collection("tasks").doc("linked-task").delete();
 });
 
-test("Administrator can delete a department and its public mirror when no members or projects reference it", async () => {
+test("Administrator cannot permanently delete a department", async () => {
+  const id = "department-delete-admin-denied";
+  await db.collection("departments").doc(id).set({ name: "Protected department" });
+  await db.collection("publicContent").doc(id).set({ type: "department", title: "Protected department", published: true });
+  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  assert.equal(result.status, 403, JSON.stringify(result.body));
+  assert.equal((await db.collection("departments").doc(id).get()).exists, true);
+  assert.equal((await db.collection("publicContent").doc(id).get()).exists, true);
+});
+
+test("Founder can delete a department and its public mirror when no members or projects reference it", async () => {
   const id = "department-delete-happy-path";
   await db.collection("departments").doc(id).set({ name: "Temporary department" });
   await db.collection("publicContent").doc(id).set({ type: "department", title: "Temporary department", published: true });
-  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  const result = await callDelete(founderToken, { kind: "department", id, confirmDelete: true });
   assert.equal(result.status, 200, JSON.stringify(result.body));
   assert.equal((await db.collection("departments").doc(id).get()).exists, false);
   assert.equal((await db.collection("publicContent").doc(id).get()).exists, false);
-  await assertAudit("department", id, "department.deleted");
+  await assertAudit("department", id, "department.deleted", founder);
 });
 
 test("Department deletion is blocked while a project references it", async () => {
@@ -119,7 +139,7 @@ test("Department deletion is blocked while a project references it", async () =>
   await db.collection("departments").doc(id).set({ name: "Project-linked department" });
   await db.collection("publicContent").doc(id).set({ type: "department", title: "Project-linked department", published: true });
   await db.collection("projects").doc("department-linked-project").set({ title: "Linked project", departmentIds: [id] });
-  const result = await callDelete(administratorToken, { kind: "department", id, confirmDelete: true });
+  const result = await callDelete(founderToken, { kind: "department", id, confirmDelete: true });
   assert.notEqual(result.status, 200);
   assert.equal((await db.collection("departments").doc(id).get()).exists, true);
   await db.collection("projects").doc("department-linked-project").delete();
