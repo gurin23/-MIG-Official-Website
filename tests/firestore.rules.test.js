@@ -512,11 +512,14 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
   });
 
-  it("allows an active Administrator to delete organisation register records through the permitted data boundary", async () => {
-    const db = userDb(ADMIN_UID, ADMIN_EMAIL);
-    await assertSucceeds(deleteDoc(doc(db, "projects", "private-project")));
-    await assertSucceeds(deleteDoc(doc(db, "departments", "engineering")));
-    await assertSucceeds(deleteDoc(doc(db, "publicContent", "draft")));
+  it("denies direct client deletion of projects, departments and public content for administrators and the Founder", async () => {
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    for (const db of [adminDb, founderDb]) {
+      await assertFails(deleteDoc(doc(db, "projects", "private-project")));
+      await assertFails(deleteDoc(doc(db, "departments", "engineering")));
+      await assertFails(deleteDoc(doc(db, "publicContent", "draft")));
+    }
   });
 
   it("denies an ordinary member from deleting projects, departments or public content", async () => {
