@@ -2,6 +2,9 @@ name = "mig-official-website"
 main = "cloudflare/worker.js"
 compatibility_date = "2026-12-05"
 
+[vars]
+FIREBASE_WEB_API_KEY = "AIzaSyCd8_JWoCG3cK_x6bpLz2CAc5K6SDFo0zU"
+
 [observability]
 enabled = true
 

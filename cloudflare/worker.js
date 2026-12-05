@@ -1,145 +1,327 @@
-const FIREBASE_FUNCTIONS_BASE =
-  "https://europe-west1-modern-innovation-group.cloudfunctions.net";
-
+const PROJECT_ID = "modern-innovation-group";
+const DATABASE = "(default)";
+const FOUNDER_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ALLOWED_ORIGINS = new Set([
   "https://modern-innovation-group.web.app",
   "https://modern-innovation-group.firebaseapp.com"
 ]);
-
-// These names map only to existing Firebase callable functions. Firebase
-// remains responsible for validating the ID token and enforcing each
-// function's Founder/Administrator authorization checks.
-const ADMIN_FUNCTIONS = new Set([
-  "listMembers",
-  "listDepartments",
-  "approveMember",
-  "rejectMember",
-  "updateMemberRole",
-  "updateMemberStatus",
-  "updateMemberDepartment",
-  "listAdministrators",
-  "setAdministratorAccess",
-  "deleteOrganisationRecord",
-  "listAuditLogs"
-]);
+const FIRESTORE_ROOT = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE}/documents`;
+let cachedAccessToken = "";
+let cachedAccessTokenExpiry = 0;
 
 function corsHeaders(origin) {
   const headers = new Headers({
     "Vary": "Origin",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Firebase-AppCheck",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400"
   });
-  if (ALLOWED_ORIGINS.has(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin);
-  }
+  if (ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return headers;
 }
 
-function json(body, status, origin, extraHeaders = {}) {
+function json(body, status, origin) {
   const headers = corsHeaders(origin);
   headers.set("Content-Type", "application/json; charset=utf-8");
   headers.set("Cache-Control", "no-store");
-  for (const [key, value] of Object.entries(extraHeaders)) headers.set(key, value);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function fail(code, message, status = 400) {
+  const error = new Error(message);
+  error.code = code;
+  error.status = status;
+  return error;
+}
+
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function encodeJson(value) {
+  return base64Url(new TextEncoder().encode(JSON.stringify(value)));
+}
+
+function pemToBytes(pem) {
+  const body = String(pem || "").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const binary = atob(body);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function getGoogleAccessToken(env) {
+  const now = Date.now();
+  if (cachedAccessToken && cachedAccessTokenExpiry > now + 60000) return cachedAccessToken;
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    throw fail("backend_not_configured", "The Cloudflare Firebase service credential has not been configured.", 503);
+  }
+  let account;
+  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); }
+  catch { throw fail("backend_configuration_invalid", "The Cloudflare service credential is not valid JSON.", 503); }
+  if (!account.client_email || !account.private_key || !account.token_uri) {
+    throw fail("backend_configuration_invalid", "The Cloudflare service credential is missing required fields.", 503);
+  }
+
+  const issuedAt = Math.floor(now / 1000);
+  const unsigned = encodeJson({ alg: "RS256", typ: "JWT" }) + "." + encodeJson({
+    iss: account.client_email,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: account.token_uri,
+    iat: issuedAt,
+    exp: issuedAt + 3600
+  });
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    pemToBytes(account.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const assertion = unsigned + "." + base64Url(new Uint8Array(signature));
+  const response = await fetch(account.token_uri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
+    })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.access_token) {
+    throw fail("google_auth_failed", "Cloudflare could not obtain a Google API access token. Check the service account configuration.", 503);
+  }
+  cachedAccessToken = payload.access_token;
+  cachedAccessTokenExpiry = now + Math.max(60, Number(payload.expires_in || 3600)) * 1000;
+  return cachedAccessToken;
+}
+
+async function verifyFirebaseUser(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+(\S+)$/i);
+  if (!match) throw fail("unauthenticated", "A Firebase sign-in token is required.", 401);
+  if (!env.FIREBASE_WEB_API_KEY) throw fail("backend_not_configured", "The Firebase Web API key is not configured in the Worker.", 503);
+
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: match[1] })
+  });
+  const payload = await response.json().catch(() => ({}));
+  const user = payload.users && payload.users[0];
+  if (!response.ok || !user || !user.localId || !user.email) {
+    throw fail("unauthenticated", "Your Firebase session is invalid or expired. Sign in again.", 401);
+  }
+  if (user.disabled === true) throw fail("permission-denied", "This account is disabled.", 403);
+  return { uid: user.localId, email: String(user.email).trim().toLowerCase() };
+}
+
+async function firestoreRequest(path, token, body, method = "POST") {
+  const response = await fetch(FIRESTORE_ROOT + path, {
+    method,
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const status = response.status === 404 ? 404 : response.status === 403 ? 403 : 502;
+    throw fail("firestore_request_failed", status === 403
+      ? "The Cloudflare service account does not have the required Firestore permissions."
+      : status === 404 ? "The requested MIG record was not found." : "The Firestore service could not complete the request.", status);
+  }
+  return payload;
+}
+
+function docName(collection, id) {
+  return `projects/${PROJECT_ID}/databases/${DATABASE}/documents/${collection}/${id}`;
+}
+
+function stringValue(value) { return { stringValue: String(value) }; }
+function timestampValue(value) { return { timestampValue: value }; }
+function mapValue(fields) { return { mapValue: { fields } }; }
+function nullableMap(value) { return value ? mapValue(value) : { nullValue: null }; }
+
+async function beginTransaction(token) {
+  const result = await firestoreRequest(":beginTransaction", token, { options: { readWrite: {} } });
+  if (!result.transaction) throw fail("transaction_failed", "Firestore did not start a transaction.", 502);
+  return result.transaction;
+}
+
+async function batchGet(token, transaction, names) {
+  if (!names.length) return [];
+  return firestoreRequest(":batchGet", token, { documents: names, transaction });
+}
+
+async function runQuery(token, transaction, collection, field, operator, value) {
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: collection }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: field },
+          op: operator,
+          value: stringValue(value)
+        }
+      },
+      limit: 1
+    },
+    transaction
+  });
+  return (Array.isArray(result) ? result : []).some(item => item.document);
+}
+
+function foundDocument(batch, name) {
+  const item = batch.find(entry => entry.found && entry.found.name === name);
+  return item ? item.found : null;
+}
+
+async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind, id, before) {
+  const auditName = docName("auditLogs", crypto.randomUUID());
+  const now = new Date().toISOString();
+  const writes = deleteNames.map(name => ({
+    delete: name,
+    currentDocument: { exists: true }
+  }));
+  writes.push({
+    update: {
+      name: auditName,
+      fields: {
+        actorUid: stringValue(actor.uid),
+        targetType: stringValue(kind),
+        targetId: stringValue(id),
+        action: stringValue(kind + ".deleted"),
+        before: mapValue(before),
+        after: { nullValue: null },
+        createdAt: timestampValue(now)
+      }
+    },
+    currentDocument: { exists: false }
+  });
+  await firestoreRequest(":commit", token, { transaction, writes });
+}
+
+async function deleteOrganisationRecord(actor, data, env) {
+  const kind = typeof data.kind === "string" ? data.kind : "";
+  const id = typeof data.id === "string" ? data.id.trim() : "";
+  if (!["project", "department"].includes(kind) || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+    throw fail("invalid_argument", "The requested record type or ID is invalid.");
+  }
+  if (data.confirmDelete !== true) throw fail("confirmation_required", "Explicit deletion confirmation is required.");
+
+  const accessToken = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(accessToken);
+  try {
+    const adminName = docName("admins", actor.uid);
+    const refs = kind === "project"
+      ? [adminName, docName("projects", id)]
+      : [adminName, docName("departments", id), docName("publicContent", id)];
+    const docs = await batchGet(accessToken, transaction, refs);
+    const admin = foundDocument(docs, adminName);
+    const adminData = admin && admin.fields ? admin.fields : {};
+    const markerActive = adminData.active && adminData.active.booleanValue === true;
+    const markerEmail = String(adminData.email && adminData.email.stringValue || "").toLowerCase();
+    const isFounder = actor.email === FOUNDER_EMAIL && markerActive && markerEmail === actor.email;
+    const isAdministrator = actor.email !== FOUNDER_EMAIL && markerActive
+      && markerEmail === actor.email
+      && adminData.accessLevel && adminData.accessLevel.stringValue === "administrator";
+    if (!isFounder && !isAdministrator) throw fail("permission_denied", "Active Founder or Administrator access is required.", 403);
+    if (kind === "department" && !isFounder) throw fail("permission_denied", "Only the Founder can permanently delete a department.", 403);
+
+    const deleteNames = [];
+    let before = {};
+    if (kind === "project") {
+      const projectName = docName("projects", id);
+      const project = foundDocument(docs, projectName);
+      if (!project) throw fail("not_found", "Project record was not found.", 404);
+      if (await runQuery(accessToken, transaction, "tasks", "projectId", "EQUAL", id)) {
+        throw fail("linked_records", "This project has linked task records. Remove or reassign those records before deleting the project.", 409);
+      }
+      const fields = project.fields || {};
+      before = {
+        title: fields.title || stringValue(""),
+        status: fields.status || stringValue("")
+      };
+      deleteNames.push(projectName);
+    } else {
+      const departmentName = docName("departments", id);
+      const publicName = docName("publicContent", id);
+      const department = foundDocument(docs, departmentName);
+      const publicEntry = foundDocument(docs, publicName);
+      if (!department && !publicEntry) throw fail("not_found", "Department record was not found.", 404);
+      if (publicEntry && (!publicEntry.fields.type || publicEntry.fields.type.stringValue !== "department")) {
+        throw fail("record_type_mismatch", "The matching public-content record is not a department.", 409);
+      }
+      if (await runQuery(accessToken, transaction, "userProfiles", "departmentId", "EQUAL", id)) {
+        throw fail("linked_members", "This department still has assigned members. Reassign them before deleting the department.", 409);
+      }
+      if (await runQuery(accessToken, transaction, "projects", "departmentIds", "ARRAY_CONTAINS", id)
+        || await runQuery(accessToken, transaction, "projects", "departmentId", "EQUAL", id)) {
+        throw fail("linked_projects", "This department is still referenced by a project. Remove the department from those projects before deleting it.", 409);
+      }
+      const fields = (department || publicEntry).fields || {};
+      before = {
+        title: fields.title || stringValue(""),
+        name: fields.name || stringValue(""),
+        published: fields.published || { booleanValue: false }
+      };
+      if (department) deleteNames.push(departmentName);
+      if (publicEntry) deleteNames.push(publicName);
+    }
+    await commitDeleteAndAudit(accessToken, transaction, deleteNames, actor, kind, id, before);
+    return { ok: true, kind, id };
+  } catch (error) {
+    // Firestore transactions are abandoned automatically when not committed.
+    throw error;
+  }
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-
     if (request.method === "OPTIONS") {
-      if (!ALLOWED_ORIGINS.has(origin)) {
-        return new Response(null, { status: 403 });
-      }
+      if (!ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
-
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
         ok: true,
-        service: "MIG Firebase Admin Gateway",
-        firebaseProject: "modern-innovation-group",
-        mode: "firebase-callable-proxy"
+        service: "MIG Cloudflare Admin Backend",
+        firebaseProject: PROJECT_ID,
+        mode: "cloudflare-firestore-rest",
+        configured: Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON && env.FIREBASE_WEB_API_KEY)
       }, 200, origin);
     }
-
-    if (!ALLOWED_ORIGINS.has(origin)) {
-      return json({ error: "origin_not_allowed" }, 403, origin);
-    }
-
-    if (request.method !== "POST") {
-      return json({ error: "method_not_allowed" }, 405, origin, { Allow: "GET, POST, OPTIONS" });
-    }
-
-    const match = url.pathname.match(/^\/api\/admin\/([A-Za-z0-9]+)$/);
-    if (!match || !ADMIN_FUNCTIONS.has(match[1])) {
+    if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
+    if (url.pathname !== "/api/admin/deleteOrganisationRecord") {
       return json({ error: "route_not_found" }, 404, origin);
     }
-
-    const authorization = request.headers.get("Authorization") || "";
-    if (!/^Bearer\s+\S+$/i.test(authorization)) {
-      return json({ error: "unauthenticated", message: "A Firebase ID token is required." }, 401, origin);
-    }
-
     const contentType = request.headers.get("Content-Type") || "";
-    if (!contentType.toLowerCase().includes("application/json")) {
-      return json({ error: "invalid_content_type" }, 415, origin);
-    }
-
-    const body = await request.text();
-    if (body.length > 64 * 1024) {
-      return json({ error: "payload_too_large" }, 413, origin);
-    }
-
+    if (!contentType.toLowerCase().includes("application/json")) return json({ error: "invalid_content_type" }, 415, origin);
+    const raw = await request.text();
+    if (raw.length > 16 * 1024) return json({ error: "payload_too_large" }, 413, origin);
     let payload;
-    try {
-      payload = JSON.parse(body);
-    } catch {
-      return json({ error: "invalid_json" }, 400, origin);
+    try { payload = JSON.parse(raw); }
+    catch { return json({ error: "invalid_json" }, 400, origin); }
+    if (!payload || typeof payload !== "object" || !payload.data || typeof payload.data !== "object") {
+      return json({ error: "invalid_callable_payload" }, 400, origin);
     }
-    if (!payload || typeof payload !== "object" || Array.isArray(payload) || !("data" in payload)) {
-      return json({ error: "invalid_callable_payload", message: "Send the Firebase callable request shape: { data: ... }." }, 400, origin);
-    }
-
-    const headers = new Headers({
-      "Authorization": authorization,
-      "Content-Type": "application/json",
-      // The upstream callable is configured to accept the production Firebase
-      // hosting origins. This is a server-to-server request; the browser never
-      // contacts the Cloud Functions endpoint directly.
-      "Origin": "https://modern-innovation-group.web.app"
-    });
-    const appCheck = request.headers.get("X-Firebase-AppCheck");
-    if (appCheck) headers.set("X-Firebase-AppCheck", appCheck);
-
-    let upstream;
     try {
-      upstream = await fetch(`${FIREBASE_FUNCTIONS_BASE}/${match[1]}`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-        redirect: "manual"
-      });
-    } catch {
+      const actor = await verifyFirebaseUser(request, env);
+      const result = await deleteOrganisationRecord(actor, payload.data, env);
+      return json({ result }, 200, origin);
+    } catch (error) {
       return json({
-        error: "firebase_functions_unreachable",
-        message: "The Firebase callable service could not be reached. Confirm the callable function is deployed."
-      }, 502, origin);
+        error: error.code || "backend_error",
+        message: error.message || "The MIG backend could not complete the request."
+      }, error.status || 500, origin);
     }
-
-    const responseText = await upstream.text();
-    const responseHeaders = corsHeaders(origin);
-    responseHeaders.set("Content-Type", upstream.headers.get("Content-Type") || "application/json; charset=utf-8");
-    responseHeaders.set("Cache-Control", "no-store");
-    if (upstream.status === 404 || upstream.status === 502 || upstream.status === 503) {
-      return new Response(JSON.stringify({
-        error: "firebase_function_unavailable",
-        function: match[1],
-        message: "This Firebase callable is not currently available. The Cloudflare gateway is running, but the corresponding Firebase Function must be deployed."
-      }), { status: 503, headers: responseHeaders });
-    }
-    return new Response(responseText, { status: upstream.status, headers: responseHeaders });
   }
 };
