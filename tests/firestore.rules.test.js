@@ -403,6 +403,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(getDoc(doc(db, "settings", "internal-settings")));
   });
 
+  it("allows an Administrator when the Firebase email differs only by letter case", async () => {
+    const db = userDb(ADMIN_UID, ADMIN_EMAIL.toUpperCase());
+    await assertSucceeds(setDoc(doc(db, "departments", "case-insensitive-admin"), {
+      name: "Case-insensitive administrator department"
+    }));
+  });
+
   it("denies organisation-wide access to an inactive Administrator marker", async () => {
     const db = userDb(INACTIVE_ADMIN_UID, "inactive@example.test");
     await assertFails(getDoc(doc(db, "projects", "private-project")));
