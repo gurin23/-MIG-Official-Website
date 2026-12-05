@@ -312,6 +312,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Subsidiary register is Founder-only until scoped manager permissions exist.
+    match /subsidiaries/{subsidiaryId} {
+      allow get, list: if isFounder();
+      allow create: if isFounder()
+        && request.resource.data.keys().hasAll(['name', 'summary', 'status', 'parentGroup', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'summary', 'website', 'status', 'parentGroup', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.summary is string && request.resource.data.summary.size() > 0 && request.resource.data.summary.size() <= 2000
+        && request.resource.data.status in ['planning', 'active', 'paused', 'closed']
+        && request.resource.data.parentGroup == 'Modern Innovation Group'
+        && request.resource.data.createdBy == request.auth.uid && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
+        && (!('website' in request.resource.data) || (request.resource.data.website is string && request.resource.data.website.size() <= 500));
+      allow update: if isFounder()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'summary', 'website', 'status', 'updatedBy', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.summary is string && request.resource.data.summary.size() > 0 && request.resource.data.summary.size() <= 2000
+        && request.resource.data.status in ['planning', 'active', 'paused', 'closed']
+        && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt is timestamp
+        && (!('website' in request.resource.data) || (request.resource.data.website is string && request.resource.data.website.size() <= 500));
+      allow delete: if false;
+    }
+
     match /publicContent/{document=**} {
       allow read: if isActiveAdmin() || (resource != null && resource.data.published == true);
       allow create, update: if isActiveAdmin();
