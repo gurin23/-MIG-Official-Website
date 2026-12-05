@@ -533,4 +533,52 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const db = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     await assertFails(getDoc(doc(db, "privateSecrets", "anything")));
   });
+  it("allows only the Founder to create and read valid subsidiary records", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const subsidiary = {
+      name: "MIG Data Sub",
+      summary: "Digital data services business unit.",
+      website: "https://example.test",
+      status: "planning",
+      parentGroup: "Modern Innovation Group",
+      createdBy: FOUNDER_UID,
+      updatedBy: FOUNDER_UID,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    await assertSucceeds(setDoc(doc(founderDb, "subsidiaries", "mig-data-sub"), subsidiary));
+    await assertSucceeds(getDoc(doc(founderDb, "subsidiaries", "mig-data-sub")));
+    await assertFails(getDoc(doc(adminDb, "subsidiaries", "mig-data-sub")));
+    await assertFails(getDoc(doc(memberDb, "subsidiaries", "mig-data-sub")));
+    await assertFails(setDoc(doc(adminDb, "subsidiaries", "unauthorised"), {
+      ...subsidiary, name: "Unauthorised", createdBy: ADMIN_UID, updatedBy: ADMIN_UID
+    }));
+  });
+
+  it("rejects invalid subsidiary fields and prevents subsidiary deletion", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    await assertFails(setDoc(doc(founderDb, "subsidiaries", "invalid-status"), {
+      name: "Invalid", summary: "Invalid status test", status: "secret",
+      parentGroup: "Modern Innovation Group", createdBy: FOUNDER_UID, updatedBy: FOUNDER_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(founderDb, "subsidiaries", "wrong-parent"), {
+      name: "Invalid", summary: "Wrong parent group", status: "planning",
+      parentGroup: "Other Group", createdBy: FOUNDER_UID, updatedBy: FOUNDER_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "subsidiaries", "protected"), {
+        name: "Protected", summary: "Deletion must be disabled", status: "active",
+        parentGroup: "Modern Innovation Group", createdBy: FOUNDER_UID, updatedBy: FOUNDER_UID,
+        createdAt: new Date(), updatedAt: new Date()
+      });
+    });
+    await assertFails(deleteDoc(doc(founderDb, "subsidiaries", "protected")));
+  });
+
 });

@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["subsidiaries","Subsidiaries & Business Units"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
   ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
@@ -102,6 +102,7 @@ const FOUNDER_MODULES = {
   "organisation-performance": {title:"Organisation Performance",description:"Founder Office register for organisation-wide performance reviews and decisions.",section:"organisation_performance"},
   "strategic-objectives": {title:"Strategic Objectives",description:"Record MIG strategic objectives, owners, measures and progress.",section:"strategic_objectives"},
   "leadership-directory": {title:"Leadership Directory",description:"Maintain leadership appointments and responsibilities.",section:"leadership_directory"},
+  "subsidiaries": {title:"Subsidiaries & Business Units",description:"Create and maintain MIG group business units. This register is Founder-controlled until scoped subsidiary management permissions are implemented.",section:"subsidiaries"},
   "all-tasks": {title:"All Tasks",description:"Organisation task oversight. Operational task assignments remain in the Tasks & Calendar module.",section:"founder_task_register"},
   "reports-analytics": {title:"Reports & Analytics",description:"Register formal reports and analytical findings for the Founder Office.",section:"reports_analytics"},
   "policies-constitution": {title:"Policies & Constitution",description:"Maintain official policy and constitutional document records and their approved links.",section:"policies_constitution"},
@@ -140,11 +141,18 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
-  const recordForm = ["audit-logs","all-tasks"].includes(name) ? "" :
-    '<form class="surface module-form founder-record-form" data-founder-record-form="' + escapeHtml(name) + '">' +
-    '<h2>Add a record</h2><label>Title</label><input name="title" maxlength="140" required><label>Details / summary</label><textarea name="summary" maxlength="3000" rows="4" required></textarea>' +
-    '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
-    '<button class="primary-link" type="submit">Save to MIG records</button></form>';
+  const recordForm = name === "subsidiaries"
+    ? '<form class="surface module-form founder-record-form" data-founder-record-form="subsidiaries">' +
+      '<h2>Register a subsidiary or business unit</h2><label for="subsidiaryName">Business unit name</label><input id="subsidiaryName" name="title" maxlength="120" required>' +
+      '<label for="subsidiarySummary">Purpose and activities</label><textarea id="subsidiarySummary" name="summary" maxlength="2000" rows="3" required></textarea>' +
+      '<label for="subsidiaryWebsite">Official website (optional)</label><input id="subsidiaryWebsite" name="website" type="url" maxlength="500" placeholder="https://…">' +
+      '<label for="subsidiaryStatus">Operating status</label><select id="subsidiaryStatus" name="status"><option value="planning">Planning</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option></select>' +
+      '<button class="primary-link" type="submit">Register business unit</button></form>'
+    : ["audit-logs","all-tasks"].includes(name) ? "" :
+      '<form class="surface module-form founder-record-form" data-founder-record-form="' + escapeHtml(name) + '">' +
+      '<h2>Add a record</h2><label>Title</label><input name="title" maxlength="140" required><label>Details / summary</label><textarea name="summary" maxlength="3000" rows="4" required></textarea>' +
+      '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
+      '<button class="primary-link" type="submit">Save to MIG records</button></form>';
   view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>' + escapeHtml(config.title) + '</h1><p class="muted">' + escapeHtml(config.description) + '</p></div>' +
     recordForm +
     '<div class="module-toolbar"><h2>Saved records</h2><button class="primary-link" type="button" data-refresh-founder-records="' + escapeHtml(name) + '">Refresh</button></div>' +
@@ -158,6 +166,16 @@ async function loadFounderModuleRecords(name) {
   if (!config || !target || !db || !isFounder) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
+    if (name === "subsidiaries") {
+      const snap = await getDocs(query(collection(db,"subsidiaries"),limit(100)));
+      const rows = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.name || "").localeCompare(String(b.name || "")));
+      target.innerHTML = rows.length ? rows.map(row =>
+        '<article class="surface operation-card"><div class="operation-meta"><span>' + escapeHtml(String(row.status || "planning").replaceAll("_"," ")) + '</span><span>Business unit</span></div><h3>' + escapeHtml(row.name || "Unnamed business unit") + '</h3><p>' + escapeHtml(row.summary || "") + '</p>' +
+        (row.website ? '<p><a href="' + escapeHtml(row.website) + '" target="_blank" rel="noopener noreferrer">Official website</a></p>' : '') +
+        '<p class="muted">Group: ' + escapeHtml(row.parentGroup || "Modern Innovation Group") + '</p></article>'
+      ).join("") : '<div class="surface empty-state"><h3>No subsidiaries registered</h3><p>Register an existing or approved MIG business unit above. No sample businesses are inserted.</p></div>';
+      return;
+    }
     if (name === "audit-logs") {
       const snap = await getDocs(query(collection(db,"auditLogs"),limit(100)));
       const rows = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
@@ -187,6 +205,20 @@ async function saveFounderModuleRecord(form) {
   const title = String(data.get("title") || "").trim();
   const summary = String(data.get("summary") || "").trim();
   if (!title || !summary) throw new Error("Enter a title and details before saving.");
+  if (name === "subsidiaries") {
+    const rawWebsite = String(data.get("website") || "").trim();
+    let website = "";
+    if (rawWebsite) {
+      const parsed = new URL(rawWebsite);
+      if (parsed.protocol !== "https:") throw new Error("The official website must use HTTPS.");
+      website = parsed.href;
+    }
+    const status = String(data.get("status") || "planning");
+    if (!["planning","active","paused","closed"].includes(status)) throw new Error("Choose a valid business-unit status.");
+    await addDoc(collection(db,"subsidiaries"),{name:title,summary,website,status,parentGroup:"Modern Innovation Group",createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    form.reset(); showMessage("Business unit registered in the MIG group register."); await loadFounderModuleRecords(name); return;
+  }
+
   await addDoc(collection(db,"records"),{
     section:config.section,title,summary,status:String(data.get("status") || "active"),
     createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid,
