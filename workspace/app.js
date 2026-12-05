@@ -140,11 +140,13 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
-  view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>' + escapeHtml(config.title) + '</h1><p class="muted">' + escapeHtml(config.description) + '</p></div>' +
+  const recordForm = ["audit-logs","all-tasks"].includes(name) ? "" :
     '<form class="surface module-form founder-record-form" data-founder-record-form="' + escapeHtml(name) + '">' +
     '<h2>Add a record</h2><label>Title</label><input name="title" maxlength="140" required><label>Details / summary</label><textarea name="summary" maxlength="3000" rows="4" required></textarea>' +
     '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
-    '<button class="primary-link" type="submit">Save to MIG records</button></form>' +
+    '<button class="primary-link" type="submit">Save to MIG records</button></form>';
+  view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>' + escapeHtml(config.title) + '</h1><p class="muted">' + escapeHtml(config.description) + '</p></div>' +
+    recordForm +
     '<div class="module-toolbar"><h2>Saved records</h2><button class="primary-link" type="button" data-refresh-founder-records="' + escapeHtml(name) + '">Refresh</button></div>' +
     '<div class="module-list" data-founder-record-list="' + escapeHtml(name) + '"><div class="surface empty-state">Loading records…</div></div>';
   host.append(view);
