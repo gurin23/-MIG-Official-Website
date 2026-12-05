@@ -124,6 +124,10 @@ function setView(name) {
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
 }
+function setOptionalHidden(id, hidden) {
+  const element = $(id);
+  if (element) element.hidden = hidden;
+}
 function setAccount(user, isAdmin, isFounder, profile) {
   currentProfile = profile || null;
   currentRole = isFounder ? "founder" : isAdmin ? "admin" : (profile && profile.role) || "viewer";
@@ -145,16 +149,16 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
   $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
   $("settingsUid").textContent = user.uid;
-  $("founderNav").hidden = !isFounder;
+  setOptionalHidden("founderNav", !isFounder);
   $("workspace").classList.toggle("founder-mode", isFounder);
-  $("sidebar").hidden = isFounder;
-  $("founderSidebar").hidden = !isFounder;
+  setOptionalHidden("sidebar", isFounder);
+  setOptionalHidden("founderSidebar", !isFounder);
   if (!isFounder) renderRoleNavigation(currentRole);
-  $("chatNav").hidden = !(isFounder || (profile && profile.status === "active"));
-  $("announcementsNav").hidden = !(isFounder || (profile && profile.status === "active"));
+  setOptionalHidden("chatNav", !(isFounder || (profile && profile.status === "active")));
+  setOptionalHidden("announcementsNav", !(isFounder || (profile && profile.status === "active")));
   window.migIsFounder = isFounder;
   const hasRoleWorkspace = Boolean(ROLE_WORKSPACES[currentRole] && (isAdmin || (profile && profile.status === "active")));
-  $("roleWorkspaceNav").hidden = !hasRoleWorkspace;
+  setOptionalHidden("roleWorkspaceNav", !hasRoleWorkspace);
   if (hasRoleWorkspace) renderRoleWorkspace(currentRole);
 }
 async function resolveAccess(user, db) {
@@ -1170,7 +1174,7 @@ async function loadChat() {
     $("chatMessages").innerHTML = '<div class="empty-state"><h2>Communication access is pending</h2><p>Chat is available to approved MIG members.</p></div>';
     return;
   }
-  $("chatNav").hidden = false;
+  setOptionalHidden("chatNav", false);
   $("chatMessages").innerHTML = '<div class="empty-state">Connecting to MIG chat…</div>';
   try {
     const generalRef = doc(db,"chatRooms","general");
@@ -1504,8 +1508,8 @@ async function start() {
         $("eventForm").hidden = !access.isAdmin;
         $("documentForm").hidden = !access.isAdmin;
         $("announcementForm").hidden = !access.isFounder;
-        $("announcementsNav").hidden = !(access.isFounder || profile?.status === "active");
-        $("chatNav").hidden = !(access.isFounder || profile?.status === "active");
+        setOptionalHidden("announcementsNav", !(access.isFounder || profile?.status === "active"));
+        setOptionalHidden("chatNav", !(access.isFounder || profile?.status === "active"));
         showWorkspace();
         if (access.isFounder || profile?.status === "active") await loadAnnouncements();
         if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
@@ -1521,9 +1525,9 @@ async function start() {
           if (!isFounder && !isOrgAdmin) {
             setAccount(user, false, false, nextProfile);
             const active = nextProfile?.status === "active";
-            $("announcementsNav").hidden = !active;
-            $("chatNav").hidden = !active;
-            $("roleWorkspaceNav").hidden = !(active && ROLE_WORKSPACES[nextProfile?.role]);
+            setOptionalHidden("announcementsNav", !active);
+            setOptionalHidden("chatNav", !active);
+            setOptionalHidden("roleWorkspaceNav", !(active && ROLE_WORKSPACES[nextProfile?.role]));
             if (active && ROLE_WORKSPACES[nextProfile.role]) {
               renderRoleWorkspace(nextProfile.role);
               if (previousRole !== nextProfile.role) {
@@ -1531,7 +1535,7 @@ async function start() {
                 showMessage("Your MIG role appointment has been updated: " + nextProfile.role.replaceAll("_", " ") + ".");
               }
             } else if (!active) {
-              $("roleWorkspaceNav").hidden = true;
+              setOptionalHidden("roleWorkspaceNav", true);
               if (currentView === "my-workspace" || currentView === "chat" || currentView === "announcements") setView("overview");
             }
           } else if (nextProfile) {
