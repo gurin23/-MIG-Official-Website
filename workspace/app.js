@@ -156,6 +156,18 @@ async function loadFounderModuleRecords(name) {
   if (!config || !target || !db || !isFounder) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
+    if (name === "audit-logs") {
+      const snap = await getDocs(query(collection(db,"auditLogs"),limit(100)));
+      const rows = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+      target.innerHTML = rows.length ? rows.map(row => '<article class="surface operation-card"><div class="operation-meta"><span>' + escapeHtml(row.action || "Audit event") + '</span><span>' + escapeHtml(row.createdAt?.toDate?.().toLocaleString?.() || "Date unavailable") + '</span></div><p><strong>Actor:</strong> ' + escapeHtml(row.actorUid || "—") + '</p><p><strong>Target:</strong> ' + escapeHtml(row.targetUid || row.targetId || "—") + '</p></article>').join("") : '<div class="surface empty-state">No audit events are recorded yet.</div>';
+      return;
+    }
+    if (name === "all-tasks") {
+      const snap = await getDocs(query(collection(db,"tasks"),limit(100)));
+      const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
+      target.innerHTML = rows.length ? rows.map(row => '<article class="surface operation-card"><div class="operation-meta"><span>' + escapeHtml(row.status || "open") + '</span><span>Due: ' + escapeHtml(row.dueDate || "Not set") + '</span></div><h3>' + escapeHtml(row.title || "Untitled task") + '</h3><p>' + escapeHtml(row.description || "") + '</p><p class="muted">Assigned accounts: ' + escapeHtml((row.assigneeUids || [row.assigneeUid].filter(Boolean)).join(", ") || "Unassigned") + '</p></article>').join("") : '<div class="surface empty-state">No task records exist yet. Create tasks in the existing Tasks & Calendar workspace.</div>';
+      return;
+    }
     const snap = await getDocs(query(collection(db,"records"),where("section","==",config.section),limit(100)));
     const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
     rows.sort((a,b) => (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0));
