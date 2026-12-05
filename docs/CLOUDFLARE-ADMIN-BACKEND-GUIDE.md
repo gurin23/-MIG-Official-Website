@@ -28,7 +28,7 @@
 
 The Worker currently exposes:
 - `GET /health`
-- `POST /api/admin/deleteOrganisationRecord`
+- `POST /api/admin/deleteOrganisationRecord` for projects, departments, and published resources (with the same Founder/Administrator deletion boundaries as the legacy callable).
 
 It does **not** yet expose the remaining legacy callable operations. Do not assume those actions work through Cloudflare until their routes, permission checks, frontend callers, and tests have been added.
 
