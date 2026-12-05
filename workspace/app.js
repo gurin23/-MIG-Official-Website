@@ -210,7 +210,7 @@ function renderRoleNavigation(role) {
   else nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === currentView));
 }
 async function callMigAdminFunction(functionName, data) {
-  const gateway = String(adminGatewayUrl || "").trim().replace(/\\/+$/, "");
+  const gateway = String(adminGatewayUrl || "").trim().replace(/\/+$/, "");
   if (!gateway) {
     throw new Error("The MIG admin gateway URL has not been configured. No record was deleted.");
   }
