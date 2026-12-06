@@ -251,7 +251,9 @@ service cloud.firestore {
     // Approved members can read shared operational records; only trusted
     // Founder/Administrator accounts can create, change or remove them.
     match /tasks/{taskId} {
-      allow read: if isActiveAdmin() || isActiveMember();
+      // Members can read only tasks explicitly assigned to their UID.
+      allow get, list: if isActiveAdmin()
+        || (isActiveMember() && request.auth.uid in resource.data.assigneeUids);
       allow create: if isActiveAdmin()
         && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
         && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
@@ -262,7 +264,14 @@ service cloud.firestore {
         && request.resource.data.dueDate is string && request.resource.data.status == 'open'
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
-      allow update, delete: if isActiveAdmin();
+      // An assignee may update only progress metadata, never task ownership or content.
+      allow update: if isActiveAdmin()
+        || (isActiveMember()
+          && request.auth.uid in resource.data.assigneeUids
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status in ['open', 'in_progress', 'blocked', 'completed']
+          && request.resource.data.updatedAt is timestamp);
+      allow delete: if isActiveAdmin();
     }
     match /calendarEvents/{eventId} {
       allow read: if isActiveAdmin() || isActiveMember();
