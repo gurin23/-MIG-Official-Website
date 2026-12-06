@@ -118,3 +118,18 @@ The Firestore Rules suite has been extended to cover Administrator delete permis
 The audited permanent-delete callable and UI controls are merged to `main`. GitHub Actions verified the feature on the Firebase Emulator Suite: 16 Firestore Rules tests and 8 callable integration tests passed (24 total), plus Functions and workspace JavaScript syntax checks. The callable is not deployed to production. Therefore `ENABLE_PERMANENT_DELETE` is intentionally `false` in the workspace UI; permanent-delete buttons remain hidden until the callable is deployed and verified. Archive/unpublish remain available as reversible controls.
 
 A documentation-only README change previously triggered Firebase Hosting and GitHub Pages because README was missing from the deployment workflows' path exclusions. Both deployments completed successfully. The follow-up release-guard change adds README to both path exclusions and publishes the explicit UI feature gate. No Functions, Firestore rules, production data or billing changes were made in that deployment.
+
+
+## Digital Headquarters target architecture — 5 December 2026
+
+The agreed product direction is a **complete internal digital headquarters** for Modern Innovation Group using a **hybrid group structure**. The headquarters is for internal organisational management only. Customers use separate product/subsidiary platforms; any connection to headquarters must use narrow, authenticated integrations.
+
+Added on the `feat/mig-digital-headquarters-foundation` branch:
+- `docs/MIG-DIGITAL-HEADQUARTERS-ARCHITECTURE.md` — product boundary, hybrid organisational model, target modules, role authority, proposed data boundaries, integration security, delivery sequence and completion criteria.
+- `docs/MIG-HEADQUARTERS-VERIFICATION-PLAN.md` — synthetic role fixtures and verification gates for identity, group structure, projects, confidential modules and integrations.
+
+These documents define the target architecture. They do not claim that all target modules are implemented. The existing workspace already contains overview, profile, organisation, projects, resources, tasks/calendar, documents, announcements, chat, settings and Founder Control views. Several of those views and the six non-Founder member-role workspaces still need complete backend workflows, scoped permissions and end-to-end tests.
+
+The Cloudflare Worker migration remains under review in PR #48. Its two GitHub Actions checks passed and Cloudflare created a branch preview, but PR #48 is not merged and no production deployment is authorised by this work. The Worker currently supports only its documented health and permanent-delete operation; do not assume legacy membership administration or audit-listing operations have migrated.
+
+**Next implementation milestone:** translate the approved architecture into a verified group-structure module (departments and subsidiaries), including schema, role matrix, Firestore/Worker enforcement and emulator tests before exposing management controls.
