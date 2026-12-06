@@ -421,7 +421,7 @@ function setOptionalHidden(id, hidden) {
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   currentProfile = profile || null;
-  currentRole = isFounder ? "founder" : isAdmin ? "admin" : ((profile && profile.role) === "viewer" ? "employee" : (profile && profile.role) || "employee");
+  currentRole = isFounder ? "founder" : isAdmin ? "admin" : (profile && profile.role) || "viewer";
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
   const role = isFounder ? "Founder" : isAdmin ? "Administrator" : (profile && profile.role) || "Member";
   $("accountName").textContent = identity;
