@@ -5,7 +5,7 @@ import { firebaseConfig, firebaseReady, adminGatewayUrl } from "../firebase-conf
 
 const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
-const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
+const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager"];
 // Permanent deletion is limited to projects and Founder-controlled departments.
 const ENABLE_PROJECT_DEPARTMENT_DELETE = Boolean(adminGatewayUrl);
 // Resources remain archive/unpublish-only in this release.
@@ -46,32 +46,32 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["OVERVIEW", [["overview","Admin Dashboard"],["my-workspace","Administrator Workspace"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
+    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
     ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
     ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
     ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["MY DEPARTMENT", [["overview","Department Dashboard"],["my-workspace","Director Workspace"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
+    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
     ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
     ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
-    ["PROJECT MANAGEMENT", [["my-workspace","Project Manager Workspace"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
+    ["PROJECT MANAGEMENT", [["overview","Project Dashboard"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
     ["DELIVERY", [["task-board","Task Board"],["create-task","Create Task"],["assign-tasks","Assign Tasks"],["task-progress","Task Progress"],["milestones","Milestones"],["project-timeline","Project Timeline"]]],
     ["PROJECT RECORDS", [["project-documents","Project Documents"],["risks-issues","Risks & Issues"],["progress-reports","Progress Reports"],["project-performance","Project Performance"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["WORKFORCE", [["overview","HR Dashboard"],["my-workspace","HR Workspace"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
+    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
     ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
     ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["my-workspace","Finance Workspace"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
+    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
     ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
     ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
     ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["subsidiaries","Subsidiaries & Business Units"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
   ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
