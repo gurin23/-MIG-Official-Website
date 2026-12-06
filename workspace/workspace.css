@@ -743,3 +743,17 @@ html{scroll-padding-top:24px}
 .role-dashboard-grid .role-module small{max-width:58ch;color:var(--mig-muted);font-size:12px;line-height:1.55}
 .role-module-label{margin-top:auto;padding-top:5px;color:var(--mig-accent,#b58ae8);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 @media(max-width:680px){.role-dashboard-grid{grid-template-columns:1fr}.role-dashboard-grid .role-module{min-height:0}}
+
+
+/* Dedicated role pages: distinct page identity with honest workflow status. */
+.role-page-view{display:grid;gap:18px}
+.role-page-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.role-page-panel{min-width:0;padding:20px;border:1px solid var(--mig-border,#493b5e);border-radius:14px;background:var(--mig-surface,#171122)}
+.role-page-panel .eyebrow,.role-page-next-steps .eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--mig-accent,#b58ae8)}
+.role-page-panel h2{margin:10px 0 8px;font-size:16px;line-height:1.35}
+.role-page-panel p,.role-page-next-steps p{margin:0;color:var(--mig-muted);font-size:12px;line-height:1.7}
+.role-page-next-steps{padding:22px;border:1px solid var(--mig-border,#493b5e);border-radius:14px;background:linear-gradient(135deg,rgba(139,92,246,.09),rgba(15,23,42,.08))}
+.role-page-next-steps h2{margin:8px 0 10px;font-size:18px}
+.role-page-next-steps p+p{margin-top:10px}
+@media(max-width:900px){.role-page-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.role-page-overview-grid{grid-template-columns:1fr}.role-page-panel{padding:16px}.role-page-next-steps{padding:17px}}
