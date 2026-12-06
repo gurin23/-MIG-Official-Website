@@ -85,7 +85,12 @@ beforeEach(async () => {
       createdAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "tasks", "confidential-task"), {
-      title: "Founder-only task record"
+      title: "Unassigned private task", assigneeUids: []
+    });
+    await adminSetDoc(adminDoc(db, "tasks", "assigned-task"), {
+      title: "Member task", description: "Prepare a status update", assigneeUid: MEMBER_UID,
+      assigneeUids: [MEMBER_UID], dueDate: "2026-12-10", status: "open",
+      createdBy: FOUNDER_UID, createdAt: new Date(), updatedAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "departments", "engineering"), {
       name: "Engineering",
@@ -400,6 +405,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(getDoc(doc(db, "userProfiles", MEMBER_UID)));
     await assertFails(getDoc(doc(db, "auditLogs", "existing-event")));
     await assertSucceeds(getDoc(doc(db, "tasks", "confidential-task")));
+    await assertSucceeds(getDoc(doc(db, "tasks", "assigned-task")));
     await assertFails(getDoc(doc(db, "settings", "internal-settings")));
   });
 
@@ -471,11 +477,22 @@ describe("MIG Firestore Stage 4 security rules", () => {
     assert.deepEqual(result.docs.map(item => item.id), ["assigned-project"]);
   });
 
-  it("allows approved members to read shared tasks, events and documents but not create them", async () => {
+  it("allows members to read only assigned tasks and update only their own progress", async () => {
     const memberDb = userDb(MEMBER_UID, "member@example.test");
-    await assertSucceeds(getDoc(doc(memberDb, "tasks", "confidential-task")));
-    await assertSucceeds(getDoc(doc(memberDb, "calendarEvents", "team-meeting")));
-    await assertSucceeds(getDoc(doc(memberDb, "documents", "handbook")));
+    await assertSucceeds(getDoc(doc(memberDb, "tasks", "assigned-task")));
+    await assertFails(getDoc(doc(memberDb, "tasks", "confidential-task")));
+    await assertSucceeds(updateDoc(doc(memberDb, "tasks", "assigned-task"), {
+      status: "in_progress", updatedAt: new Date()
+    }));
+    await assertSucceeds(updateDoc(doc(memberDb, "tasks", "assigned-task"), {
+      status: "blocked", updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(memberDb, "tasks", "assigned-task"), {
+      title: "Take ownership of another task", updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(memberDb, "tasks", "confidential-task"), {
+      status: "completed", updatedAt: new Date()
+    }));
     await assertFails(setDoc(doc(memberDb, "tasks", "member-task"), {
       title: "Unauthorised", description: "", assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "",
       status: "open", createdBy: MEMBER_UID, createdAt: new Date(), updatedAt: new Date()

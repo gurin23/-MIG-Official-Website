@@ -364,6 +364,33 @@ function renderRoleWorkspace(role) {
     }).catch(error => console.warn("Department workspace details unavailable:",error));
   }
 }
+async function saveMyTaskProgress(event) {
+  event.preventDefault();
+  const form = event.target.closest("[data-my-task-status-form]");
+  if (!form || !auth?.currentUser || !db) return;
+  const taskId = form.dataset.myTaskStatusForm;
+  const status = String(new FormData(form).get("status") || "");
+  if (!["open", "in_progress", "blocked", "completed"].includes(status)) {
+    showMessage("Choose a valid task status.");
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    await updateDoc(doc(db, "tasks", taskId), {
+      status,
+      updatedAt: serverTimestamp()
+    });
+    showMessage("Task progress updated.");
+    await loadMyAssignedTasks();
+  } catch (error) {
+    console.error("MIG task progress update failed:", error);
+    showMessage(error.message || "Task progress could not be saved. Check that this task is assigned to your account.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 async function loadMyAssignedTasks() {
   const target = $("myAssignedTaskList");
   if (!target || !db || !auth?.currentUser) return;
@@ -375,7 +402,7 @@ async function loadMyAssignedTasks() {
   try {
     const snap = await getDocs(query(collection(db,"tasks"),where("assigneeUids","array-contains",auth.currentUser.uid),limit(50)));
     const items = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
-    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(item.status || "open")}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder assigns work to your account, it will appear here.</p></div>';
+    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(String(item.status || "open").replaceAll("_"," "))}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div><form class="my-task-status-form" data-my-task-status-form="${escapeHtml(item.id)}"><label for="task-status-${escapeHtml(item.id)}">Update progress</label><select id="task-status-${escapeHtml(item.id)}" name="status"><option value="open" ${item.status==="open"?"selected":""}>Not started</option><option value="in_progress" ${item.status==="in_progress"?"selected":""}>In progress</option><option value="blocked" ${item.status==="blocked"?"selected":""}>Blocked</option><option value="completed" ${item.status==="completed"?"selected":""}>Completed</option></select><button class="table-action" type="submit">Save progress</button></form></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder or an authorised manager assigns work to your account, it will appear here.</p></div>';
   } catch(error) {
     console.error("MIG personal task list failed:",error);
     target.innerHTML = `<div class="surface empty-state"><h3>Your task list is unavailable</h3><p>${escapeHtml(error.code || error.message || "Check your account permissions.")}</p></div>`;
@@ -1923,6 +1950,7 @@ $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) runMemberAction(button);
 });
+$("myAssignedTaskList")?.addEventListener("submit", saveMyTaskProgress);
 $("taskForm")?.addEventListener("submit",createTask);
 $("taskAssigneeSearch")?.addEventListener("input",renderTaskAssigneePicker);
 $("taskAssigneePicker")?.addEventListener("change",event=>{const input=event.target.closest("[data-task-assignee]");if(!input)return;if(input.checked)selectedTaskAssigneeUids.add(input.dataset.taskAssignee);else selectedTaskAssigneeUids.delete(input.dataset.taskAssignee);renderTaskAssigneePicker();});
