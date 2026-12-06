@@ -400,7 +400,7 @@ function setView(name) {
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
-  $("pageTitle").textContent = labels[name] || "Workspace";
+  $("pageTitle").textContent = labels[name] || target.querySelector("h1")?.textContent || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
@@ -421,7 +421,7 @@ function setOptionalHidden(id, hidden) {
 }
 function setAccount(user, isAdmin, isFounder, profile) {
   currentProfile = profile || null;
-  currentRole = isFounder ? "founder" : isAdmin ? "admin" : (profile && profile.role) || "viewer";
+  currentRole = isFounder ? "founder" : isAdmin ? "admin" : ((profile && profile.role) === "viewer" ? "employee" : (profile && profile.role) || "employee");
   const identity = user.displayName || user.email || user.phoneNumber || "MIG member";
   const role = isFounder ? "Founder" : isAdmin ? "Administrator" : (profile && profile.role) || "Member";
   $("accountName").textContent = identity;
