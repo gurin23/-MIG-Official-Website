@@ -5,7 +5,7 @@ import { firebaseConfig, firebaseReady, adminGatewayUrl } from "../firebase-conf
 
 const $ = (id) => document.getElementById(id);
 const ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
-const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager","viewer"];
+const ROLES = ["department_director","project_manager","employee","hr_manager","finance_manager"];
 // Permanent deletion is limited to projects and Founder-controlled departments.
 const ENABLE_PROJECT_DEPARTMENT_DELETE = Boolean(adminGatewayUrl);
 // Resources remain archive/unpublish-only in this release.
@@ -46,32 +46,32 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["OVERVIEW", [["overview","Admin Dashboard"],["my-workspace","Administrator Workspace"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
+    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
     ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
     ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
     ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["MY DEPARTMENT", [["overview","Department Dashboard"],["my-workspace","Director Workspace"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
+    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
     ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
     ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
-    ["PROJECT MANAGEMENT", [["my-workspace","Project Manager Workspace"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
+    ["PROJECT MANAGEMENT", [["overview","Project Dashboard"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
     ["DELIVERY", [["task-board","Task Board"],["create-task","Create Task"],["assign-tasks","Assign Tasks"],["task-progress","Task Progress"],["milestones","Milestones"],["project-timeline","Project Timeline"]]],
     ["PROJECT RECORDS", [["project-documents","Project Documents"],["risks-issues","Risks & Issues"],["progress-reports","Progress Reports"],["project-performance","Project Performance"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["WORKFORCE", [["overview","HR Dashboard"],["my-workspace","HR Workspace"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
+    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
     ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
     ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["my-workspace","Finance Workspace"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
+    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
     ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
     ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
     ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["subsidiaries","Subsidiaries & Business Units"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
   ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
@@ -270,6 +270,122 @@ function showMessage(message) {
   toast.classList.add("show");
   window.setTimeout(() => toast.classList.remove("show"), 3200);
 }
+
+const ROLE_PAGE_PURPOSES = {
+  "organisation-overview":"A high-level view of the organisation's structure, current activity and operational state.",
+  "activity-monitor":"A chronological view of administrative activity available to this account.",
+  "members-directory":"A role-scoped directory of MIG members and their approved membership information.",
+  "membership-approvals":"Review membership applications and their current decision status. Final membership authority remains Founder-controlled.",
+  "role-management":"Review role assignments within the permissions granted to this account. Privileged access remains Founder-controlled.",
+  "department-assignments":"Review which approved members are assigned to departments.",
+  "task-monitoring":"Monitor task status, ownership and due dates within your administrative scope.",
+  "organisation-records":"Access formal organisation records relevant to administration and governance.",
+  "department-information":"Review the purpose, scope and operating information for your assigned department.",
+  "department-objectives":"Review the objectives and measures established for your assigned department.",
+  "department-members":"Review members assigned to your department.",
+  "member-performance":"Review work updates and performance information available to your department.",
+  "team-directory":"Find the people assigned to your department or project team.",
+  "department-projects":"Review projects connected to your department.",
+  "create-project":"Prepare a project proposal with its purpose, scope and intended team.",
+  "project-assignments":"Review project responsibilities and member assignments.",
+  "project-progress":"Review delivery progress, status and outstanding work for departmental projects.",
+  "department-tasks":"Review tasks associated with your department.",
+  "task-assignments":"Review task ownership and assignment coverage.",
+  "calendar-meetings":"Coordinate departmental meetings, dates and upcoming activities.",
+  "resource-requests":"Record and review requests for resources needed by your department.",
+  "department-reports":"Review reports submitted for your department.",
+  "performance-analytics":"Review departmental progress indicators and performance trends.",
+  "submit-report":"Prepare a structured update for the appropriate organisational leadership.",
+  "my-projects":"Review projects assigned to or led by your account.",
+  "project-details":"Review the scope, status, objectives and key information for a selected project.",
+  "project-team":"Review contributors and responsibilities within a project team.",
+  "responsibilities":"Clarify your assigned responsibilities and expected project contributions.",
+  "task-board":"Review project tasks by their current delivery status.",
+  "create-task":"Prepare a task with a clear description, owner and due date.",
+  "assign-tasks":"Coordinate task ownership across the authorised project team.",
+  "task-progress":"Review the progress and blockers reported against project tasks.",
+  "milestones":"Review project milestones, target dates and completion status.",
+  "project-timeline":"Review the sequence of project activities and key dates.",
+  "project-documents":"Access documents and reference material associated with your project.",
+  "risks-issues":"Record and review project risks, blockers and issues requiring attention.",
+  "progress-reports":"Review project progress updates and delivery reports.",
+  "project-performance":"Review project delivery against its agreed objectives.",
+  "workforce-overview":"Review workforce totals and membership status information available to HR.",
+  "member-profiles":"Review authorised member profile information.",
+  "membership-records":"Review membership history and supporting records available to HR.",
+  "applications":"Review recruitment applications submitted to MIG.",
+  "recruitment-pipeline":"Track recruitment stages and candidate progress.",
+  "interview-records":"Maintain interview schedules, outcomes and authorised notes.",
+  "onboarding":"Coordinate onboarding steps for newly approved members.",
+  "training-development":"Coordinate learning activities and professional development.",
+  "performance-reviews":"Organise performance review cycles and their recorded outcomes.",
+  "staff-development-plans":"Maintain development objectives and agreed learning plans.",
+  "attendance-records":"Review attendance information available to HR.",
+  "leave-requests":"Review submitted leave requests and their decision status.",
+  "employee-concerns":"Handle employee concerns through appropriately restricted HR processes.",
+  "workforce-reports":"Prepare workforce summaries and HR operational reports.",
+  "membership-statistics":"Review membership totals and status breakdowns.",
+  "financial-summary":"Review authorised financial summary information.",
+  "organisation-budget":"Review the organisation-wide budget and its approved allocations.",
+  "department-budgets":"Review budget allocations and requests by department.",
+  "project-budgets":"Review approved budgets and financial allocations for projects.",
+  "income-records":"Review recorded income entries and their supporting references.",
+  "expenditure-records":"Review expenditure entries and their supporting references.",
+  "transaction-register":"Review the organisation's recorded financial transactions.",
+  "budget-requests":"Review requests for new or adjusted budget allocations.",
+  "expenditure-requests":"Review expenditure requests and supporting documentation.",
+  "pending-approvals":"Review financial items awaiting an authorised decision.",
+  "financial-forecasts":"Prepare forward-looking financial estimates based on approved information.",
+  "financial-planning":"Coordinate financial plans and proposed allocations.",
+  "financial-controls":"Review financial control procedures and delegated limits.",
+  "financial-statements":"Prepare and review formal financial statements.",
+  "monthly-reports":"Review monthly financial reporting periods.",
+  "annual-reports":"Review annual financial reporting and summaries.",
+  "my-tasks":"Review tasks assigned directly to your account.",
+  "my-deadlines":"Review upcoming due dates and time-sensitive responsibilities.",
+  "my-department":"Review your department and its published information.",
+  "department-announcements":"Read announcements relevant to your department.",
+  "meetings":"Review meetings and collaboration schedules shared with your account.",
+  "learning-materials":"Access learning materials made available to MIG members.",
+  "notifications":"Review updates and notifications relevant to your account."
+};
+function ensureRolePageView(name) {
+  const groups = ROLE_NAVIGATION[currentRole] || [];
+  const entry = groups.flatMap(([,items]) => items).find(([view]) => view === name);
+  if (!entry) return null;
+  const [, label] = entry;
+  const roleNames = {
+    admin:"Administrator", department_director:"Department Director",
+    project_manager:"Project Manager", hr_manager:"HR Manager",
+    finance_manager:"Finance Manager", employee:"Employee"
+  };
+  const roleName = roleNames[currentRole] || "MIG Member";
+  const purpose = ROLE_PAGE_PURPOSES[name] || (label + " provides a dedicated workspace for " + roleName.toLowerCase() + " activities.");
+  const host = document.querySelector(".content-area");
+  if (!host) return null;
+  const view = document.createElement("section");
+  view.className = "view role-page-view";
+  view.id = "view-" + name;
+  const safeLabel = escapeHtml(label);
+  const safeRole = escapeHtml(roleName);
+  const safePurpose = escapeHtml(purpose);
+  const section = groups.find(([,items]) => items.some(([viewId]) => viewId === name))?.[0] || "WORKSPACE";
+  const safeSection = escapeHtml(section);
+  const moduleStatus = ["my-tasks","my-projects","profile","settings","chat","announcements","resources","documents","departments","projects","operations","organisation"].includes(name)
+    ? "Existing workspace module"
+    : "Dedicated page created; workflow integration pending";
+  view.innerHTML =
+    '<div class="page-heading"><div class="eyebrow">' + safeSection + ' · ' + safeRole.toUpperCase() + '</div><h1>' + safeLabel + '</h1><p class="muted">' + safePurpose + '</p></div>' +
+    '<div class="role-page-overview-grid">' +
+      '<article class="surface role-page-panel"><span class="eyebrow">PAGE PURPOSE</span><h2>' + safeLabel + '</h2><p>' + safePurpose + '</p></article>' +
+      '<article class="surface role-page-panel"><span class="eyebrow">ACCESS SCOPE</span><h2>' + safeRole + '</h2><p>This page is available within your assigned MIG role. Information and actions must remain limited to the records your account is authorised to access.</p></article>' +
+      '<article class="surface role-page-panel"><span class="eyebrow">MODULE STATUS</span><h2>' + escapeHtml(moduleStatus) + '</h2><p>' + (moduleStatus === "Existing workspace module" ? "This page connects to an existing MIG workspace area where supported." : "This route now has its own page and role-specific purpose. Its dedicated data workflows still need to be connected and tested before it can be treated as fully operational.") + '</p></article>' +
+    '</div>' +
+    '<section class="surface role-page-next-steps"><div class="eyebrow">WORKSPACE GUIDANCE</div><h2>Using ' + safeLabel + '</h2><p>Use this area for ' + safePurpose.charAt(0).toLowerCase() + safePurpose.slice(1) + ' Keep records accurate, follow MIG approval procedures and do not access information outside your assigned responsibilities.</p><p class="muted">No demonstration records are displayed. Live information will appear here only after the corresponding secure data workflow has been connected.</p></section>';
+  host.append(view);
+  return view;
+}
+
 function setView(name) {
   if (!isFounder) {
     const allowedViews = new Set((ROLE_NAVIGATION[currentRole] || ROLE_NAVIGATION.viewer).flatMap(([,items]) => items.map(([view]) => view)));
@@ -278,12 +394,13 @@ function setView(name) {
   if (name === "sign-out") { handleSignOut(); return; }
   let target = document.getElementById("view-" + name);
   if (!target && isFounder) target = ensureFounderModuleView(name);
-  if (!target) { showMessage("This workspace section is not available yet."); return; }
+  if (!target && !isFounder) target = ensureRolePageView(name);
+  if (!target) { showMessage("This workspace section is not available for this account."); return; }
   currentView = name;
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
-  $("pageTitle").textContent = labels[name] || "Workspace";
+  $("pageTitle").textContent = labels[name] || target.querySelector("h1")?.textContent || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
