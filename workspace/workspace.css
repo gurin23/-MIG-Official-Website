@@ -757,3 +757,31 @@ html{scroll-padding-top:24px}
 .role-page-next-steps p+p{margin-top:10px}
 @media(max-width:900px){.role-page-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.role-page-overview-grid{grid-template-columns:1fr}.role-page-panel{padding:16px}.role-page-next-steps{padding:17px}}
+
+
+/* Role workbenches: live, permission-scoped work areas. */
+.role-workbench-intro{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.7fr);gap:18px;align-items:center;padding:22px;border:1px solid var(--mig-border,#493b5e);border-radius:16px;background:linear-gradient(125deg,rgba(139,92,246,.12),rgba(15,23,42,.04))}
+.role-workbench-intro h2{margin:8px 0;font-size:20px}
+.role-workbench-intro p{margin:0;color:var(--mig-muted);font-size:13px;line-height:1.65}
+.role-workbench-focus{display:grid;gap:8px;padding:16px;border:1px solid var(--mig-border,#493b5e);border-radius:12px;background:var(--mig-surface,#171122)}
+.role-workbench-focus strong{font-size:13px;line-height:1.5}
+.role-workbench-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.role-workbench-panel{min-width:0;padding:18px;border:1px solid var(--mig-border,#493b5e);border-radius:14px;background:var(--mig-surface,#171122)}
+.role-workbench-panel-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.role-workbench-panel-heading h2{margin:7px 0 4px;font-size:16px}
+.role-workbench-panel-heading p{margin:0;font-size:12px;line-height:1.5}
+.role-workbench-count{display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:rgba(139,92,246,.13);font-size:13px;font-weight:800}
+.role-workbench-list{display:grid;gap:10px;min-width:0}
+.role-work-item{display:grid;gap:12px;padding:13px;border:1px solid var(--mig-border,#493b5e);border-radius:11px;background:rgba(255,255,255,.018)}
+.role-work-item h3{margin:0 0 5px;font-size:13px}
+.role-work-item p{margin:0 0 7px;color:var(--mig-muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.role-work-item small{color:var(--mig-muted);font-size:11px}
+.role-task-progress-form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.role-task-progress-form label{display:grid;gap:5px;font-size:11px;color:var(--mig-muted)}
+.role-task-progress-form select{min-height:34px;max-width:180px;padding:6px 9px;border:1px solid var(--mig-border,#493b5e);border-radius:8px;background:var(--mig-bg,#100b19);color:inherit}
+.role-work-item a{display:inline-block;margin-top:6px;color:var(--mig-accent,#b58ae8);font-size:12px;font-weight:700}
+.role-workbench-boundary{padding:18px;border:1px dashed var(--mig-border,#493b5e);border-radius:14px}
+.role-workbench-boundary h2{margin:7px 0;font-size:16px}
+.role-workbench-boundary p{margin:0;color:var(--mig-muted);font-size:12px;line-height:1.7}
+@media(max-width:760px){.role-workbench-intro,.role-workbench-grid{grid-template-columns:1fr}.role-workbench-intro{padding:17px}}
+@media(max-width:480px){.role-workbench-panel{padding:14px}.role-task-progress-form{align-items:stretch}.role-task-progress-form label,.role-task-progress-form select{width:100%;max-width:none}}
