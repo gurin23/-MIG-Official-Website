@@ -46,32 +46,32 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
+    ["OVERVIEW", [["overview","Admin Dashboard"],["my-workspace","Administrator Workspace"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
     ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
     ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
     ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
+    ["MY DEPARTMENT", [["overview","Department Dashboard"],["my-workspace","Director Workspace"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
     ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
     ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
-    ["PROJECT MANAGEMENT", [["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
+    ["PROJECT MANAGEMENT", [["my-workspace","Project Manager Workspace"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
     ["DELIVERY", [["task-board","Task Board"],["create-task","Create Task"],["assign-tasks","Assign Tasks"],["task-progress","Task Progress"],["milestones","Milestones"],["project-timeline","Project Timeline"]]],
     ["PROJECT RECORDS", [["project-documents","Project Documents"],["risks-issues","Risks & Issues"],["progress-reports","Progress Reports"],["project-performance","Project Performance"],["submit-report","Submit Report"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
+    ["WORKFORCE", [["overview","HR Dashboard"],["my-workspace","HR Workspace"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
     ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
     ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
+    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["my-workspace","Finance Workspace"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
     ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
     ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
     ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
@@ -348,10 +348,95 @@ async function resolveAccess(user, db) {
 function renderRoleWorkspace(role) {
   const config = ROLE_WORKSPACES[role];
   if (!config) return;
-  $("roleWorkspaceTitle").textContent = config.title;
-  $("roleWorkspaceIntro").textContent = config.intro;
-  $("roleWorkspaceModules").innerHTML = config.modules.map(([title,description]) => `<article class="workspace-card role-module"><span class="card-icon">◇</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(description)}</small></article>`).join("");
-  $("roleResponsibilities").innerHTML = config.responsibilities.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+  const layouts = {
+    admin: {
+      eyebrow: "PLATFORM OPERATIONS",
+      heading: "Administration control room",
+      intro: "Maintain approved organisation records and platform operations without inheriting Founder authority.",
+      sections: [
+        ["Directory & access", "Maintain approved member records and department assignments within your granted permissions.", "Organisation records"],
+        ["Project administration", "Keep the project register accurate, coordinate teams and monitor delivery records.", "Project register"],
+        ["Publishing & communication", "Maintain shared resources and official announcements for approved members.", "Resources and announcements"],
+        ["Security boundary", "Founder-only membership decisions, administrator grants and governance controls remain restricted.", "Access separation"]
+      ]
+    },
+    department_director: {
+      eyebrow: "DEPARTMENT LEADERSHIP",
+      heading: "Department operations centre",
+      intro: "Coordinate your assigned department, its people, priorities and contributions to MIG projects.",
+      sections: [
+        ["Department mandate", "Review your assigned department's purpose, scope and current priorities.", "Department information"],
+        ["People & coordination", "Understand the team assigned to your department and coordinate its work.", "Team coordination"],
+        ["Cross-functional delivery", "Follow projects and tasks that involve your department.", "Project coordination"],
+        ["Department reporting", "Prepare clear progress, staffing and resource updates for group leadership.", "Reporting"]
+      ]
+    },
+    project_manager: {
+      eyebrow: "PROJECT DELIVERY",
+      heading: "Project delivery centre",
+      intro: "Coordinate project scope, team contributions, task progress, deadlines and delivery risks.",
+      sections: [
+        ["Project portfolio", "Review projects assigned to your account and understand their delivery status.", "Project portfolio"],
+        ["Team & responsibilities", "Coordinate contributors and clarify ownership across the project team.", "Team coordination"],
+        ["Task execution", "Track assignments, due dates, progress and blockers.", "Delivery tracking"],
+        ["Project records", "Keep project decisions, documents, risks and progress updates organised.", "Project records"]
+      ]
+    },
+    hr_manager: {
+      eyebrow: "PEOPLE OPERATIONS",
+      heading: "People and workforce centre",
+      intro: "Coordinate authorised people operations while respecting Founder-controlled membership and access decisions.",
+      sections: [
+        ["Workforce directory", "Review the organisation directory and the people information available to your role.", "Workforce directory"],
+        ["Recruitment & onboarding", "Coordinate candidate, recruitment and onboarding processes when the relevant workflows are enabled.", "Recruitment operations"],
+        ["Learning & development", "Organise training needs, development plans and capability-building activity.", "People development"],
+        ["Workforce reporting", "Prepare accurate people summaries and raise sensitive matters through approved channels.", "Workforce reporting"]
+      ]
+    },
+    finance_manager: {
+      eyebrow: "FINANCE OPERATIONS",
+      heading: "Financial management centre",
+      intro: "Coordinate financial planning and reporting. Financial records remain restricted until their dedicated secure workflows are released.",
+      sections: [
+        ["Financial planning", "Structure budgets and forecast requirements for approved organisational activity.", "Budget planning"],
+        ["Project cost oversight", "Review project funding needs and document approved cost assumptions.", "Project finance"],
+        ["Transactions & controls", "Maintain supporting evidence and apply delegated financial controls.", "Financial controls"],
+        ["Management reporting", "Prepare clear financial summaries for authorised leadership review.", "Financial reporting"]
+      ]
+    },
+    employee: {
+      eyebrow: "PERSONAL WORKSPACE",
+      heading: "My work and collaboration",
+      intro: "Focus on your assignments, project contributions, department information and learning resources.",
+      sections: [
+        ["Assigned work", "Review tasks assigned to your account and update progress or blockers.", "My assignments"],
+        ["Project participation", "See the projects that include your account and understand your responsibilities.", "My projects"],
+        ["Team communication", "Use approved internal channels to coordinate with colleagues.", "Collaboration"],
+        ["Knowledge & learning", "Find shared documents, approved resources and learning material.", "Learning"]
+      ]
+    },
+    viewer: {
+      eyebrow: "READ-ONLY ACCESS",
+      heading: "Organisation information centre",
+      intro: "Access approved MIG information and published updates. This workspace does not provide editing privileges.",
+      sections: [
+        ["Organisation directory", "Explore organisation information that has been shared with your account.", "Organisation information"],
+        ["Approved resources", "Read published resources and shared documents.", "Resources"],
+        ["Project visibility", "Review only project information your account is authorised to access.", "Project information"],
+        ["Official updates", "Stay informed through published organisation announcements.", "Announcements"]
+      ]
+    }
+  };
+  const layout = layouts[role];
+  if (!layout) return;
+  $("roleWorkspaceTitle").textContent = layout.heading;
+  $("roleWorkspaceIntro").textContent = layout.intro;
+  $("roleWorkspaceModules").innerHTML =
+    '<div class="role-dashboard-intro"><span class="eyebrow">' + escapeHtml(layout.eyebrow) + '</span><p>' + escapeHtml(layout.intro) + '</p></div>' +
+    '<div class="role-dashboard-grid">' + layout.sections.map(([title,description,label],index) =>
+      '<article class="workspace-card role-module role-module-' + (index + 1) + '"><span class="card-icon">' + (index + 1).toString().padStart(2,"0") + '</span><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(description) + '</small><span class="role-module-label">' + escapeHtml(label) + '</span></article>'
+    ).join("") + '</div>';
+  $("roleResponsibilities").innerHTML = config.responsibilities.map(item => '<li>' + escapeHtml(item) + '</li>').join("");
   $("roleDepartmentName").textContent = departments.find(item => item.id === currentProfile?.departmentId)?.name || "Your assigned department";
   $("roleDepartmentSummary").textContent = currentProfile?.departmentId ? "Loading your department's purpose and scope…" : "No department has been assigned to your profile yet. Ask the Founder to assign one.";
   if (db && currentProfile?.departmentId) {
@@ -363,7 +448,17 @@ function renderRoleWorkspace(role) {
       $("roleDepartmentSummary").textContent = String(data.summary || "This department has not published a purpose statement yet.");
     }).catch(error => console.warn("Department workspace details unavailable:",error));
   }
+  const taskHeading = $("myAssignedTaskList")?.previousElementSibling;
+  const projectHeading = $("myProjectList")?.previousElementSibling;
+  const showPersonalDelivery = ["employee","project_manager","department_director"].includes(role);
+  if (taskHeading) taskHeading.hidden = !showPersonalDelivery;
+  if ($("myAssignedTaskList")) $("myAssignedTaskList").hidden = !showPersonalDelivery;
+  if (projectHeading) projectHeading.hidden = !["employee","project_manager"].includes(role);
+  if ($("myProjectList")) $("myProjectList").hidden = !["employee","project_manager"].includes(role);
+  if (showPersonalDelivery) loadMyAssignedTasks();
+  if (["employee","project_manager"].includes(role)) loadMyProjects();
 }
+
 async function saveMyTaskProgress(event) {
   event.preventDefault();
   const form = event.target.closest("[data-my-task-status-form]");
