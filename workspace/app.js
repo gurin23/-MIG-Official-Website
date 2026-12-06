@@ -467,25 +467,28 @@ async function loadRolePageWorkbench(name) {
     console.error("Role workspace materials query failed:",error);
     resourceTarget.innerHTML = '<div class="empty-state">Shared materials could not be loaded.</div>';
   }
-  taskTarget.addEventListener("submit", async event => {
-    const form = event.target.closest("[data-role-task-id]");
-    if (!form) return;
-    event.preventDefault();
-    const status = String(new FormData(form).get("status") || "");
-    if (!["open","in_progress","blocked","completed"].includes(status)) return;
-    const button = form.querySelector("button");
-    if (button) button.disabled = true;
-    try {
-      await updateDoc(doc(db,"tasks",form.dataset.roleTaskId),{status,updatedAt:serverTimestamp()});
-      showMessage("Task progress updated.");
-      await loadRolePageWorkbench(name);
-    } catch(error) {
-      console.error("Role page task update failed:",error);
-      showMessage(error.message || "Task progress could not be saved.");
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }, {once:true});
+  if (taskTarget.dataset.progressHandlerAttached !== "true") {
+    taskTarget.dataset.progressHandlerAttached = "true";
+    taskTarget.addEventListener("submit", async event => {
+      const form = event.target.closest("[data-role-task-id]");
+      if (!form) return;
+      event.preventDefault();
+      const status = String(new FormData(form).get("status") || "");
+      if (!["open","in_progress","blocked","completed"].includes(status)) return;
+      const button = form.querySelector("button");
+      if (button) button.disabled = true;
+      try {
+        await updateDoc(doc(db,"tasks",form.dataset.roleTaskId),{status,updatedAt:serverTimestamp()});
+        showMessage("Task progress updated.");
+        await loadRolePageWorkbench(name);
+      } catch(error) {
+        console.error("Role page task update failed:",error);
+        showMessage(error.message || "Task progress could not be saved.");
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
+  }
 }
 function setView(name) {
   if (!isFounder) {
