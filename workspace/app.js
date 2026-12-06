@@ -360,32 +360,133 @@ function ensureRolePageView(name) {
     finance_manager:"Finance Manager", employee:"Employee"
   };
   const roleName = roleNames[currentRole] || "MIG Member";
-  const purpose = ROLE_PAGE_PURPOSES[name] || (label + " provides a dedicated workspace for " + roleName.toLowerCase() + " activities.");
+  const purpose = ROLE_PAGE_PURPOSES[name] || (label + " is a dedicated work area for " + roleName.toLowerCase() + " responsibilities.");
   const host = document.querySelector(".content-area");
   if (!host) return null;
+  const section = groups.find(([,items]) => items.some(([viewId]) => viewId === name))?.[0] || "WORKSPACE";
+  const workAreas = {
+    admin:["Administration workbench","Review the organisation records and operational activity available to your administrator access.","Member and organisation operations"],
+    department_director:["Department workbench","Coordinate your assigned department, review its delivery and follow up team work.","Department delivery and team coordination"],
+    project_manager:["Project delivery workbench","Track assigned project work, team delivery, deadlines and blockers.","Project delivery and task progress"],
+    hr_manager:["People operations workbench","Organise workforce activity, recruitment follow-up and staff development within approved access.","Workforce coordination and development"],
+    finance_manager:["Finance workbench","Prepare budget planning and financial follow-up. Restricted financial records remain unavailable until their secure data workflows are implemented.","Budget planning and financial reporting"],
+    employee:["Personal workbench","Work on assigned tasks, follow project updates and access shared MIG materials.","Personal delivery and collaboration"]
+  };
+  const [workTitle, workIntro, workFocus] = workAreas[currentRole] || ["MIG workbench",purpose,"Assigned work"];
+  const safe = value => escapeHtml(value);
   const view = document.createElement("section");
   view.className = "view role-page-view";
   view.id = "view-" + name;
-  const safeLabel = escapeHtml(label);
-  const safeRole = escapeHtml(roleName);
-  const safePurpose = escapeHtml(purpose);
-  const section = groups.find(([,items]) => items.some(([viewId]) => viewId === name))?.[0] || "WORKSPACE";
-  const safeSection = escapeHtml(section);
-  const moduleStatus = ["my-tasks","my-projects","profile","settings","chat","announcements","resources","documents","departments","projects","operations","organisation"].includes(name)
-    ? "Existing workspace module"
-    : "Dedicated page created; workflow integration pending";
   view.innerHTML =
-    '<div class="page-heading"><div class="eyebrow">' + safeSection + ' · ' + safeRole.toUpperCase() + '</div><h1>' + safeLabel + '</h1><p class="muted">' + safePurpose + '</p></div>' +
-    '<div class="role-page-overview-grid">' +
-      '<article class="surface role-page-panel"><span class="eyebrow">PAGE PURPOSE</span><h2>' + safeLabel + '</h2><p>' + safePurpose + '</p></article>' +
-      '<article class="surface role-page-panel"><span class="eyebrow">ACCESS SCOPE</span><h2>' + safeRole + '</h2><p>This page is available within your assigned MIG role. Information and actions must remain limited to the records your account is authorised to access.</p></article>' +
-      '<article class="surface role-page-panel"><span class="eyebrow">MODULE STATUS</span><h2>' + escapeHtml(moduleStatus) + '</h2><p>' + (moduleStatus === "Existing workspace module" ? "This page connects to an existing MIG workspace area where supported." : "This route now has its own page and role-specific purpose. Its dedicated data workflows still need to be connected and tested before it can be treated as fully operational.") + '</p></article>' +
+    '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(purpose) + '</p></div>' +
+    '<section class="surface role-workbench-intro"><div><span class="eyebrow">YOUR WORK AREA</span><h2>' + safe(workTitle) + '</h2><p>' + safe(workIntro) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">CURRENT FOCUS</span><strong>' + safe(workFocus) + '</strong></div></section>' +
+    '<div class="role-workbench-grid">' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">LIVE WORK ITEMS</span><h2>Assigned tasks</h2><p class="muted">Update the progress of work assigned to your account.</p></div><span class="role-workbench-count" id="roleTaskCount-' + safe(name) + '">—</span></div><div id="rolePageTasks-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading assigned work…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT DELIVERY</span><h2>Project assignments</h2><p class="muted">Projects where your account is included in the team.</p></div><span class="role-workbench-count" id="roleProjectCount-' + safe(name) + '">—</span></div><div id="rolePageProjects-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading project assignments…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">DEPARTMENT CONTEXT</span><h2>My department</h2><p class="muted">Your assigned department information.</p></div></div><div id="rolePageDepartment-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading department information…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SHARED MATERIALS</span><h2>Resources and records</h2><p class="muted">Published materials available to your account.</p></div></div><div id="rolePageResources-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading shared materials…</div></div></section>' +
     '</div>' +
-    '<section class="surface role-page-next-steps"><div class="eyebrow">WORKSPACE GUIDANCE</div><h2>Using ' + safeLabel + '</h2><p>Use this area for ' + safePurpose.charAt(0).toLowerCase() + safePurpose.slice(1) + ' Keep records accurate, follow MIG approval procedures and do not access information outside your assigned responsibilities.</p><p class="muted">No demonstration records are displayed. Live information will appear here only after the corresponding secure data workflow has been connected.</p></section>';
+    '<section class="surface role-workbench-boundary"><span class="eyebrow">MODULE ACCESS</span><h2>' + safe(label) + ' — role-specific records</h2><p>' + safe(currentRole === "hr_manager" ? "Recruitment, onboarding, attendance and performance records need dedicated HR collections and security rules before they can be safely edited here." : currentRole === "finance_manager" ? "Budgets, transactions, approvals and financial statements need dedicated finance collections, approval controls and security rules before they can be safely edited here." : currentRole === "department_director" ? "Department objectives, member performance and resource requests require scoped department permissions. This page currently shows only records your account is already allowed to read." : currentRole === "project_manager" ? "Project creation, assignment changes, milestones and risk registers require project-manager-specific write permissions. This page currently shows assigned projects and tasks without granting wider access." : currentRole === "admin" ? "Founder-only membership approvals, role grants, governance and financial controls remain outside administrator authority." : "You can update progress only on tasks assigned to your account. Project membership and organisation records remain controlled by authorised managers.") + '</p></section>';
   host.append(view);
   return view;
 }
 
+async function loadRolePageWorkbench(name) {
+  const taskTarget = $("rolePageTasks-" + name);
+  const projectTarget = $("rolePageProjects-" + name);
+  const departmentTarget = $("rolePageDepartment-" + name);
+  const resourceTarget = $("rolePageResources-" + name);
+  if (!taskTarget || !auth?.currentUser || !db) return;
+  const uid = auth.currentUser.uid;
+  const adminAccess = Boolean(isOrgAdmin);
+  taskTarget.innerHTML = '<div class="empty-state">Loading tasks…</div>';
+  projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
+  try {
+    const taskQuery = adminAccess
+      ? query(collection(db,"tasks"),limit(50))
+      : query(collection(db,"tasks"),where("assigneeUids","array-contains",uid),limit(50));
+    const taskSnap = await getDocs(taskQuery);
+    const tasks = taskSnap.docs.map(item => ({id:item.id,...item.data()}))
+      .sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+    $("roleTaskCount-" + name).textContent = String(tasks.length);
+    taskTarget.innerHTML = tasks.length ? tasks.map(item =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled task") + '</h3><p>' + escapeHtml(item.description || "No task description provided.") + '</p><small>Status: ' + escapeHtml(String(item.status || "open").replaceAll("_"," ")) + ' · Due: ' + escapeHtml(item.dueDate || "Not set") + '</small></div>' +
+      (!adminAccess ? '<form class="role-task-progress-form" data-role-task-id="' + escapeHtml(item.id) + '"><label for="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '">Progress</label><select id="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '" name="status"><option value="open" ' + (item.status==="open"?"selected":"") + '>Not started</option><option value="in_progress" ' + (item.status==="in_progress"?"selected":"") + '>In progress</option><option value="blocked" ' + (item.status==="blocked"?"selected":"") + '>Blocked</option><option value="completed" ' + (item.status==="completed"?"selected":"") + '>Completed</option></select><button type="submit" class="table-action">Save progress</button></form>' : '') +
+      '</article>'
+    ).join("") : '<div class="empty-state"><h3>No assigned tasks yet</h3><p>' + (adminAccess ? "No tasks have been recorded." : "Tasks assigned to your account will appear here.") + '</p></div>';
+  } catch(error) {
+    console.error("Role workspace task query failed:",error);
+    taskTarget.innerHTML = '<div class="empty-state"><h3>Tasks unavailable</h3><p>' + escapeHtml(error.code || "Check your account permissions.") + '</p></div>';
+  }
+  try {
+    const projectQuery = adminAccess
+      ? query(collection(db,"projects"),limit(50))
+      : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
+    const projectSnap = await getDocs(projectQuery);
+    const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
+    $("roleProjectCount-" + name).textContent = String(projects.length);
+    projectTarget.innerHTML = projects.length ? projects.map(item =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled project") + '</h3><p>' + escapeHtml(item.summary || "No project summary provided.") + '</p><small>Status: ' + escapeHtml(item.status || "Not set") + '</small></div></article>'
+    ).join("") : '<div class="empty-state"><h3>No project assignments yet</h3><p>Projects that include your account will appear here.</p></div>';
+  } catch(error) {
+    console.error("Role workspace project query failed:",error);
+    projectTarget.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
+  }
+  try {
+    const departmentId = currentProfile?.departmentId;
+    if (adminAccess) {
+      const snap = await getDocs(query(collection(db,"departments"),limit(50)));
+      const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
+      departmentTarget.innerHTML = rows.length ? rows.map(item => '<article class="role-work-item"><div><h3>' + escapeHtml(item.name || item.title || "Department") + '</h3><p>' + escapeHtml(item.summary || "No department summary provided.") + '</p></div></article>').join("") : '<div class="empty-state">No departments have been published.</div>';
+    } else if (departmentId) {
+      const snap = await getDoc(doc(db,"departments",departmentId));
+      const item = snap.exists() ? snap.data() : null;
+      departmentTarget.innerHTML = item ? '<article class="role-work-item"><div><h3>' + escapeHtml(item.name || item.title || "My department") + '</h3><p>' + escapeHtml(item.summary || "No department summary provided.") + '</p></div></article>' : '<div class="empty-state">Your assigned department record was not found.</div>';
+    } else {
+      departmentTarget.innerHTML = '<div class="empty-state">No department has been assigned to your account yet.</div>';
+    }
+  } catch(error) {
+    console.error("Role workspace department query failed:",error);
+    departmentTarget.innerHTML = '<div class="empty-state">Department information is unavailable for your access level.</div>';
+  }
+  try {
+    const [resourceSnap, documentSnap] = await Promise.all([
+      getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(30))),
+      getDocs(query(collection(db,"documents"),limit(30)))
+    ]);
+    const resources = resourceSnap.docs.map(item => ({id:item.id,...item.data()}))
+      .filter(item => ["resource","learning_material","announcement"].includes(item.type));
+    const docs = documentSnap.docs.map(item => ({id:item.id,...item.data()}));
+    const materials = [...resources,...docs].slice(0,8);
+    resourceTarget.innerHTML = materials.length ? materials.map(item => {
+      const href = String(item.url || "");
+      const link = /^https:\/\//i.test(href) ? '<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">Open material</a>' : "";
+      return '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Shared material") + '</h3><p>' + escapeHtml(item.description || "") + '</p>' + link + '</div></article>';
+    }).join("") : '<div class="empty-state">No shared materials are available yet.</div>';
+  } catch(error) {
+    console.error("Role workspace materials query failed:",error);
+    resourceTarget.innerHTML = '<div class="empty-state">Shared materials could not be loaded.</div>';
+  }
+  taskTarget.addEventListener("submit", async event => {
+    const form = event.target.closest("[data-role-task-id]");
+    if (!form) return;
+    event.preventDefault();
+    const status = String(new FormData(form).get("status") || "");
+    if (!["open","in_progress","blocked","completed"].includes(status)) return;
+    const button = form.querySelector("button");
+    if (button) button.disabled = true;
+    try {
+      await updateDoc(doc(db,"tasks",form.dataset.roleTaskId),{status,updatedAt:serverTimestamp()});
+      showMessage("Task progress updated.");
+      await loadRolePageWorkbench(name);
+    } catch(error) {
+      console.error("Role page task update failed:",error);
+      showMessage(error.message || "Task progress could not be saved.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }, {once:true});
+}
 function setView(name) {
   if (!isFounder) {
     const allowedViews = new Set((ROLE_NAVIGATION[currentRole] || ROLE_NAVIGATION.viewer).flatMap(([,items]) => items.map(([view]) => view)));
@@ -414,6 +515,7 @@ function setView(name) {
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
+  if (document.getElementById("view-" + name)?.classList.contains("role-page-view")) loadRolePageWorkbench(name);
 }
 function setOptionalHidden(id, hidden) {
   const element = $(id);
