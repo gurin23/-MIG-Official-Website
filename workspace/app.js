@@ -364,21 +364,58 @@ function ensureRolePageView(name) {
   const host = document.querySelector(".content-area");
   if (!host) return null;
   const section = groups.find(([,items]) => items.some(([viewId]) => viewId === name))?.[0] || "WORKSPACE";
+  const safe = value => escapeHtml(value);
+  const view = document.createElement("section");
+  view.className = "view role-page-view";
+  view.id = "view-" + name;
+
+  if (currentRole === "project_manager") {
+    const pages = {
+      "my-projects": {eyebrow:"PORTFOLIO",title:"Your assigned project portfolio",intro:"Projects are loaded from the MIG project register and limited to projects that include your account.",focus:"Review project status and team inclusion.",panels:["projects"],note:"Project records are currently read-only in this workspace."},
+      "project-details": {eyebrow:"PROJECT RECORD",title:"Project information",intro:"Review the project records assigned to your account. Select the relevant project in the portfolio to identify its scope and current status.",focus:"Project scope and delivery status.",panels:["projects"],note:"A dedicated project detail editor is not enabled yet; this view does not pretend to save project changes."},
+      "project-team": {eyebrow:"TEAM DIRECTORY",title:"Project team assignments",intro:"Review the projects that include your account and the team membership recorded against each project.",focus:"Team membership and coordination.",panels:["projects"],note:"Changing team membership requires a separate authorised assignment workflow, which is not enabled here."},
+      "responsibilities": {eyebrow:"OWNERSHIP",title:"Your task responsibilities",intro:"Tasks assigned directly to your account appear here with their current status and due dates.",focus:"Work assigned to your account.",panels:["tasks"],note:"You can update progress only on tasks assigned to your account."},
+      "task-board": {eyebrow:"DELIVERY BOARD",title:"Task board",intro:"Review assigned work and its delivery status. Use the progress control on a task to report its current state.",focus:"Not started · In progress · Blocked · Completed.",panels:["tasks"],note:"The board currently shows tasks assigned to your account; it is not a project-wide task administration board."},
+      "create-task": {eyebrow:"TASK INTAKE",title:"Create a project task",intro:"Task creation is not enabled for Project Managers in the current release.",focus:"No task will be created from this page.",panels:["projects"],note:"This workflow needs a trusted project-manager write endpoint, validation, assignment rules and audit logging. The page intentionally provides no fake create button."},
+      "assign-tasks": {eyebrow:"WORK ALLOCATION",title:"Task assignment",intro:"Review your assigned projects before coordinating work allocation.",focus:"Assignment changes are restricted.",panels:["projects","tasks"],note:"Assigning tasks to other members is not enabled yet. Do not use another role or direct database edits to bypass this restriction."},
+      "task-progress": {eyebrow:"DELIVERY CONTROL",title:"Task progress and blockers",intro:"Update the status of tasks assigned to your own account and review their due dates.",focus:"Keep task status accurate.",panels:["tasks"],note:"Project-wide progress editing and blocker comments are not enabled; only your own assigned task status can be updated."},
+      "milestones": {eyebrow:"MILESTONE TRACKING",title:"Project milestones",intro:"Milestone records are not yet implemented as a separate MIG data workflow.",focus:"No milestone records are being fabricated.",panels:["projects"],note:"The project register currently exposes project summary and status only. Milestone dates, owners and completion records need a dedicated collection and permissions."},
+      "project-timeline": {eyebrow:"DELIVERY SCHEDULE",title:"Project timeline",intro:"Review current project records while the dedicated timeline workflow is being built.",focus:"Project status and available records.",panels:["projects","tasks"],note:"A timeline cannot be shown accurately until milestone and task scheduling data is implemented. This page does not invent dates."},
+      "project-documents": {eyebrow:"PROJECT KNOWLEDGE",title:"Project documents and shared materials",intro:"Review published shared materials available to your account. These are organisation-wide materials, not yet a project-linked document register.",focus:"Approved shared reference material.",panels:["resources"],note:"Project-specific document folders and upload permissions are not implemented yet."},
+      "risks-issues": {eyebrow:"RISK REGISTER",title:"Risks and issues",intro:"A structured project risk and issue register is not yet connected to the MIG database.",focus:"No unverified risk data is displayed.",panels:["projects"],note:"Risk owners, severity, mitigation actions and issue history require a dedicated data model and audited workflow."},
+      "progress-reports": {eyebrow:"PROJECT REPORTING",title:"Progress reports",intro:"Review project and task information currently available to your account.",focus:"Use verified project and task status.",panels:["projects","tasks"],note:"Formal report submission and approval are not yet implemented. This page does not claim that a report has been submitted or saved."},
+      "project-performance": {eyebrow:"DELIVERY PERFORMANCE",title:"Project performance",intro:"Review the project status and assigned task progress currently available to your account.",focus:"Evidence-based delivery review.",panels:["projects","tasks"],note:"Performance scores, planned-versus-actual metrics and trend charts are not available until project milestones and reporting data are implemented."}
+    };
+    const page = pages[name] || {eyebrow:section,title:label,intro:purpose,focus:"Project delivery",panels:["projects","tasks"],note:"This section is limited to project and task records currently available to your account."};
+    const panel = (key, title, description, countId, targetId, loading) => {
+      const hidden = !page.panels.includes(key);
+      return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(page.eyebrow) + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
+    };
+    view.innerHTML =
+      '<div class="page-heading"><div class="eyebrow">PROJECT MANAGEMENT · ' + safe(page.eyebrow) + '</div><h1>' + safe(page.title) + '</h1><p class="muted">' + safe(page.intro) + '</p></div>' +
+      '<section class="surface role-workbench-intro"><div><span class="eyebrow">PROJECT MANAGER WORK AREA</span><h2>' + safe(label) + '</h2><p>' + safe(purpose) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">CURRENT FOCUS</span><strong>' + safe(page.focus) + '</strong></div></section>' +
+      '<div class="role-workbench-grid">' +
+        panel("projects","Assigned projects","Projects where your account is included in the team.","roleProjectCount-","rolePageProjects-","Loading assigned projects…") +
+        panel("tasks","Assigned tasks","Tasks assigned directly to your account, with available progress controls.","roleTaskCount-","rolePageTasks-","Loading assigned tasks…") +
+        panel("department","Department context","Your assigned department information.","roleDepartmentCount-","rolePageDepartment-","Loading department information…") +
+        panel("resources","Shared materials","Published organisation resources currently available to your account.","roleResourceCount-","rolePageResources-","Loading shared materials…") +
+      '</div>' +
+      '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW STATUS</span><h2>' + safe(label) + '</h2><p>' + safe(page.note) + '</p></section>';
+    host.append(view);
+    return view;
+  }
+
   const workAreas = {
     admin:["Administration workbench","Review the organisation records and operational activity available to your administrator access.","Member and organisation operations"],
     department_director:["Department workbench","Coordinate your assigned department, review its delivery and follow up team work.","Department delivery and team coordination"],
-    project_manager:["Project delivery workbench","Track assigned project work, team delivery, deadlines and blockers.","Project delivery and task progress"],
     hr_manager:["People operations workbench","Organise workforce activity, recruitment follow-up and staff development within approved access.","Workforce coordination and development"],
     finance_manager:["Finance workbench","Prepare budget planning and financial follow-up. Restricted financial records remain unavailable until their secure data workflows are implemented.","Budget planning and financial reporting"],
     employee:["Personal workbench","Work on assigned tasks, follow project updates and access shared MIG materials.","Personal delivery and collaboration"]
   };
   const [workTitle, workIntro, workFocus] = workAreas[currentRole] || ["MIG workbench",purpose,"Assigned work"];
-  const safe = value => escapeHtml(value);
-  const view = document.createElement("section");
-  view.className = "view role-page-view";
-  view.id = "view-" + name;
+  const sectionTitle = safe(section);
   view.innerHTML =
-    '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(purpose) + '</p></div>' +
+    '<div class="page-heading"><div class="eyebrow">' + sectionTitle + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(purpose) + '</p></div>' +
     '<section class="surface role-workbench-intro"><div><span class="eyebrow">YOUR WORK AREA</span><h2>' + safe(workTitle) + '</h2><p>' + safe(workIntro) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">CURRENT FOCUS</span><strong>' + safe(workFocus) + '</strong></div></section>' +
     '<div class="role-workbench-grid">' +
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">LIVE WORK ITEMS</span><h2>Assigned tasks</h2><p class="muted">Update the progress of work assigned to your account.</p></div><span class="role-workbench-count" id="roleTaskCount-' + safe(name) + '">—</span></div><div id="rolePageTasks-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading assigned work…</div></div></section>' +
@@ -386,7 +423,7 @@ function ensureRolePageView(name) {
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">DEPARTMENT CONTEXT</span><h2>My department</h2><p class="muted">Your assigned department information.</p></div></div><div id="rolePageDepartment-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading department information…</div></div></section>' +
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SHARED MATERIALS</span><h2>Resources and records</h2><p class="muted">Published materials available to your account.</p></div></div><div id="rolePageResources-' + safe(name) + '" class="role-workbench-list"><div class="empty-state">Loading shared materials…</div></div></section>' +
     '</div>' +
-    '<section class="surface role-workbench-boundary"><span class="eyebrow">MODULE ACCESS</span><h2>' + safe(label) + ' — role-specific records</h2><p>' + safe(currentRole === "hr_manager" ? "Recruitment, onboarding, attendance and performance records need dedicated HR collections and security rules before they can be safely edited here." : currentRole === "finance_manager" ? "Budgets, transactions, approvals and financial statements need dedicated finance collections, approval controls and security rules before they can be safely edited here." : currentRole === "department_director" ? "Department objectives, member performance and resource requests require scoped department permissions. This page currently shows only records your account is already allowed to read." : currentRole === "project_manager" ? "Project creation, assignment changes, milestones and risk registers require project-manager-specific write permissions. This page currently shows assigned projects and tasks without granting wider access." : currentRole === "admin" ? "Founder-only membership approvals, role grants, governance and financial controls remain outside administrator authority." : "You can update progress only on tasks assigned to your account. Project membership and organisation records remain controlled by authorised managers.") + '</p></section>';
+    '<section class="surface role-workbench-boundary"><span class="eyebrow">MODULE ACCESS</span><h2>' + safe(label) + ' — role-specific records</h2><p>' + safe(currentRole === "hr_manager" ? "Recruitment, onboarding, attendance and performance records need dedicated HR collections and security rules before they can be safely edited here." : currentRole === "finance_manager" ? "Budgets, transactions, approvals and financial statements need dedicated finance collections, approval controls and security rules before they can be safely edited here." : currentRole === "department_director" ? "Department objectives, member performance and resource requests require scoped department permissions. This page currently shows only records your account is already allowed to read." : "You can update progress only on tasks assigned to your account. Other project and organisation records remain controlled by authorised managers.") + '</p></section>';
   host.append(view);
   return view;
 }
