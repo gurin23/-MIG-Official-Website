@@ -471,7 +471,7 @@ async function loadRolePageWorkbench(name) {
   const uid = auth.currentUser.uid;
   const adminAccess = Boolean(isOrgAdmin);
   taskTarget.innerHTML = '<div class="empty-state">Loading tasks…</div>';
-  projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
+  if (projectTarget) projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
   try {
     const taskQuery = adminAccess
       ? query(collection(db,"tasks"),limit(50))
@@ -531,7 +531,9 @@ async function loadRolePageWorkbench(name) {
     }
   } catch(error) {
     console.error("Role workspace project query failed:",error);
-    projectTarget.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
+    if (projectTarget) projectTarget.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
+    const detail = $("roleProjectDetail-" + name);
+    if (detail) detail.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
   }
   try {
     const departmentId = currentProfile?.departmentId;
