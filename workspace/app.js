@@ -450,7 +450,9 @@ function ensureRolePageView(name) {
         steps.map((item,index) => '<article class="role-work-item"><div><h3>' + (index+1) + '. ' + safe(item) + '</h3><p>' + safe(pagePurpose) + '</p></div></article>').join("") +
       '</div></section>' +
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">MODULE SCOPE</span><h2>What belongs here</h2><p class="muted">The responsibilities and boundaries for this page.</p></div></div><div class="role-workbench-list"><article class="role-work-item"><h3>' + safe(label) + '</h3><p>' + safe(pagePurpose) + '</p><small>Role: ' + safe(roleName) + ' · Section: ' + safe(section) + '</small></article><article class="role-work-item"><h3>Access boundary</h3><p>' + safe(work[2]) + '</p></article></div></section>' +
-      panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…") +
+      (name === "project-details"
+        ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>Project details</h2><p class="muted">Choose one of your assigned projects to inspect its saved record.</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading project details…</div></div></section>'
+        : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
       panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…") +
       panel("department","Department records",dataKey==="department" ? data[2] : "Department records are not the primary data source for this module.","roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…") +
       panel("resources","Published resources",dataKey==="resources" ? data[2] : "Published resources are not the primary data source for this module.","roleResourceCount-","rolePageResources-","Loading authorised shared materials…") +
@@ -469,7 +471,7 @@ async function loadRolePageWorkbench(name) {
   const uid = auth.currentUser.uid;
   const adminAccess = Boolean(isOrgAdmin);
   taskTarget.innerHTML = '<div class="empty-state">Loading tasks…</div>';
-  projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
+  if (projectTarget) projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
   try {
     const taskQuery = adminAccess
       ? query(collection(db,"tasks"),limit(50))
@@ -494,12 +496,44 @@ async function loadRolePageWorkbench(name) {
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
     $("roleProjectCount-" + name).textContent = String(projects.length);
-    projectTarget.innerHTML = projects.length ? projects.map(item =>
-      '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled project") + '</h3><p>' + escapeHtml(item.summary || "No project summary provided.") + '</p><small>Status: ' + escapeHtml(item.status || "Not set") + '</small></div></article>'
-    ).join("") : '<div class="empty-state"><h3>No project assignments yet</h3><p>Projects that include your account will appear here.</p></div>';
+    if (name === "project-details") {
+      const select = $("roleProjectDetailSelect-" + name);
+      const detail = $("roleProjectDetail-" + name);
+      if (select && detail) {
+        select.innerHTML = projects.length
+          ? '<option value="">Select a project…</option>' + projects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.title || "Untitled project") + '</option>').join("")
+          : '<option value="">No assigned projects</option>';
+        const renderSelectedProject = () => {
+          const item = projects.find(project => project.id === select.value);
+          if (!item) {
+            detail.innerHTML = '<div class="empty-state"><h3>' + (projects.length ? "Select a project" : "No project assignments yet") + '</h3><p>' + (projects.length ? "The saved project record will appear here." : "Projects that include your account will appear here.") + '</p></div>';
+            return;
+          }
+          const fields = [
+            ["Project name", item.title || "Untitled project"],
+            ["Summary", item.summary || "No project summary provided."],
+            ["Status", String(item.status || "Not set").replaceAll("_"," ")],
+            ["Discipline", item.discipline || "Not specified"],
+            ["Project type", item.projectType || "Not specified"],
+            ["Project owner", item.ownerName || "Not specified"],
+            ["Team members", Array.isArray(item.teamUids) ? String(item.teamUids.length) : "Not recorded"]
+          ];
+          detail.innerHTML = '<article class="role-work-item"><div>' + fields.map(([label,value]) => '<p><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</p>').join("") + '<small>Record ID: ' + escapeHtml(item.id) + '</small></div></article>';
+        };
+        select.addEventListener("change", renderSelectedProject);
+        if (projects.length === 1) select.value = projects[0].id;
+        renderSelectedProject();
+      }
+    } else {
+      projectTarget.innerHTML = projects.length ? projects.map(item =>
+        '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled project") + '</h3><p>' + escapeHtml(item.summary || "No project summary provided.") + '</p><small>Status: ' + escapeHtml(item.status || "Not set") + '</small></div></article>'
+      ).join("") : '<div class="empty-state"><h3>No project assignments yet</h3><p>Projects that include your account will appear here.</p></div>';
+    }
   } catch(error) {
     console.error("Role workspace project query failed:",error);
-    projectTarget.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
+    if (projectTarget) projectTarget.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
+    const detail = $("roleProjectDetail-" + name);
+    if (detail) detail.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
   }
   try {
     const departmentId = currentProfile?.departmentId;
