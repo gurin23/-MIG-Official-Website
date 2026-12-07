@@ -397,7 +397,8 @@ function ensureRolePageView(name) {
       '<div class="role-workbench-grid">' +
         panel("projects","Assigned projects","Projects where your account is included in the team.","roleProjectCount-","rolePageProjects-","Loading assigned projects…") +
         panel("tasks","Assigned tasks","Tasks assigned directly to your account, with available progress controls.","roleTaskCount-","rolePageTasks-","Loading assigned tasks…") +
-        panel("resources","Shared materials","Published organisation resources currently available to your account.","","rolePageResources-","Loading shared materials…") +
+        panel("department","Department context","Your assigned department information.","roleDepartmentCount-","rolePageDepartment-","Loading department information…") +
+        panel("resources","Shared materials","Published organisation resources currently available to your account.","roleResourceCount-","rolePageResources-","Loading shared materials…") +
       '</div>' +
       '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW STATUS</span><h2>' + safe(label) + '</h2><p>' + safe(page.note) + '</p></section>';
     host.append(view);
