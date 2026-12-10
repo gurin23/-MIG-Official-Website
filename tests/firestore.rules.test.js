@@ -18,6 +18,8 @@ const INACTIVE_ADMIN_UID = "inactive-administrator-uid";
 const LEGACY_ADMIN_UID = "legacy-admin-uid";
 const MEMBER_UID = "member-uid";
 const OTHER_UID = "other-uid";
+const PROJECT_MANAGER_UID = "project-manager-uid";
+const PROJECT_MANAGER_EMAIL = "project-manager@example.test";
 
 let testEnv;
 
@@ -78,6 +80,12 @@ beforeEach(async () => {
       status: "active",
       role: "viewer"
     });
+    await adminSetDoc(adminDoc(db, "userProfiles", PROJECT_MANAGER_UID), {
+      uid: PROJECT_MANAGER_UID,
+      email: PROJECT_MANAGER_EMAIL,
+      status: "active",
+      role: "project_manager"
+    });
     await adminSetDoc(adminDoc(db, "auditLogs", "existing-event"), {
       actorUid: FOUNDER_UID,
       targetUid: MEMBER_UID,
@@ -104,6 +112,19 @@ beforeEach(async () => {
     });
     await adminSetDoc(adminDoc(db, "projects", "private-project"), {
       teamUids: [OTHER_UID]
+    });
+    await adminSetDoc(adminDoc(db, "projects", "pm-project"), {
+      title: "PM Project", teamUids: [PROJECT_MANAGER_UID, MEMBER_UID]
+    });
+    await adminSetDoc(adminDoc(db, "tasks", "pm-existing-task"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "PM task", description: "",
+      assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "2026-12-12", status: "open",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "tasks", "other-project-task"), {
+      projectId: "private-project", projectTitle: "Private Project", title: "Private task", description: "",
+      assigneeUid: OTHER_UID, assigneeUids: [OTHER_UID], dueDate: "2026-12-12", status: "open",
+      createdBy: OTHER_UID, createdAt: new Date(), updatedAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "publicContent", "published"), {
       published: true,
@@ -474,7 +495,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
       collection(db, "projects"),
       where("teamUids", "array-contains", MEMBER_UID)
     )));
-    assert.deepEqual(result.docs.map(item => item.id), ["assigned-project"]);
+    assert.deepEqual(result.docs.map(item => item.id).sort(), ["assigned-project", "pm-project"]);
   });
 
   it("allows members to read only assigned tasks and update only their own progress", async () => {
@@ -497,6 +518,42 @@ describe("MIG Firestore Stage 4 security rules", () => {
       title: "Unauthorised", description: "", assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "",
       status: "open", createdBy: MEMBER_UID, createdAt: new Date(), updatedAt: new Date()
     }));
+  });
+
+  it("scopes Project Manager task creation, assignment, reads and deletion to their project team", async () => {
+    const pmDb = userDb(PROJECT_MANAGER_UID, PROJECT_MANAGER_EMAIL);
+    await assertSucceeds(setDoc(doc(pmDb, "tasks", "pm-created-task"), {
+      projectId: "pm-project", projectTitle: "PM Project",
+      title: "Prepare prototype", description: "Build the first prototype",
+      assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID],
+      dueDate: "2026-12-15", status: "open", createdBy: PROJECT_MANAGER_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(pmDb, "tasks", "wrong-project-task"), {
+      projectId: "private-project", projectTitle: "Private Project",
+      title: "Out of scope", description: "",
+      assigneeUid: OTHER_UID, assigneeUids: [OTHER_UID],
+      dueDate: "2026-12-15", status: "open", createdBy: PROJECT_MANAGER_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(pmDb, "tasks", "wrong-assignee-task"), {
+      projectId: "pm-project", projectTitle: "PM Project",
+      title: "Invalid assignee", description: "",
+      assigneeUid: OTHER_UID, assigneeUids: [OTHER_UID],
+      dueDate: "2026-12-15", status: "open", createdBy: PROJECT_MANAGER_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(pmDb, "tasks", "pm-existing-task")));
+    await assertFails(getDoc(doc(pmDb, "tasks", "other-project-task")));
+    const result = await assertSucceeds(getDocs(query(
+      collection(pmDb, "tasks"), where("projectId", "==", "pm-project")
+    )));
+    assert.deepEqual(result.docs.map(item => item.id).sort(), ["pm-created-task", "pm-existing-task"]);
+    await assertSucceeds(updateDoc(doc(pmDb, "tasks", "pm-existing-task"), {
+      title: "Updated PM task", updatedAt: new Date()
+    }));
+    await assertFails(deleteDoc(doc(pmDb, "tasks", "other-project-task")));
+    await assertSucceeds(deleteDoc(doc(pmDb, "tasks", "pm-existing-task")));
   });
 
   it("allows an active Administrator to create valid operational records", async () => {
