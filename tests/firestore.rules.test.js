@@ -86,6 +86,13 @@ beforeEach(async () => {
       status: "active",
       role: "project_manager"
     });
+    await adminSetDoc(adminDoc(db, "userProfiles", "department-director-uid"), {
+      uid: "department-director-uid",
+      email: "director@example.test",
+      status: "active",
+      role: "department_director",
+      departmentId: "engineering"
+    });
     await adminSetDoc(adminDoc(db, "auditLogs", "existing-event"), {
       actorUid: FOUNDER_UID,
       targetUid: MEMBER_UID,
@@ -111,7 +118,13 @@ beforeEach(async () => {
       teamUids: [MEMBER_UID]
     });
     await adminSetDoc(adminDoc(db, "projects", "private-project"), {
-      teamUids: [OTHER_UID]
+      teamUids: [OTHER_UID],
+      departmentId: "finance"
+    });
+    await adminSetDoc(adminDoc(db, "projects", "engineering-project"), {
+      title: "Engineering project",
+      teamUids: [OTHER_UID],
+      departmentId: "engineering"
     });
     await adminSetDoc(adminDoc(db, "projects", "pm-project"), {
       title: "PM Project", teamUids: [PROJECT_MANAGER_UID, MEMBER_UID]
@@ -481,6 +494,20 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertSucceeds(getDoc(doc(memberDb, "departments", "engineering")));
     await assertFails(getDoc(doc(memberDb, "departments", "another-department")));
     await assertFails(getDocs(collection(memberDb, "departments")));
+  });
+
+  it("scopes Department Director project visibility to their assigned department", async () => {
+    const directorDb = userDb("department-director-uid", "director@example.test");
+    const result = await assertSucceeds(getDocs(query(
+      collection(directorDb, "projects"), where("departmentId", "==", "engineering")
+    )));
+    assert.deepEqual(result.docs.map(item => item.id), ["engineering-project"]);
+    await assertSucceeds(getDoc(doc(directorDb, "projects", "engineering-project")));
+    await assertFails(getDoc(doc(directorDb, "projects", "private-project")));
+    const employeeDb = userDb(MEMBER_UID, "member@example.test");
+    await assertFails(getDocs(query(
+      collection(employeeDb, "projects"), where("departmentId", "==", "engineering")
+    )));
   });
 
   it("allows active members to read only projects assigned to their UID", async () => {
