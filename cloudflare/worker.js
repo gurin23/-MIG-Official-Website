@@ -325,6 +325,18 @@ async function lookupAuthUser(token, uid) {
   const payload = await response.json().catch(() => ({}));
   const user = payload.users && payload.users[0];
 
+  // Record only provider diagnostics in Worker logs. Never send raw provider
+  // payloads, account identifiers, or internal error details to the browser.
+  if (!response.ok) {
+    const providerError = payload && payload.error || {};
+    console.error("MIG_ADMIN_AUTH_LOOKUP_FAILED", JSON.stringify({
+      httpStatus: response.status,
+      providerStatus: String(providerError.status || ""),
+      providerCode: Number(providerError.code || response.status),
+      providerMessage: String(providerError.message || "").slice(0, 240)
+    }));
+  }
+
   // Keep IAM/API failures distinct from a genuinely missing member account.
   if (response.status === 403) {
     throw fail("auth_lookup_permission_denied", "The secure account lookup service is missing permission to verify member accounts. Ask the MIG technical administrator to check its Firebase Authentication access.", 503);
