@@ -71,10 +71,7 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
-    ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
-    ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
-    ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
+    ["FINANCE", [["overview","Finance Overview"],["transaction-register","Transactions"],["organisation-budget","Budgets"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   employee: [
@@ -369,6 +366,25 @@ function ensureRolePageView(name) {
   view.className = "view role-page-view";
   view.id = "view-" + name;
 
+  if (currentRole === "finance_manager") {
+    const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
+    if (!financePage) return null;
+    const financeTitle = financePage === "overview" ? "Finance Overview" : financePage === "transactions" ? "Transactions" : "Budgets";
+    const financeDescription = financePage === "overview"
+      ? "A concise snapshot of recorded MIG income, expenditure and budget allocations."
+      : financePage === "transactions"
+        ? "The single source of truth for recorded income and expenditure entries."
+        : "The single register for organisation, department and project budget allocations.";
+    const financeBody = financePage === "overview"
+      ? '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="financeOverviewIncome">—</h2><p class="muted">Total recorded income</p></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="financeOverviewExpenditure">—</h2><p class="muted">Total recorded expenditure</p></article><article class="surface role-workbench-panel"><span class="eyebrow">BUDGET ALLOCATIONS</span><h2 id="financeOverviewBudgets">—</h2><p class="muted">Total allocated budgets</p></article></div><div class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="financeOverviewRecent" class="role-workbench-list"><div class="empty-state">Loading finance summary…</div></div></div>'
+      : financePage === "transactions"
+        ? '<form id="financeTransactionForm" class="surface module-form"><h2>Record a transaction</h2><label for="financeTransactionType">Type</label><select id="financeTransactionType" name="type" required><option value="income">Income</option><option value="expenditure">Expenditure</option></select><label for="financeTransactionTitle">Description</label><input id="financeTransactionTitle" name="title" maxlength="140" required><label for="financeTransactionCategory">Category</label><input id="financeTransactionCategory" name="category" maxlength="80" required><label for="financeTransactionAmount">Amount (NGN)</label><input id="financeTransactionAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeTransactionDate">Transaction date</label><input id="financeTransactionDate" name="transactionDate" type="date" required><label for="financeTransactionReference">Reference (optional)</label><input id="financeTransactionReference" name="reference" maxlength="100"><label for="financeTransactionNotes">Notes (optional)</label><textarea id="financeTransactionNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save transaction</button></form><div class="surface role-workbench-panel"><h2>Transaction register</h2><p class="muted">Income and expenditure entries are listed together here.</p><div id="financeList-transactions" class="role-workbench-list"><div class="empty-state">Loading transactions…</div></div></div>'
+        : '<form id="financeBudgetForm" class="surface module-form"><h2>Record a budget allocation</h2><label for="financeBudgetTitle">Budget name</label><input id="financeBudgetTitle" name="title" maxlength="140" required><label for="financeBudgetScope">Scope</label><select id="financeBudgetScope" name="scope" required><option value="organisation">Organisation</option><option value="department">Department</option><option value="project">Project</option></select><label for="financeBudgetPeriod">Period</label><input id="financeBudgetPeriod" name="period" maxlength="30" placeholder="e.g. 2027 or Q1 2027" required><label for="financeBudgetAmount">Allocation (NGN)</label><input id="financeBudgetAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeBudgetNotes">Notes (optional)</label><textarea id="financeBudgetNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save budget</button></form><div class="surface role-workbench-panel"><h2>Budget register</h2><p class="muted">All approved scope categories are shown in one register.</p><div id="financeList-budgets" class="role-workbench-list"><div class="empty-state">Loading budgets…</div></div></div>';
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FINANCE MANAGER</div><h1>' + financeTitle + '</h1><p class="muted">' + financeDescription + '</p></div>' + financeBody;
+    host.append(view);
+    return view;
+  }
+
   // Each navigation item gets its own module brief and work area. Only verified
   // Firestore sources are shown; unsupported workflows are explicitly marked.
   const lower = name.toLowerCase();
@@ -640,6 +656,35 @@ async function decideLeaveRequest(button) {
 }
 
 
+async function loadFinanceWorkspace(name) {
+  if (currentRole !== "finance_manager" || !auth?.currentUser || !db) return;
+  try {
+    if (name === "overview") {
+      const [transactions, budgets] = await Promise.all([
+        getDocs(query(collection(db,"financeTransactions"),limit(200))),
+        getDocs(query(collection(db,"financeBudgets"),limit(200)))
+      ]);
+      const rows = transactions.docs.map(item => item.data());
+      const income = rows.filter(item => item.type === "income").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const expenditure = rows.filter(item => item.type === "expenditure").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const allocation = budgets.docs.reduce((sum,item) => sum + (Number(item.data().amount)||0),0);
+      $("financeOverviewIncome").textContent = formatFinanceAmount(income);
+      $("financeOverviewExpenditure").textContent = formatFinanceAmount(expenditure);
+      $("financeOverviewBudgets").textContent = formatFinanceAmount(allocation);
+      const recent = $("financeOverviewRecent");
+      const latest = transactions.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(b.transactionDate||"").localeCompare(String(a.transactionDate||""))).slice(0,5);
+      recent.innerHTML = latest.length ? latest.map(item => '<article class="role-work-item"><div><h3>' + escapeHtml(item.title||"Untitled transaction") + '</h3><small>' + escapeHtml(item.type||"") + ' · ' + escapeHtml(item.transactionDate||"No date") + '</small></div><strong>' + escapeHtml(formatFinanceAmount(item.amount)) + '</strong></article>').join("") : '<div class="empty-state">No transactions have been recorded yet.</div>';
+    } else if (name === "transaction-register") {
+      await loadFinancePage("transaction-register");
+    } else if (name === "organisation-budget") {
+      await loadFinancePage("all-budgets");
+    }
+  } catch(error) {
+    console.error("Finance overview failed:",error);
+    showMessage(error.message || "Finance information could not be loaded.");
+  }
+}
+
 function formatFinanceAmount(value) {
   return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(value)||0);
 }
@@ -652,7 +697,7 @@ async function loadFinancePage(name) {
   try{
     const snap=await getDocs(query(collection(db,budget?"financeBudgets":"financeTransactions"),limit(200)));
     let rows=snap.docs.map(d=>({id:d.id,...d.data()}));
-    if(budget){const scope=name==="organisation-budget"?"organisation":name==="department-budgets"?"department":"project";rows=rows.filter(x=>x.scope===scope);}
+    if(budget && name !== "all-budgets"){const scope=name==="organisation-budget"?"organisation":name==="department-budgets"?"department":"project";rows=rows.filter(x=>x.scope===scope);}
     else if(name==="income-records")rows=rows.filter(x=>x.type==="income");
     else if(name==="expenditure-records")rows=rows.filter(x=>x.type==="expenditure");
     rows.sort((a,b)=>String(b.transactionDate||b.period||"").localeCompare(String(a.transactionDate||a.period||"")));
@@ -683,11 +728,17 @@ async function saveFinanceBudget(event) {
   finally{if(button)button.disabled=false;}
 }
 
+document.addEventListener("submit", event => {
+  if (event.target?.id === "financeTransactionForm") saveFinanceTransaction(event);
+  if (event.target?.id === "financeBudgetForm") saveFinanceBudget(event);
+});
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
   const departmentTarget = $("rolePageDepartment-" + name);
   const resourceTarget = $("rolePageResources-" + name);
+  if (currentRole === "finance_manager") { await loadFinanceWorkspace(name); return; }
   if (!taskTarget || !auth?.currentUser || !db) return;
   if (["income-records","expenditure-records","transaction-register","organisation-budget","department-budgets","project-budgets"].includes(name)) { await loadFinancePage(name); return; }
   if (name === "leave-requests") { await loadLeaveRequests(); return; }
