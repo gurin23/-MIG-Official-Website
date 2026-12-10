@@ -388,7 +388,7 @@ function ensureRolePageView(name) {
 
   const roleWork = {
     admin:["Administrative control","Review organisation records and operational status within the separate Administrator permission boundary.","Membership approval and Founder authority are not granted by this workspace."],
-    department_director:["Department operations","Coordinate department objectives, members, projects and delivery follow-up.","Department-wide changes require a verified department-scoped backend workflow."],
+    department_director:["Department operations","Review your assigned department, its projects and delivery status.","This release provides read-only project oversight. Creating projects, changing team assignments and editing department records remain restricted to authorised administration."],
     project_manager:["Project delivery management","Coordinate approved projects, delivery work, project records and team follow-up.","You can create, assign, and manage tasks only in projects whose team includes your account. Employees update only their own assigned task progress."],
     hr_manager:["People operations","Coordinate workforce information, recruitment, onboarding and development processes.","Sensitive HR records and decisions require dedicated HR collections and security rules."],
     finance_manager:["Financial operations","Review financial planning and budget-control responsibilities within approved access.","No financial transaction, approval or budget write is enabled until finance-specific controls are deployed."],
@@ -399,7 +399,7 @@ function ensureRolePageView(name) {
   const pagePurpose = purpose;
   const moduleSteps = {
     admin:["Review the records visible to your administrator access","Confirm the scope and status of the selected module","Escalate Founder-only decisions through the Founder workspace"],
-    department_director:["Review the department context and current records","Identify follow-up required from the department team","Use approved channels for decisions that change assignments or access"],
+    department_director:["Review your assigned department and its project register","Track project status and identify delivery follow-up","Escalate requests to create projects or change assignments through authorised administration"],
     project_manager:["Review project scope, ownership and delivery evidence","Follow up task status and due dates within your own assignment scope","Escalate team assignment, milestone and risk decisions through authorised channels"],
     hr_manager:["Review workforce information available to HR","Track the relevant people-process stage and supporting records","Keep sensitive employee information within approved HR access"],
     finance_manager:["Review approved budget and finance information when available","Check supporting records before any financial decision","Use formal approval controls; do not treat an unimplemented workflow as approved"],
@@ -588,9 +588,12 @@ async function loadRolePageWorkbench(name) {
     taskTarget.innerHTML = '<div class="empty-state"><h3>Tasks unavailable</h3><p>' + escapeHtml(error.code || "Check your account permissions.") + '</p></div>';
   }
   try {
+    const departmentId = currentProfile?.departmentId;
     const projectQuery = adminAccess
       ? query(collection(db,"projects"),limit(50))
-      : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
+      : currentRole === "department_director" && departmentId
+        ? query(collection(db,"projects"),where("departmentId","==",departmentId),limit(50))
+        : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
     $("roleProjectCount-" + name).textContent = String(projects.length);
