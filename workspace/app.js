@@ -414,12 +414,32 @@ function ensureRolePageView(name) {
 
   // Each navigation item gets its own module brief and work area. Only verified
   // Firestore sources are shown; unsupported workflows are explicitly marked.
-  const lower = name.toLowerCase();
-  const isTaskPage = /task|responsibilit|deadline|progress/.test(lower);
-  const isProjectPage = /project|portfolio|milestone|timeline|performance/.test(lower);
-  const isDepartmentPage = /department|team|member|workforce|organisation|organization/.test(lower);
-  const isResourcePage = /resource|document|learning|material|record|announcement|notification/.test(lower);
-  const dataKey = isTaskPage ? "tasks" : isProjectPage ? "projects" : isDepartmentPage ? "department" : isResourcePage ? "resources" : "";
+  // Explicit page-to-data mapping: never infer a page's data source from
+  // matching words in its title. This keeps HR, finance and governance pages
+  // from accidentally displaying unrelated project or department records.
+  const PAGE_DATA_SOURCE = {
+    "task-centre":"tasks",
+    "department-tasks":"tasks",
+    "my-tasks":"tasks",
+    "my-deadlines":"tasks",
+    "responsibilities":"tasks",
+    "task-board":"tasks",
+    "my-projects":"projects",
+    "project-details":"projects",
+    "project-team":"projects",
+    "department-projects":"projects",
+    "project-register":"projects",
+    "projects":"projects",
+    "department-information":"department",
+    "department-members":"department",
+    "my-department":"department",
+    "organisation":"department",
+    "departments":"department",
+    "resources":"resources",
+    "department-resources":"resources",
+    "learning-materials":"resources"
+  };
+  const dataKey = PAGE_DATA_SOURCE[name] || "";
   const dataLabels = {
     tasks:["LIVE TASK RECORDS","Tasks in your authorised scope","The records below come from the existing MIG task collection."],
     projects:["PROJECT REGISTER","Projects in your authorised scope","The records below come from the existing MIG project collection."],
