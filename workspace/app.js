@@ -502,8 +502,10 @@ function ensureRolePageView(name) {
   const statusNote = availability[name] || (data ? "This page displays only the verified records listed below. Editing and approval actions are available only where an explicit control is shown." : "This module is defined in the role navigation, but its dedicated data workflow is not yet connected. No placeholder action is presented as functional.");
 
   const panel = (key, title, description, countId, targetId, loading) => {
-    const hidden = key !== dataKey;
-    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
+    // Keep the expected target in the DOM for the shared loader, but never
+    // display unrelated registers on a page whose module has another purpose.
+    const hidden = !dataKey || key !== dataKey;
+    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
   };
 
   view.innerHTML =
