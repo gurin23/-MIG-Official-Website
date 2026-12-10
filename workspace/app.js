@@ -414,6 +414,7 @@ function ensureRolePageView(name) {
     "progress-reports":"Formal progress-report submission and approval are not yet implemented.",
     "submit-report":"Report submission is not yet connected to a trusted save and approval workflow.",
     "project-documents":"Project-linked document folders and upload permissions are not yet implemented.",
+    "project-team":"The recorded team roster is read-only here. Changing project membership remains a Founder-controlled operation.",
     "role-management":"Role changes remain restricted to the Founder-controlled process.",
     "membership-approvals":"Final membership approval remains Founder-controlled.",
     "department-assignments":"Changing department assignments requires a trusted audited workflow.",
@@ -450,8 +451,8 @@ function ensureRolePageView(name) {
         steps.map((item,index) => '<article class="role-work-item"><div><h3>' + (index+1) + '. ' + safe(item) + '</h3><p>' + safe(pagePurpose) + '</p></div></article>').join("") +
       '</div></section>' +
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">MODULE SCOPE</span><h2>What belongs here</h2><p class="muted">The responsibilities and boundaries for this page.</p></div></div><div class="role-workbench-list"><article class="role-work-item"><h3>' + safe(label) + '</h3><p>' + safe(pagePurpose) + '</p><small>Role: ' + safe(roleName) + ' · Section: ' + safe(section) + '</small></article><article class="role-work-item"><h3>Access boundary</h3><p>' + safe(work[2]) + '</p></article></div></section>' +
-      (name === "project-details"
-        ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>Project details</h2><p class="muted">Choose one of your assigned projects to inspect its saved record.</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading project details…</div></div></section>'
+      (name === "project-details" || name === "project-team"
+        ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
         : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
       panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…") +
       panel("department","Department records",dataKey==="department" ? data[2] : "Department records are not the primary data source for this module.","roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…") +
@@ -496,7 +497,7 @@ async function loadRolePageWorkbench(name) {
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
     $("roleProjectCount-" + name).textContent = String(projects.length);
-    if (name === "project-details") {
+    if (name === "project-details" || name === "project-team") {
       const select = $("roleProjectDetailSelect-" + name);
       const detail = $("roleProjectDetail-" + name);
       if (select && detail) {
@@ -509,15 +510,36 @@ async function loadRolePageWorkbench(name) {
             detail.innerHTML = '<div class="empty-state"><h3>' + (projects.length ? "Select a project" : "No project assignments yet") + '</h3><p>' + (projects.length ? "The saved project record will appear here." : "Projects that include your account will appear here.") + '</p></div>';
             return;
           }
+          if (name === "project-team") {
+            const teamUids = Array.isArray(item.teamUids) ? item.teamUids : [];
+            const roster = Array.isArray(item.teamRoster) ? item.teamRoster : [];
+            const rosterByUid = new Map(roster.filter(member => member && typeof member.uid === "string").map(member => [member.uid, member]));
+            detail.innerHTML = teamUids.length
+              ? teamUids.map(uid => {
+                  const member = rosterByUid.get(uid);
+                  const memberName = member && typeof member.displayName === "string" && member.displayName.trim()
+                    ? member.displayName.trim()
+                    : "MIG member";
+                  return '<article class="role-work-item"><div><h3>' + escapeHtml(memberName) + '</h3><small>Team membership · ' + (member ? "Name recorded" : "Name not available in this project record") + '</small></div></article>';
+                }).join("")
+              : '<div class="empty-state"><h3>No team members assigned</h3><p>This project currently has no recorded team members.</p></div>';
+            return;
+          }
           const fields = [
             ["Project name", item.title || "Untitled project"],
             ["Summary", item.summary || "No project summary provided."],
             ["Status", String(item.status || "Not set").replaceAll("_"," ")],
-            ["Discipline", item.discipline || "Not specified"],
+            ["Discipline", String(item.discipline || "Not specified").replaceAll("_"," ")],
             ["Project type", item.projectType || "Not specified"],
             ["Project owner", item.ownerName || "Not specified"],
-            ["Team members", Array.isArray(item.teamUids) ? String(item.teamUids.length) : "Not recorded"]
+            ["Team members", Array.isArray(item.teamUids) ? String(item.teamUids.length) : "Not recorded"],
+            ["Created", projectDate(item.createdAt)],
+            ["Last updated", projectDate(item.updatedAt || item.createdAt)]
           ];
+          if (item.objective) fields.splice(2, 0, ["Objective", item.objective]);
+          if (item.departmentName || item.departmentId) fields.push(["Department", item.departmentName || item.departmentId]);
+          if (item.startDate) fields.push(["Start date", item.startDate]);
+          if (item.targetDate || item.dueDate) fields.push(["Target date", item.targetDate || item.dueDate]);
           detail.innerHTML = '<article class="role-work-item"><div>' + fields.map(([label,value]) => '<p><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</p>').join("") + '<small>Record ID: ' + escapeHtml(item.id) + '</small></div></article>';
         };
         select.addEventListener("change", renderSelectedProject);
@@ -1249,6 +1271,12 @@ async function createProject(event) {
   submit.disabled = true;
   try {
     const payload = {title,summary,status,discipline,teamUids,updatedAt:serverTimestamp()};
+    if (isFounder) {
+      payload.teamRoster = teamUids.map(uid => {
+        const member = memberCache.find(item => item.uid === uid);
+        return {uid,displayName:String(member?.displayName || "MIG member").trim().slice(0,120)};
+      });
+    }
     if (editingProjectId) {
       await updateDoc(doc(db,"projects",editingProjectId),payload);
       showMessage("Project details updated.");
