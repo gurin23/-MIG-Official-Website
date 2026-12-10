@@ -528,6 +528,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
   it("allows members to read only assigned tasks and update only their own progress", async () => {
     const memberDb = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(getDoc(doc(memberDb, "tasks", "assigned-task")));
+    const assignedTasks = await assertSucceeds(getDocs(query(
+      collection(memberDb, "tasks"), where("assigneeUids", "array-contains", MEMBER_UID)
+    )));
+    assert.deepEqual(assignedTasks.docs.map(item => item.id).sort(), ["assigned-task", "pm-existing-task"]);
+    await assertFails(getDocs(query(
+      collection(memberDb, "tasks"), where("assigneeUids", "array-contains", OTHER_UID)
+    )));
     await assertFails(getDoc(doc(memberDb, "tasks", "confidential-task")));
     await assertSucceeds(updateDoc(doc(memberDb, "tasks", "assigned-task"), {
       status: "in_progress", updatedAt: new Date()
