@@ -83,7 +83,7 @@ const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Records"],["subsidiaries","Subsidiaries & Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
   ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
@@ -131,6 +131,11 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
+  if (name === "financial-overview") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div><div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
+    host.append(view);
+    return view;
+  }
   const recordForm = name === "subsidiaries"
     ? '<form class="surface module-form founder-record-form" data-founder-record-form="subsidiaries">' +
       '<h2>Register a subsidiary or business unit</h2><label for="subsidiaryName">Business unit name</label><input id="subsidiaryName" name="title" maxlength="120" required>' +
@@ -154,6 +159,33 @@ async function loadFounderModuleRecords(name) {
   const config = FOUNDER_MODULES[name];
   const target = document.querySelector('[data-founder-record-list="' + name + '"]');
   if (!config || !target || !db || !isFounder) return;
+  if (name === "financial-overview") {
+    try {
+      const [transactionSnap,budgetSnap] = await Promise.all([
+        getDocs(query(collection(db,"financeTransactions"),limit(200))),
+        getDocs(query(collection(db,"financeBudgets"),limit(200)))
+      ]);
+      const transactions = transactionSnap.docs.map(item => ({id:item.id,...item.data()}));
+      const budgets = budgetSnap.docs.map(item => ({id:item.id,...item.data()}));
+      const income = transactions.filter(item => item.type === "income").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const expenditure = transactions.filter(item => item.type === "expenditure").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const amount = value => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(value)||0);
+      $("founderFinanceIncome").textContent = amount(income);
+      $("founderFinanceExpenditure").textContent = amount(expenditure);
+      $("founderFinanceBudgets").textContent = amount(budgets.reduce((sum,item)=>sum+(Number(item.amount)||0),0));
+      transactions.sort((a,b)=>String(b.transactionDate||"").localeCompare(String(a.transactionDate||"")));
+      $("founderFinanceRecent").innerHTML = transactions.slice(0,8).map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title||"Untitled transaction")+'</h3><small>'+escapeHtml(item.type||"")+' · '+escapeHtml(item.transactionDate||"No date")+'</small></div><strong>'+escapeHtml(amount(item.amount))+'</strong></article>').join("") || '<div class="empty-state">No transactions have been recorded.</div>';
+      $("founderFinanceBudgetList").innerHTML = budgets.sort((a,b)=>String(b.period||"").localeCompare(String(a.period||""))).slice(0,8).map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title||"Untitled budget")+'</h3><small>'+escapeHtml(item.scope||"")+' · '+escapeHtml(item.period||"")+'</small></div><strong>'+escapeHtml(amount(item.amount))+'</strong></article>').join("") || '<div class="empty-state">No budgets have been recorded.</div>';
+    } catch(error) {
+      console.error("Founder financial overview unavailable:",error);
+      $("founderFinanceIncome").textContent = "Unavailable";
+      $("founderFinanceExpenditure").textContent = "Unavailable";
+      $("founderFinanceBudgets").textContent = "Unavailable";
+      $("founderFinanceRecent").innerHTML = '<div class="empty-state">Finance records could not be loaded. Check Founder read access and Firestore rules.</div>';
+      $("founderFinanceBudgetList").innerHTML = '<div class="empty-state">Finance records could not be loaded.</div>';
+    }
+    return;
+  }
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
     if (name === "subsidiaries") {
@@ -1337,6 +1369,8 @@ async function loadFounderPanel() {
         id: item.id,
         actorUid: String(data.actorUid || ""),
         targetUid: String(data.targetUid || ""),
+        targetType: String(data.targetType || ""),
+        targetId: String(data.targetId || ""),
         action: String(data.action || ""),
         createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
           ? data.createdAt.toMillis()
