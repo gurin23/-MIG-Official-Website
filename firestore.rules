@@ -346,14 +346,21 @@ service cloud.firestore {
       allow update, delete: if isActiveAdmin();
     }
 
+    function isDepartmentDirectorFor(departmentId) {
+      return isActiveMember()
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'department_director'
+        && departmentId is string
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.departmentId == departmentId;
+    }
+
     match /projects/{projectId} {
-      // The array-contains query in My Workspace proves the UID membership
-      // predicate. Avoid a separate runtime type assertion here: Firestore
-      // cannot prove that assertion from the query constraint, so it rejects
-      // an otherwise safe array-contains list query.
+      // Members may read projects that include them. Department Directors may
+      // also read projects explicitly assigned to their own department.
       allow get, list: if isActiveAdmin()
         || (isActiveMember()
-          && request.auth.uid in resource.data.teamUids);
+          && request.auth.uid in resource.data.teamUids)
+        || (resource.data.departmentId is string
+          && isDepartmentDirectorFor(resource.data.departmentId));
       // Permanent project deletion is performed only by the trusted
       // deleteOrganisationRecord callable, which checks linked tasks and writes audit history.
       allow create, update: if isActiveAdmin();
