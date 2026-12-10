@@ -54,9 +54,8 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
-    ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
-    ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
+    ["DEPARTMENT", [["overview","Department Overview"],["department-information","Department Information"],["department-members","Department Members"]]],
+    ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["resources","Department Resources"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
@@ -65,9 +64,7 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
-    ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
-    ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
+    ["PEOPLE OPERATIONS", [["overview","HR Overview"],["workforce-overview","Workforce Overview"],["leave-requests","Leave Register"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
@@ -75,9 +72,8 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   employee: [
-    ["MY WORK", [["overview","My Overview"],["my-workspace","My Workspace"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","Leave Requests"]]],
-    ["MY ORGANISATION", [["my-department","My Department"],["department-information","Department Information"],["department-announcements","Department Announcements"],["team-directory","Team Directory"]]],
-    ["COLLABORATION & LEARNING", [["chat","Internal Communications"],["meetings","Meetings"],["learning-materials","Learning Materials"],["documents","Shared Documents"],["resources","Organisation Resources"],["notifications","Notifications"]]],
+    ["MY WORK", [["overview","My Overview"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","My Leave"]]],
+    ["MY ORGANISATION", [["my-department","My Department"],["resources","Organisation Resources"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   viewer: [
