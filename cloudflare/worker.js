@@ -347,8 +347,16 @@ async function lookupAuthUser(token, uid) {
   if (!response.ok) {
     throw fail("auth_lookup_unavailable", "The secure account verification service could not complete the lookup. No Administrator access was changed. Try again later or contact the MIG technical administrator.", 503);
   }
-  if (user.disabled === true || user.emailVerified !== true || !user.email) {
-    throw fail("target_auth_ineligible", "The selected account must be enabled and have a verified email address.", 409);
+  const eligibility = {
+    uidMatched: user.localId === uid,
+    disabled: user.disabled === true,
+    emailVerified: user.emailVerified === true,
+    emailVerifiedFieldPresent: typeof user.emailVerified === "boolean",
+    emailPresent: typeof user.email === "string" && user.email.trim().length > 0
+  };
+  if (eligibility.disabled || !eligibility.emailVerified || !eligibility.emailPresent) {
+    console.error("MIG_ADMIN_AUTH_ACCOUNT_INELIGIBLE", JSON.stringify(eligibility));
+    throw fail("target_auth_ineligible", "The selected Firebase account did not pass the enabled-account and verified-email checks. No Administrator access was changed.", 409);
   }
   return { email: String(user.email).trim().toLowerCase() };
 }
