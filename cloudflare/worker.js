@@ -313,7 +313,7 @@ async function requireFounderMarker(token, actor) {
   if (!readBoolean(fields, "active") || readString(fields, "email").toLowerCase() !== actor.email) {
     throw fail("permission_denied", "Your active Founder marker could not be verified.", 403);
   }
-  return transaction;
+  return true;
 }
 
 async function lookupAuthUser(token, uid) {
