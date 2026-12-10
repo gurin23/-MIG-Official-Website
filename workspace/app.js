@@ -21,6 +21,7 @@ let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
 let administratorCache = [];
+let administratorRequestSequence = 0;
 let selectedProjectTeamUids = new Set();
 let editingProjectTeamUids = [];
 let selectedTaskAssigneeUids = new Set();
@@ -1318,9 +1319,27 @@ function renderAdministratorControls() {
   rows.innerHTML = administratorCache.length ? administratorCache.map(item => { const member = memberCache.find(entry => entry.uid === item.uid); const label = member ? (member.displayName || item.email) : item.email; return '<tr><td><strong>' + escapeHtml(label || 'Account') + '</strong><small>' + escapeHtml(item.email) + '</small><small class="uid-short">' + escapeHtml(item.uid) + '</small></td><td><span class="status-chip status-' + (item.active ? 'active' : 'suspended') + '">' + (item.active ? 'Active' : 'Revoked') + '</span></td><td>' + (item.active ? '<button class="table-action reject" type="button" data-revoke-administrator="' + escapeHtml(item.uid) + '">Revoke access</button>' : '<span class="muted">Access revoked</span>') + '</td></tr>'; }).join('') : '<tr><td colspan="3">No separately appointed administrators yet.</td></tr>';
 }
 async function loadAdministratorDirectory() {
-  $('administratorRows').innerHTML = '<tr><td colspan="3">Loading administrator directory…</td></tr>';
-  try { const result = await callFounderAdminGateway('/api/admin/listAdministrators'); administratorCache = Array.isArray(result.administrators) ? result.administrators : []; renderAdministratorControls(); }
-  catch (error) { console.warn("Administrator directory is temporarily unavailable:", error); administratorCache = []; $('administratorRows').innerHTML = '<tr><td colspan="3">Administrator management is temporarily unavailable while the secure access service is checked. No access changes have been made.</td></tr>'; $('administratorForm').hidden = true; }
+  const requestId = ++administratorRequestSequence;
+  const rows = $('administratorRows');
+  const form = $('administratorForm');
+  if (!rows || !form || !isFounder) return;
+  form.hidden = false;
+  rows.innerHTML = '<tr><td colspan="3">Checking secure Administrator access…</td></tr>';
+  try {
+    const result = await callFounderAdminGateway('/api/admin/listAdministrators');
+    if (requestId !== administratorRequestSequence || !isFounder) return;
+    administratorCache = Array.isArray(result.administrators) ? result.administrators : [];
+    renderAdministratorControls();
+  } catch (error) {
+    if (requestId !== administratorRequestSequence || !isFounder) return;
+    console.warn("Administrator directory request failed:", error);
+    rows.innerHTML = '<tr><td colspan="3"><span>Administrator access could not be loaded. No access changes have been made.</span> <button class="table-action" type="button" data-retry-administrator-directory>Retry</button></td></tr>';
+    form.hidden = false;
+    const candidate = $('administratorCandidate');
+    if (candidate && !candidate.options.length) candidate.innerHTML = '<option value="">Member list unavailable</option>';
+    const grant = $('grantAdministratorButton');
+    if (grant) grant.disabled = true;
+  }
 }
 async function submitAdministratorAppointment(event) {
   event.preventDefault(); if (!isFounder) return; const uid = $('administratorCandidate').value; if (!uid) return showMessage('Select an approved member first.');
@@ -2706,7 +2725,12 @@ backToTop.addEventListener("click",() => {
 updateBackToTop();
 $("refreshMembers").addEventListener("click", loadFounderPanel);
 $("administratorForm").addEventListener("submit", submitAdministratorAppointment);
-$("administratorRows").addEventListener("click", event => { const button = event.target.closest("[data-revoke-administrator]"); if (button) revokeAdministratorAppointment(button.dataset.revokeAdministrator, button); });
+$("administratorRows").addEventListener("click", event => {
+  const retry = event.target.closest("[data-retry-administrator-directory]");
+  if (retry) { loadAdministratorDirectory(); return; }
+  const button = event.target.closest("[data-revoke-administrator]");
+  if (button) revokeAdministratorAppointment(button.dataset.revokeAdministrator, button);
+});
 $("departmentForm").addEventListener("submit", publishDepartment);
 $("cancelDepartmentEdit").addEventListener("click", resetDepartmentEditor);
 $("refreshDepartments").addEventListener("click", loadDepartments);
