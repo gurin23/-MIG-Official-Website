@@ -640,12 +640,57 @@ async function decideLeaveRequest(button) {
   }
 }
 
+
+function formatFinanceAmount(value) {
+  return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(value)||0);
+}
+async function loadFinancePage(name) {
+  if(currentRole!=="finance_manager"||!auth?.currentUser||!db)return;
+  const target=$("financeList-"+name),count=$("financeCount-"+name);
+  if(!target)return;
+  target.innerHTML='<div class="empty-state">Loading finance records…</div>';
+  const budget=name.includes("budget");
+  try{
+    const snap=await getDocs(query(collection(db,budget?"financeBudgets":"financeTransactions"),limit(200)));
+    let rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(budget){const scope=name==="organisation-budget"?"organisation":name==="department-budgets"?"department":"project";rows=rows.filter(x=>x.scope===scope);}
+    else if(name==="income-records")rows=rows.filter(x=>x.type==="income");
+    else if(name==="expenditure-records")rows=rows.filter(x=>x.type==="expenditure");
+    rows.sort((a,b)=>String(b.transactionDate||b.period||"").localeCompare(String(a.transactionDate||a.period||"")));
+    if(count)count.textContent=String(rows.length);
+    target.innerHTML=rows.length?rows.map(x=>'<article class="role-work-item"><div><h3>'+escapeHtml(x.title||"Untitled record")+'</h3><p>'+escapeHtml(x.notes||x.category||"No additional notes.")+'</p><small>'+(budget?"Scope: "+escapeHtml(x.scope)+" · Period: "+escapeHtml(x.period):escapeHtml(x.type)+" · "+escapeHtml(x.category||"Uncategorised")+" · "+escapeHtml(x.transactionDate||"No date"))+(x.reference?" · Ref: "+escapeHtml(x.reference):"")+'</small></div><strong>'+escapeHtml(formatFinanceAmount(x.amount))+'</strong></article>').join(""):'<div class="empty-state"><h3>No records yet</h3><p>Add a verified '+(budget?"budget allocation":"transaction")+' using the form above.</p></div>';
+  }catch(error){console.error("Finance register load failed:",error);target.innerHTML='<div class="empty-state"><h3>Finance records unavailable</h3><p>'+escapeHtml(error.code||"Check Finance Manager access.")+'</p></div>';}
+}
+async function saveFinanceTransaction(event) {
+  event.preventDefault();
+  if(currentRole!=="finance_manager"||!auth?.currentUser||!db)return;
+  const form=event.target,d=new FormData(form),type=String(d.get("type")||""),title=String(d.get("title")||"").trim(),category=String(d.get("category")||"").trim(),amount=Number(d.get("amount")),transactionDate=String(d.get("transactionDate")||""),reference=String(d.get("reference")||"").trim(),notes=String(d.get("notes")||"").trim();
+  if(!["income","expenditure"].includes(type)||!title||title.length>140||!category||category.length>80||!Number.isFinite(amount)||amount<=0||amount>1e12||!/^\\d{4}-\\d{2}-\\d{2}$/.test(transactionDate)||reference.length>100||notes.length>1000){showMessage("Enter a valid transaction type, description, category, positive amount and date.");return;}
+  const button=form.querySelector("button[type=submit]");if(button)button.disabled=true;
+  const page=form.closest(".view")?.id?.replace("view-","");
+  try{await addDoc(collection(db,"financeTransactions"),{type,title,category,amount,currency:"NGN",transactionDate,reference,notes,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});form.reset();showMessage("Transaction saved.");await loadFinancePage(page);}
+  catch(error){console.error("Finance transaction save failed:",error);showMessage(error.message||"Transaction could not be saved.");}
+  finally{if(button)button.disabled=false;}
+}
+async function saveFinanceBudget(event) {
+  event.preventDefault();
+  if(currentRole!=="finance_manager"||!auth?.currentUser||!db)return;
+  const form=event.target,d=new FormData(form),title=String(d.get("title")||"").trim(),scope=String(d.get("scope")||""),period=String(d.get("period")||"").trim(),amount=Number(d.get("amount")),notes=String(d.get("notes")||"").trim();
+  if(!title||title.length>140||!["organisation","department","project"].includes(scope)||!period||period.length>30||!Number.isFinite(amount)||amount<=0||amount>1e12||notes.length>1000){showMessage("Enter a valid budget name, scope, period and positive allocation.");return;}
+  const button=form.querySelector("button[type=submit]");if(button)button.disabled=true;
+  const page=form.closest(".view")?.id?.replace("view-","");
+  try{await addDoc(collection(db,"financeBudgets"),{title,scope,period,amount,currency:"NGN",notes,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});form.reset();showMessage("Budget allocation saved.");await loadFinancePage(page);}
+  catch(error){console.error("Finance budget save failed:",error);showMessage(error.message||"Budget could not be saved.");}
+  finally{if(button)button.disabled=false;}
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
   const departmentTarget = $("rolePageDepartment-" + name);
   const resourceTarget = $("rolePageResources-" + name);
   if (!taskTarget || !auth?.currentUser || !db) return;
+  if (["income-records","expenditure-records","transaction-register","organisation-budget","department-budgets","project-budgets"].includes(name)) { await loadFinancePage(name); return; }
   if (name === "leave-requests") { await loadLeaveRequests(); return; }
   const uid = auth.currentUser.uid;
   const adminAccess = Boolean(isOrgAdmin);
@@ -2422,7 +2467,7 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
-document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); });
+document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); if (event.target.matches("[data-finance-transaction-form]")) saveFinanceTransaction(event); if (event.target.matches("[data-finance-budget-form]")) saveFinanceBudget(event); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-pm-delete-task]"); if (button) deleteProjectManagerTask(button); });
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
