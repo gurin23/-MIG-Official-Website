@@ -23,6 +23,7 @@ let memberCache = [];
 let selectedProjectTeamUids = new Set();
 let editingProjectTeamUids = [];
 let selectedTaskAssigneeUids = new Set();
+let projectManagerTaskProjects = [];
 let memberDirectoryUnsubscribe = null;
 let memberDirectoryState = "idle";
 let ownProfileUnsubscribe = null;
@@ -388,7 +389,7 @@ function ensureRolePageView(name) {
   const roleWork = {
     admin:["Administrative control","Review organisation records and operational status within the separate Administrator permission boundary.","Membership approval and Founder authority are not granted by this workspace."],
     department_director:["Department operations","Coordinate department objectives, members, projects and delivery follow-up.","Department-wide changes require a verified department-scoped backend workflow."],
-    project_manager:["Project delivery management","Coordinate approved projects, delivery work, project records and team follow-up.","Task status updates are limited to tasks assigned to your own account until trusted assignment controls are deployed."],
+    project_manager:["Project delivery management","Coordinate approved projects, delivery work, project records and team follow-up.","You can create, assign, and manage tasks only in projects whose team includes your account. Employees update only their own assigned task progress."],
     hr_manager:["People operations","Coordinate workforce information, recruitment, onboarding and development processes.","Sensitive HR records and decisions require dedicated HR collections and security rules."],
     finance_manager:["Financial operations","Review financial planning and budget-control responsibilities within approved access.","No financial transaction, approval or budget write is enabled until finance-specific controls are deployed."],
     employee:["Personal work and collaboration","Follow assigned work, organisation information and published learning materials.","Employees can update only their own assigned task status where that control is available."]
@@ -406,8 +407,8 @@ function ensureRolePageView(name) {
   };
   const steps = moduleSteps[currentRole] || moduleSteps.employee;
   const availability = {
-    "create-task":"Task creation is not enabled. No task will be created or assigned from this page.",
-    "assign-tasks":"Task reassignment is not enabled. Assignment changes require a trusted, audited backend workflow.",
+    "create-task":"Create and assign tasks inside projects assigned to you. Assignees are restricted to that project team.",
+    "assign-tasks":"Manage task ownership only within projects assigned to you. Project membership remains Founder-controlled.",
     "milestones":"Milestone records are not yet implemented in the live data model.",
     "project-timeline":"A verified timeline requires milestone and schedule records that are not yet available.",
     "risks-issues":"A structured risk and issue register is not yet connected to the live database.",
@@ -454,13 +455,109 @@ function ensureRolePageView(name) {
       (name === "project-details" || name === "project-team"
         ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
         : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
-      panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…") +
+      (currentRole === "project_manager" && ["task-board","create-task","assign-tasks","task-progress"].includes(name) ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '" >Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '" >Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '" >Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>' : panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…")) +
       panel("department","Department records",dataKey==="department" ? data[2] : "Department records are not the primary data source for this module.","roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…") +
       panel("resources","Published resources",dataKey==="resources" ? data[2] : "Published resources are not the primary data source for this module.","roleResourceCount-","rolePageResources-","Loading authorised shared materials…") +
     '</div>' +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
   host.append(view);
   return view;
+}
+
+async function loadProjectManagerTaskWorkbench(name) {
+  if (currentRole !== "project_manager" || !auth?.currentUser || !db) return;
+  const select = $("pmTaskProjectSelect-" + name);
+  const form = $("pmTaskForm-" + name);
+  const membersHost = $("pmTaskMembers-" + name);
+  const list = $("pmTaskList-" + name);
+  if (!select || !form || !membersHost || !list) return;
+  list.innerHTML = '<div class="empty-state">Loading your assigned projects…</div>';
+  try {
+    const projectSnap = await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50)));
+    projectManagerTaskProjects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
+    const previous = select.value;
+    select.innerHTML = projectManagerTaskProjects.length
+      ? '<option value="">Choose a project…</option>' + projectManagerTaskProjects.map(project => '<option value="' + escapeHtml(project.id) + '">' + escapeHtml(project.title || "Untitled project") + '</option>').join("")
+      : '<option value="">No assigned projects</option>';
+    if (projectManagerTaskProjects.some(item => item.id === previous)) select.value = previous;
+    const renderMembers = () => {
+      const project = projectManagerTaskProjects.find(item => item.id === select.value);
+      form.hidden = !project;
+      if (!project) {
+        membersHost.innerHTML = '<p class="muted">Choose a project to load its approved team.</p>';
+        list.innerHTML = '<div class="empty-state">Select an assigned project to view its tasks.</div>';
+        return;
+      }
+      const team = Array.isArray(project.teamUids) ? project.teamUids : [];
+      const roster = Array.isArray(project.teamRoster) ? project.teamRoster : [];
+      const names = new Map(roster.filter(member => member && typeof member.uid === "string").map(member => [member.uid,member.displayName || "MIG member"]));
+      membersHost.innerHTML = team.length ? team.map(uid => '<label class="member-picker-option"><input type="checkbox" name="assigneeUids" value="' + escapeHtml(uid) + '"><span><strong>' + escapeHtml(names.get(uid) || "MIG member") + '</strong><small>Project team member · ' + escapeHtml(uid.slice(0,8)) + '…</small></span></label>').join("") : '<p class="muted">This project has no assigned team members.</p>';
+      loadSelectedProjectTasks(name,project);
+    };
+    select.onchange = renderMembers;
+    renderMembers();
+  } catch(error) {
+    console.error("Project Manager task workspace failed:",error);
+    list.innerHTML = '<div class="empty-state"><h3>Project tasks unavailable</h3><p>' + escapeHtml(error.code || error.message || "Check your project access.") + '</p></div>';
+  }
+}
+async function loadSelectedProjectTasks(name,project) {
+  const list = $("pmTaskList-" + name);
+  if (!list) return;
+  list.innerHTML = '<div class="empty-state">Loading project tasks…</div>';
+  try {
+    const snap = await getDocs(query(collection(db,"tasks"),where("projectId","==",project.id),limit(100)));
+    const tasks = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+    list.innerHTML = tasks.length ? tasks.map(task => '<article class="surface operation-card"><h3>' + escapeHtml(task.title || "Untitled task") + '</h3><p class="muted">' + escapeHtml(task.description || "") + '</p><div class="operation-meta"><span>Status: ' + escapeHtml(String(task.status || "open").replaceAll("_"," ")) + '</span><span>Due: ' + escapeHtml(task.dueDate || "Not set") + '</span><span>Assigned: ' + escapeHtml((task.assigneeUids || []).length) + ' member(s)</span></div><button type="button" class="table-action reject" data-pm-delete-task="' + escapeHtml(task.id) + '" data-pm-task-page="' + escapeHtml(name) + '" data-pm-project-id="' + escapeHtml(project.id) + '">Delete task</button></article>').join("") : '<div class="empty-state"><h3>No tasks for this project yet</h3><p>Create the first task using the form above.</p></div>';
+  } catch(error) {
+    console.error("Project task query failed:",error);
+    list.innerHTML = '<div class="empty-state"><h3>Could not load project tasks</h3><p>' + escapeHtml(error.code || error.message || "Check Firestore permissions.") + '</p></div>';
+  }
+}
+async function createProjectManagerTask(event) {
+  event.preventDefault();
+  const form = event.target;
+  if (currentRole !== "project_manager" || !auth?.currentUser || !db) return;
+  const name = form.dataset.pmTaskForm;
+  const projectId = $("pmTaskProjectSelect-" + name)?.value;
+  const project = projectManagerTaskProjects.find(item => item.id === projectId);
+  const title = form.elements.title.value.trim();
+  const assigneeUids = Array.from(form.querySelectorAll('input[name="assigneeUids"]:checked')).map(input => input.value).filter(uid => (project?.teamUids || []).includes(uid)).slice(0,30);
+  if (!project || !title) { showMessage("Choose a project and enter a task title."); return; }
+  try {
+    await addDoc(collection(db,"tasks"),{
+      projectId:project.id,
+      projectTitle:String(project.title || "MIG project").slice(0,140),
+      title,
+      description:form.elements.description.value.trim(),
+      assigneeUid:assigneeUids[0] || "",
+      assigneeUids,
+      dueDate:form.elements.dueDate.value || "",
+      status:"open",
+      createdBy:auth.currentUser.uid,
+      createdAt:serverTimestamp(),
+      updatedAt:serverTimestamp()
+    });
+    form.reset();
+    await loadSelectedProjectTasks(name,project);
+    showMessage("Task created for the selected project.");
+  } catch(error) {
+    console.error("Project Manager task creation failed:",error);
+    showMessage(error.message || "Task could not be created. Confirm that you are assigned to this project.");
+  }
+}
+async function deleteProjectManagerTask(button) {
+  if (currentRole !== "project_manager" || !button?.dataset.pmDeleteTask) return;
+  if (!window.confirm("Delete this project task? This cannot be undone.")) return;
+  try {
+    await deleteDoc(doc(db,"tasks",button.dataset.pmDeleteTask));
+    const project = projectManagerTaskProjects.find(item => item.id === button.dataset.pmProjectId);
+    if (project) await loadSelectedProjectTasks(button.dataset.pmTaskPage,project);
+    showMessage("Project task deleted.");
+  } catch(error) {
+    console.error("Project Manager task deletion failed:",error);
+    showMessage(error.message || "Task could not be deleted.");
+  }
 }
 
 async function loadRolePageWorkbench(name) {
@@ -638,6 +735,7 @@ function setView(name) {
   if (name === "all-tasks") { loadTasks(); }
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
+  if (currentRole === "project_manager" && ["task-board","create-task","assign-tasks","task-progress"].includes(name)) loadProjectManagerTaskWorkbench(name);
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
@@ -2232,6 +2330,8 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
+document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); });
+document.addEventListener("click", event => { const button = event.target.closest("[data-pm-delete-task]"); if (button) deleteProjectManagerTask(button); });
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
 function getActiveSidebar() {
   return isFounder ? $("founderSidebar") : $("sidebar");
