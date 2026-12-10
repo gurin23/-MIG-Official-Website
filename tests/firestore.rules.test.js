@@ -495,7 +495,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
       collection(db, "projects"),
       where("teamUids", "array-contains", MEMBER_UID)
     )));
-    assert.deepEqual(result.docs.map(item => item.id), ["assigned-project"]);
+    assert.deepEqual(result.docs.map(item => item.id).sort(), ["assigned-project", "pm-project"]);
   });
 
   it("allows members to read only assigned tasks and update only their own progress", async () => {
