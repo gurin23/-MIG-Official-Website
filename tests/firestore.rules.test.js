@@ -20,6 +20,8 @@ const MEMBER_UID = "member-uid";
 const OTHER_UID = "other-uid";
 const PROJECT_MANAGER_UID = "project-manager-uid";
 const PROJECT_MANAGER_EMAIL = "project-manager@example.test";
+const HR_UID = "hr-manager-uid";
+const HR_EMAIL = "hr-manager@example.test";
 
 let testEnv;
 
@@ -86,6 +88,9 @@ beforeEach(async () => {
       status: "active",
       role: "project_manager"
     });
+    await adminSetDoc(adminDoc(db, "userProfiles", HR_UID), {
+      uid: HR_UID, email: HR_EMAIL, status: "active", role: "hr_manager"
+    });
     await adminSetDoc(adminDoc(db, "userProfiles", "department-director-uid"), {
       uid: "department-director-uid",
       email: "director@example.test",
@@ -138,6 +143,16 @@ beforeEach(async () => {
       projectId: "private-project", projectTitle: "Private Project", title: "Private task", description: "",
       assigneeUid: OTHER_UID, assigneeUids: [OTHER_UID], dueDate: "2026-12-12", status: "open",
       createdBy: OTHER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "leaveRequests", "member-leave"), {
+      requesterUid: MEMBER_UID, displayName: "Member", leaveType: "annual",
+      startDate: "2026-12-20", endDate: "2026-12-22", reason: "Family matter",
+      status: "pending", createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "leaveRequests", "other-leave"), {
+      requesterUid: OTHER_UID, displayName: "Other member", leaveType: "personal",
+      startDate: "2026-12-24", endDate: "2026-12-24", reason: "Personal matter",
+      status: "pending", createdAt: new Date(), updatedAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "publicContent", "published"), {
       published: true,
@@ -605,6 +620,47 @@ describe("MIG Firestore Stage 4 security rules", () => {
       title: "Member handbook", description: "Internal guide", url: "https://example.test/handbook",
       createdBy: ADMIN_UID, createdAt: new Date(), updatedAt: new Date()
     }));
+  });
+
+
+  it("restricts leave requests to the requester, HR Manager and Founder", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const otherDb = userDb(OTHER_UID, "other@example.test");
+    const hrDb = userDb(HR_UID, HR_EMAIL);
+    await assertSucceeds(getDoc(doc(memberDb, "leaveRequests", "member-leave")));
+    await assertFails(getDoc(doc(memberDb, "leaveRequests", "other-leave")));
+    await assertSucceeds(getDoc(doc(hrDb, "leaveRequests", "member-leave")));
+    await assertSucceeds(getDocs(query(collection(hrDb, "leaveRequests"))));
+    await assertSucceeds(getDocs(query(collection(memberDb, "leaveRequests"), where("requesterUid", "==", MEMBER_UID))));
+    await assertFails(getDocs(query(collection(otherDb, "leaveRequests"), where("requesterUid", "==", MEMBER_UID))));
+  });
+
+  it("allows employees to submit only their own valid leave requests", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const payload = {
+      requesterUid: MEMBER_UID, displayName: "Member", leaveType: "annual",
+      startDate: "2026-12-20", endDate: "2026-12-22", reason: "Family matter",
+      status: "pending", createdAt: new Date(), updatedAt: new Date()
+    };
+    await assertSucceeds(setDoc(doc(memberDb, "leaveRequests", "new-request"), payload));
+    await assertFails(setDoc(doc(memberDb, "leaveRequests", "for-someone-else"), {...payload, requesterUid: OTHER_UID}));
+    await assertFails(setDoc(doc(memberDb, "leaveRequests", "invalid-dates"), {...payload, endDate: "2026-12-01"}));
+  });
+
+  it("allows only HR or Founder to decide a pending leave request", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const hrDb = userDb(HR_UID, HR_EMAIL);
+    const decision = {status:"approved", reviewedBy:HR_UID, reviewedAt:new Date(), updatedAt:new Date()};
+    await assertFails(updateDoc(doc(memberDb, "leaveRequests", "member-leave"), decision));
+    await assertSucceeds(updateDoc(doc(hrDb, "leaveRequests", "member-leave"), decision));
+    await assertFails(deleteDoc(doc(hrDb, "leaveRequests", "member-leave")));
+  });
+
+  it("allows HR Managers to list membership profiles but not Administrators", async () => {
+    const hrDb = userDb(HR_UID, HR_EMAIL);
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    await assertSucceeds(getDocs(query(collection(hrDb, "userProfiles"))));
+    await assertFails(getDocs(query(collection(adminDb, "userProfiles"))));
   });
 
   it("allows public reads only for published content", async () => {
