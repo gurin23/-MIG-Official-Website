@@ -501,6 +501,7 @@ async function loadRolePageWorkbench(name) {
       const select = $("roleProjectDetailSelect-" + name);
       const detail = $("roleProjectDetail-" + name);
       if (select && detail) {
+        const previousProjectId = select.value;
         select.innerHTML = projects.length
           ? '<option value="">Select a project…</option>' + projects.map(item => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.title || "Untitled project") + '</option>').join("")
           : '<option value="">No assigned projects</option>';
@@ -517,10 +518,10 @@ async function loadRolePageWorkbench(name) {
             detail.innerHTML = teamUids.length
               ? teamUids.map(uid => {
                   const member = rosterByUid.get(uid);
-                  const memberName = member && typeof member.displayName === "string" && member.displayName.trim()
-                    ? member.displayName.trim()
-                    : "MIG member";
-                  return '<article class="role-work-item"><div><h3>' + escapeHtml(memberName) + '</h3><small>Team membership · ' + (member ? "Name recorded" : "Name not available in this project record") + '</small></div></article>';
+                  const hasName = Boolean(member && typeof member.displayName === "string" && member.displayName.trim());
+                  const memberName = hasName ? member.displayName.trim() : "MIG member";
+                  const identity = hasName ? "Name recorded" : "Member ID " + uid.slice(0,8) + "…";
+                  return '<article class="role-work-item"><div><h3>' + escapeHtml(memberName) + '</h3><small>Team membership · ' + escapeHtml(identity) + '</small></div></article>';
                 }).join("")
               : '<div class="empty-state"><h3>No team members assigned</h3><p>This project currently has no recorded team members.</p></div>';
             return;
@@ -542,8 +543,9 @@ async function loadRolePageWorkbench(name) {
           if (item.targetDate || item.dueDate) fields.push(["Target date", item.targetDate || item.dueDate]);
           detail.innerHTML = '<article class="role-work-item"><div>' + fields.map(([label,value]) => '<p><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</p>').join("") + '<small>Record ID: ' + escapeHtml(item.id) + '</small></div></article>';
         };
-        select.addEventListener("change", renderSelectedProject);
-        if (projects.length === 1) select.value = projects[0].id;
+        select.onchange = renderSelectedProject;
+        if (projects.some(item => item.id === previousProjectId)) select.value = previousProjectId;
+        else if (projects.length === 1) select.value = projects[0].id;
         renderSelectedProject();
       }
     } else {
