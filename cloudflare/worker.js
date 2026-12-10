@@ -156,7 +156,7 @@ async function beginTransaction(token) {
 
 async function batchGet(token, transaction, names) {
   if (!names.length) return [];
-  return firestoreRequest(":batchGet", token, { documents: names, transaction });
+  return firestoreRequest(":batchGet", token, { documents: names, ...(transaction ? { transaction } : {}) });
 }
 
 async function runQuery(token, transaction, collection, field, operator, value) {
@@ -306,9 +306,8 @@ function readMap(fields, key) { return fields && fields[key] && fields[key].mapV
 
 async function requireFounderMarker(token, actor) {
   if (actor.email !== FOUNDER_EMAIL) throw fail("permission_denied", "Founder authority is required.", 403);
-  const transaction = await beginTransaction(token);
   const name = docName("admins", actor.uid);
-  const docs = await batchGet(token, transaction, [name]);
+  const docs = await batchGet(token, null, [name]);
   const marker = foundDocument(docs, name);
   const fields = marker && marker.fields || {};
   if (!readBoolean(fields, "active") || readString(fields, "email").toLowerCase() !== actor.email) {
@@ -368,7 +367,8 @@ async function setAdministratorAccess(actor, data, env) {
   await requireFounderMarker(token, actor);
   const profileName = docName("userProfiles", uid);
   const adminName = docName("admins", uid);
-  const docs = await batchGet(token, null, [profileName, adminName]);
+  const transaction = await beginTransaction(token);
+  const docs = await batchGet(token, transaction, [profileName, adminName]);
   const profile = foundDocument(docs, profileName);
   const existing = foundDocument(docs, adminName);
   const profileFields = profile && profile.fields || {};
@@ -419,13 +419,13 @@ async function setAdministratorAccess(actor, data, env) {
       },
       currentDocument: { exists: false }
     });
-    await firestoreRequest(":commit", token, { writes });
+    await firestoreRequest(":commit", token, { transaction, writes });
     return { ok: true, uid, active: true };
   }
   if (!existing || existingAccess !== "administrator") throw fail("not_found", "This member does not have a separately appointed Administrator account.", 404);
   if (!readBoolean(adminFields, "active")) throw fail("already_revoked", "Administrator access is already inactive.", 409);
   const now = new Date().toISOString();
-  await firestoreRequest(":commit", token, { writes: [
+  await firestoreRequest(":commit", token, { transaction, writes: [
     {
       update: { name: adminName, fields: { active: { booleanValue: false }, updatedAt: timestampValue(now), revokedBy: stringValue(actor.uid) } },
       updateMask: { fieldPaths: ["active","updatedAt","revokedBy"] }
