@@ -22,6 +22,8 @@ const PROJECT_MANAGER_UID = "project-manager-uid";
 const PROJECT_MANAGER_EMAIL = "project-manager@example.test";
 const HR_UID = "hr-manager-uid";
 const HR_EMAIL = "hr-manager@example.test";
+const FINANCE_UID = "finance-manager-uid";
+const FINANCE_EMAIL = "finance-manager@example.test";
 
 let testEnv;
 
@@ -88,6 +90,7 @@ beforeEach(async () => {
       status: "active",
       role: "project_manager"
     });
+    await adminSetDoc(adminDoc(db, "userProfiles", FINANCE_UID), {uid: FINANCE_UID, email: FINANCE_EMAIL, status: "active", role: "finance_manager"});
     await adminSetDoc(adminDoc(db, "userProfiles", HR_UID), {
       uid: HR_UID, email: HR_EMAIL, status: "active", role: "hr_manager"
     });
@@ -663,6 +666,38 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(getDocs(query(collection(adminDb, "userProfiles"))));
   });
 
+
+  it("restricts finance registers to Finance Manager and Founder", async () => {
+    const financeDb=userDb(FINANCE_UID,FINANCE_EMAIL);
+    const memberDb=userDb(MEMBER_UID,"member@example.test");
+    const hrDb=userDb(HR_UID,HR_EMAIL);
+    const adminDb=userDb(ADMIN_UID,ADMIN_EMAIL);
+    await assertSucceeds(getDocs(query(collection(financeDb,"financeTransactions"))));
+    await assertSucceeds(getDocs(query(collection(financeDb,"financeBudgets"))));
+    for(const db of [memberDb,hrDb,adminDb]){
+      await assertFails(getDocs(query(collection(db,"financeTransactions"))));
+      await assertFails(getDocs(query(collection(db,"financeBudgets"))));
+    }
+  });
+  it("allows Finance Manager to create valid append-only transactions", async () => {
+    const db=userDb(FINANCE_UID,FINANCE_EMAIL);
+    const entry={type:"income",title:"Membership dues",category:"Membership",amount:25000,currency:"NGN",transactionDate:"2026-12-10",reference:"RCPT-001",notes:"Verified receipt",createdBy:FINANCE_UID,createdAt:new Date()};
+    await assertSucceeds(setDoc(doc(db,"financeTransactions","valid-income"),entry));
+    await assertSucceeds(setDoc(doc(db,"financeTransactions","valid-expense"),{...entry,type:"expenditure"}));
+    await assertFails(setDoc(doc(db,"financeTransactions","invalid-amount"),{...entry,amount:-10}));
+    await assertFails(setDoc(doc(db,"financeTransactions","wrong-creator"),{...entry,createdBy:MEMBER_UID}));
+    await assertFails(updateDoc(doc(db,"financeTransactions","valid-income"),{amount:1}));
+    await assertFails(deleteDoc(doc(db,"financeTransactions","valid-income")));
+  });
+  it("allows only Finance Manager and Founder to create valid budgets", async () => {
+    const db=userDb(FINANCE_UID,FINANCE_EMAIL),memberDb=userDb(MEMBER_UID,"member@example.test");
+    const budget={title:"Engineering Q1",scope:"department",period:"2027-Q1",amount:500000,currency:"NGN",notes:"Planning allocation",createdBy:FINANCE_UID,createdAt:new Date(),updatedAt:new Date()};
+    await assertSucceeds(setDoc(doc(db,"financeBudgets","engineering-q1"),budget));
+    await assertFails(setDoc(doc(memberDb,"financeBudgets","unauthorised"),{...budget,createdBy:MEMBER_UID}));
+    await assertFails(setDoc(doc(db,"financeBudgets","invalid-scope"),{...budget,scope:"personal"}));
+    await assertSucceeds(updateDoc(doc(db,"financeBudgets","engineering-q1"),{amount:550000,updatedAt:new Date()}));
+    await assertFails(deleteDoc(doc(db,"financeBudgets","engineering-q1")));
+  });
   it("allows public reads only for published content", async () => {
     const db = testEnv.unauthenticatedContext().firestore();
     await assertSucceeds(getDoc(doc(db, "publicContent", "published")));
