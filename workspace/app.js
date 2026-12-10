@@ -158,7 +158,7 @@ function ensureFounderModuleView(name) {
 async function loadFounderModuleRecords(name) {
   const config = FOUNDER_MODULES[name];
   const target = document.querySelector('[data-founder-record-list="' + name + '"]');
-  if (!config || !target || !db || !isFounder) return;
+  if (!config || !db || !isFounder) return;
   if (name === "financial-overview") {
     try {
       const [transactionSnap,budgetSnap] = await Promise.all([
@@ -186,6 +186,7 @@ async function loadFounderModuleRecords(name) {
     }
     return;
   }
+  if (!target) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
     if (name === "subsidiaries") {
