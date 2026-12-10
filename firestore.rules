@@ -481,6 +481,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
     }
+
     match /financeBudgets/{budgetId} {
       allow get, list: if isFounder() || isFinanceManager();
       allow create: if (isFounder() || isFinanceManager())
