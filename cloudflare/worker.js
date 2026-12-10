@@ -364,11 +364,16 @@ async function setAdministratorAccess(actor, data, env) {
     throw fail("permission_denied", "Founder access cannot be changed through administrator management.", 403);
   }
   const token = await getGoogleAccessToken(env);
-  await requireFounderMarker(token, actor);
   const profileName = docName("userProfiles", uid);
   const adminName = docName("admins", uid);
+  const founderName = docName("admins", actor.uid);
   const transaction = await beginTransaction(token);
-  const docs = await batchGet(token, transaction, [profileName, adminName]);
+  const docs = await batchGet(token, transaction, [founderName, profileName, adminName]);
+  const founderMarker = foundDocument(docs, founderName);
+  const founderFields = founderMarker && founderMarker.fields || {};
+  if (actor.email !== FOUNDER_EMAIL || !readBoolean(founderFields, "active") || readString(founderFields, "email").toLowerCase() !== actor.email) {
+    throw fail("permission_denied", "Founder authority could not be verified.", 403);
+  }
   const profile = foundDocument(docs, profileName);
   const existing = foundDocument(docs, adminName);
   const profileFields = profile && profile.fields || {};
