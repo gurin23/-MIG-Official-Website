@@ -250,28 +250,77 @@ service cloud.firestore {
     // Project creation and updates remain administrator-controlled in this stage.
     // Approved members can read shared operational records; only trusted
     // Founder/Administrator accounts can create, change or remove them.
+    function isProjectManagerFor(projectId) {
+      return isActiveMember()
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'project_manager'
+        && projectId is string
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && request.auth.uid in get(/databases/$(database)/documents/projects/$(projectId)).data.teamUids;
+    }
+
+    function taskAssigneesBelongToProject(projectId, assigneeUids) {
+      return exists(/databases/$(database)/documents/projects/$(projectId))
+        && assigneeUids is list
+        && assigneeUids.size() <= 30
+        && assigneeUids.hasOnly(get(/databases/$(database)/documents/projects/$(projectId)).data.teamUids);
+    }
+
     match /tasks/{taskId} {
-      // Members can read only tasks explicitly assigned to their UID.
+      // Project Managers can read tasks only inside projects that include them.
+      // Other active members can read only tasks assigned to their UID.
       allow get, list: if isActiveAdmin()
+        || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId))
         || (isActiveMember() && request.auth.uid in resource.data.assigneeUids);
-      allow create: if isActiveAdmin()
-        && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
-        && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
-        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
-        && request.resource.data.description is string && request.resource.data.description.size() <= 2000
-        && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
-        && request.resource.data.assigneeUids is list && request.resource.data.assigneeUids.size() <= 30
-        && request.resource.data.dueDate is string && request.resource.data.status == 'open'
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
-      // An assignee may update only progress metadata, never task ownership or content.
+      // Founder/Administrator creation remains compatible with existing organisation-wide tasks.
+      allow create: if (
+          isActiveAdmin()
+          && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+          && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','projectId','projectTitle'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+          && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+          && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
+          && request.resource.data.assigneeUids is list && request.resource.data.assigneeUids.size() <= 30
+          && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
+          && (!('projectId' in request.resource.data)
+            || (request.resource.data.projectId is string
+              && request.resource.data.projectTitle is string
+              && request.resource.data.projectTitle.size() <= 140))
+        ) || (
+          request.resource.data.keys().hasAll(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+          && request.resource.data.keys().hasOnly(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+          && isProjectManagerFor(request.resource.data.projectId)
+          && taskAssigneesBelongToProject(request.resource.data.projectId,request.resource.data.assigneeUids)
+          && request.resource.data.projectTitle is string && request.resource.data.projectTitle.size() <= 140
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+          && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+          && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
+          && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
+        );
+      // Project Managers may edit task details only within their project.
+      // Assignees may change only their own progress field.
       allow update: if isActiveAdmin()
+        || (resource.data.projectId is string
+          && isProjectManagerFor(resource.data.projectId)
+          && request.resource.data.projectId == resource.data.projectId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','updatedAt'])
+          && taskAssigneesBelongToProject(resource.data.projectId,request.resource.data.assigneeUids)
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+          && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+          && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
+          && request.resource.data.dueDate is string
+          && request.resource.data.status in ['open','in_progress','blocked','completed']
+          && request.resource.data.updatedAt is timestamp)
         || (isActiveMember()
           && request.auth.uid in resource.data.assigneeUids
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
           && request.resource.data.status in ['open', 'in_progress', 'blocked', 'completed']
           && request.resource.data.updatedAt is timestamp);
-      allow delete: if isActiveAdmin();
+      allow delete: if isActiveAdmin()
+        || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId));
     }
     match /calendarEvents/{eventId} {
       allow read: if isActiveAdmin() || isActiveMember();
