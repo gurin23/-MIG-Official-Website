@@ -79,7 +79,7 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   employee: [
-    ["MY WORK", [["overview","My Overview"],["my-workspace","My Workspace"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"]]],
+    ["MY WORK", [["overview","My Overview"],["my-workspace","My Workspace"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","Leave Requests"]]],
     ["MY ORGANISATION", [["my-department","My Department"],["department-information","Department Information"],["department-announcements","Department Announcements"],["team-directory","Team Directory"]]],
     ["COLLABORATION & LEARNING", [["chat","Internal Communications"],["meetings","Meetings"],["learning-materials","Learning Materials"],["documents","Shared Documents"],["resources","Organisation Resources"],["notifications","Notifications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
@@ -322,7 +322,7 @@ const ROLE_PAGE_PURPOSES = {
   "performance-reviews":"Organise performance review cycles and their recorded outcomes.",
   "staff-development-plans":"Maintain development objectives and agreed learning plans.",
   "attendance-records":"Review attendance information available to HR.",
-  "leave-requests":"Review submitted leave requests and their decision status.",
+  "leave-requests":"Submit your own leave request or review leave requests as an authorised HR Manager.",
   "employee-concerns":"Handle employee concerns through appropriately restricted HR processes.",
   "workforce-reports":"Prepare workforce summaries and HR operational reports.",
   "membership-statistics":"Review membership totals and status breakdowns.",
@@ -426,7 +426,7 @@ function ensureRolePageView(name) {
     "training-development":"Training enrolment and completion records are not yet connected to a dedicated HR workflow.",
     "performance-reviews":"Formal performance-review records are not yet connected to a dedicated HR workflow.",
     "attendance-records":"Attendance records are not yet connected to a dedicated HR workflow.",
-    "leave-requests":"Leave-request submission and decisions are not yet connected to a dedicated HR workflow.",
+    "leave-requests":"Leave requests are stored in a restricted workflow. Employees can submit and view only their own requests; HR Managers can review and decide requests.",
     "employee-concerns":"Restricted employee-concern case management is not yet implemented.",
     "income-records":"Income transaction entry is not enabled; no financial records can be created here.",
     "expenditure-records":"Expenditure transaction entry is not enabled; no financial records can be created here.",
@@ -456,6 +456,9 @@ function ensureRolePageView(name) {
         ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
         : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
       (currentRole === "project_manager" && ["task-board","create-task","assign-tasks","task-progress"].includes(name) ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '" >Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '" >Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '" >Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>' : panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…")) +
+      (name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' +
+        (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') +
+        '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '') +
       panel("department","Department records",dataKey==="department" ? data[2] : "Department records are not the primary data source for this module.","roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…") +
       panel("resources","Published resources",dataKey==="resources" ? data[2] : "Published resources are not the primary data source for this module.","roleResourceCount-","rolePageResources-","Loading authorised shared materials…") +
     '</div>' +
@@ -560,12 +563,90 @@ async function deleteProjectManagerTask(button) {
   }
 }
 
+
+function leaveDateLabel(value) {
+  if (!value) return "Not set";
+  const date = new Date(value + "T00:00:00");
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+}
+async function loadLeaveRequests() {
+  const target = $("leaveRequestList");
+  const count = $("leaveRequestCount");
+  if (!target || !auth?.currentUser || !db) return;
+  target.innerHTML = '<div class="empty-state">Loading leave requests…</div>';
+  try {
+    const requestQuery = currentRole === "hr_manager"
+      ? query(collection(db,"leaveRequests"),limit(100))
+      : query(collection(db,"leaveRequests"),where("requesterUid","==",auth.currentUser.uid),limit(50));
+    const snapshot = await getDocs(requestQuery);
+    const requests = snapshot.docs.map(item => ({id:item.id,...item.data()}))
+      .sort((a,b) => String(b.createdAt?.toMillis?.() || 0).localeCompare(String(a.createdAt?.toMillis?.() || 0)));
+    if (count) count.textContent = String(requests.length);
+    target.innerHTML = requests.length ? requests.map(item => {
+      const status = String(item.status || "pending");
+      const actions = currentRole === "hr_manager" && status === "pending"
+        ? '<div class="operation-actions"><button type="button" data-leave-decision="approved" data-leave-id="' + escapeHtml(item.id) + '">Approve</button><button type="button" data-leave-decision="rejected" data-leave-id="' + escapeHtml(item.id) + '">Decline</button></div>'
+        : "";
+      return '<article class="role-work-item"><div><h3>' + escapeHtml(String(item.leaveType || "Leave").replaceAll("_"," ")) + ' leave · ' + escapeHtml(item.displayName || "MIG member") + '</h3><p>' + escapeHtml(item.reason || "No reason supplied.") + '</p><small>' + escapeHtml(leaveDateLabel(item.startDate)) + ' – ' + escapeHtml(leaveDateLabel(item.endDate)) + ' · Status: ' + escapeHtml(status) + '</small></div>' + actions + '</article>';
+    }).join("") : '<div class="empty-state"><h3>No leave requests yet</h3><p>Submitted requests will appear here.</p></div>';
+  } catch(error) {
+    console.error("MIG leave request query failed:",error);
+    target.innerHTML = '<div class="empty-state"><h3>Leave requests unavailable</h3><p>' + escapeHtml(error.code || "Check your HR or account permissions.") + '</p></div>';
+  }
+}
+async function submitLeaveRequest(event) {
+  event.preventDefault();
+  if (currentRole !== "employee" || !auth?.currentUser || !db) return;
+  const form = event.target;
+  const data = new FormData(form);
+  const leaveType = String(data.get("leaveType") || "");
+  const startDate = String(data.get("startDate") || "");
+  const endDate = String(data.get("endDate") || "");
+  const reason = String(data.get("reason") || "").trim();
+  if (!["annual","sick","personal","emergency"].includes(leaveType) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) || endDate < startDate || !reason || reason.length > 1000) {
+    showMessage("Check the leave type, dates and reason. The end date must not be before the start date."); return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    await addDoc(collection(db,"leaveRequests"),{
+      requesterUid:auth.currentUser.uid,
+      displayName:String(currentProfile?.displayName || auth.currentUser.displayName || auth.currentUser.email || "MIG member").slice(0,120),
+      leaveType,startDate,endDate,reason,status:"pending",
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    form.reset();
+    showMessage("Leave request submitted to HR.");
+    await loadLeaveRequests();
+  } catch(error) {
+    console.error("MIG leave request submission failed:",error);
+    showMessage(error.message || "Leave request could not be submitted.");
+  } finally { if (button) button.disabled = false; }
+}
+async function decideLeaveRequest(button) {
+  if (currentRole !== "hr_manager" || !button?.dataset.leaveId || !["approved","rejected"].includes(button.dataset.leaveDecision)) return;
+  button.disabled = true;
+  try {
+    await updateDoc(doc(db,"leaveRequests",button.dataset.leaveId),{
+      status:button.dataset.leaveDecision,reviewedBy:auth.currentUser.uid,
+      reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    showMessage("Leave request " + button.dataset.leaveDecision + ".");
+    await loadLeaveRequests();
+  } catch(error) {
+    console.error("MIG leave decision failed:",error);
+    showMessage(error.message || "The leave decision could not be saved.");
+    button.disabled = false;
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
   const departmentTarget = $("rolePageDepartment-" + name);
   const resourceTarget = $("rolePageResources-" + name);
   if (!taskTarget || !auth?.currentUser || !db) return;
+  if (name === "leave-requests") { await loadLeaveRequests(); return; }
   const uid = auth.currentUser.uid;
   const adminAccess = Boolean(isOrgAdmin);
   taskTarget.innerHTML = '<div class="empty-state">Loading tasks…</div>';
@@ -2341,7 +2422,8 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
-document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); });
+document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); });
+document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-pm-delete-task]"); if (button) deleteProjectManagerTask(button); });
 document.querySelectorAll("[data-open]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.open)));
 function getActiveSidebar() {
