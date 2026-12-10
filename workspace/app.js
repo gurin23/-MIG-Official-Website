@@ -488,12 +488,8 @@ function ensureRolePageView(name) {
 
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
-    '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">MODULE RESPONSIBILITY</span><strong>' + safe(section) + '</strong></div></section>' +
+    '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>' +
     '<div class="role-workbench-grid">' +
-      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">WORK PLAN</span><h2>' + safe(label) + ' checklist</h2><p class="muted">A practical guide for this specific module.</p></div></div><div class="role-workbench-list">' +
-        steps.map((item,index) => '<article class="role-work-item"><div><h3>' + (index+1) + '. ' + safe(item) + '</h3><p>' + safe(pagePurpose) + '</p></div></article>').join("") +
-      '</div></section>' +
-      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">MODULE SCOPE</span><h2>What belongs here</h2><p class="muted">The responsibilities and boundaries for this page.</p></div></div><div class="role-workbench-list"><article class="role-work-item"><h3>' + safe(label) + '</h3><p>' + safe(pagePurpose) + '</p><small>Role: ' + safe(roleName) + ' · Section: ' + safe(section) + '</small></article><article class="role-work-item"><h3>Access boundary</h3><p>' + safe(work[2]) + '</p></article></div></section>' +
       (name === "project-details" || name === "project-team"
         ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
         : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
@@ -978,11 +974,11 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("profileRole").textContent = role + " access";
   $("profileAccess").textContent = role;
   $("accountStatus").textContent = profile && profile.status ? profile.status : "Authenticated";
-  $("providerName").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
+  $("providerName").textContent = "Secure sign-in";
   $("userId").textContent = user.uid;
   $("displayNameInput").value = user.displayName || "";
   $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
-  $("settingsProvider").textContent = user.providerData.map((p) => p.providerId).join(", ") || "Firebase Authentication";
+  $("settingsProvider").textContent = "Account security managed by MIG";
   $("settingsUid").textContent = user.uid;
   setOptionalHidden("founderNav", !isFounder);
   $("workspace").classList.toggle("founder-mode", isFounder);
@@ -1304,7 +1300,7 @@ function renderAdministratorControls() {
 async function loadAdministratorDirectory() {
   $('administratorRows').innerHTML = '<tr><td colspan="3">Loading administrator directory…</td></tr>';
   try { const result = await callFounderAdminGateway('/api/admin/listAdministrators'); administratorCache = Array.isArray(result.administrators) ? result.administrators : []; renderAdministratorControls(); }
-  catch (error) { administratorCache = []; $('administratorRows').innerHTML = '<tr><td colspan="3">' + escapeHtml(error.message || 'Administrator directory unavailable.') + '</td></tr>'; $('administratorForm').hidden = true; }
+  catch (error) { console.warn("Administrator directory is temporarily unavailable:", error); administratorCache = []; $('administratorRows').innerHTML = '<tr><td colspan="3">Administrator management is temporarily unavailable while the secure access service is checked. No access changes have been made.</td></tr>'; $('administratorForm').hidden = true; }
 }
 async function submitAdministratorAppointment(event) {
   event.preventDefault(); if (!isFounder) return; const uid = $('administratorCandidate').value; if (!uid) return showMessage('Select an approved member first.');
@@ -1366,7 +1362,7 @@ async function loadFounderPanel() {
         memberDirectoryUnsubscribe = null;
         renderProjectMemberPicker();
         $("memberCount").textContent = "Member directory unavailable";
-        $("memberRows").innerHTML = '<tr><td colspan="5">The live member directory could not connect. Check Founder access and Firestore rules.</td></tr>';
+        $("memberRows").innerHTML = '<tr><td colspan="5">The member directory is temporarily unavailable. Refresh the workspace or contact the Founder Office.</td></tr>';
       }
     );
   } catch (error) {
