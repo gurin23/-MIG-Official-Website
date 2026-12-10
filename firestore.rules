@@ -32,11 +32,6 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == "hr_manager";
     }
 
-    function isFinanceManager() {
-      return isActiveMember()
-        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == "finance_manager";
-    }
-
     function isActiveMember() {
       return signedIn()
         && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
@@ -332,7 +327,13 @@ service cloud.firestore {
       allow delete: if isActiveAdmin()
         || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId));
     }
-    // Finance data is restricted to Finance Manager and Founder. Transactions are append-only.
+    // Leave requests are private to the requester, HR Managers and the Founder.
+    function isFinanceManager() {
+      return isActiveMember()
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'finance_manager';
+    }
+
+    // Finance records are visible only to Finance Manager and Founder.
     match /financeTransactions/{transactionId} {
       allow get, list: if isFounder() || isFinanceManager();
       allow create: if (isFounder() || isFinanceManager())
@@ -344,7 +345,6 @@ service cloud.firestore {
         && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000000
         && request.resource.data.currency == 'NGN'
         && request.resource.data.transactionDate is string && request.resource.data.transactionDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-    match /leaveRequests/{requestId} {
       allow get, list: if isFounder() || isHrManager()
         || (isActiveMember() && resource.data.requesterUid == request.auth.uid);
       allow create: if isActiveMember()
@@ -505,8 +505,6 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
       allow delete: if false;
     }
-
-    // Leave requests are private to the requester, HR Managers and the Founder.
     match /leaveRequests/{requestId} {
       allow get, list: if isFounder() || isHrManager()
         || (isActiveMember() && resource.data.requesterUid == request.auth.uid);
