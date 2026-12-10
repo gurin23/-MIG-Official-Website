@@ -68,7 +68,7 @@ async function getGoogleAccessToken(env) {
   const issuedAt = Math.floor(now / 1000);
   const unsigned = encodeJson({ alg: "RS256", typ: "JWT" }) + "." + encodeJson({
     iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/datastore",
+    scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit",
     aud: account.token_uri,
     iat: issuedAt,
     exp: issuedAt + 3600
@@ -299,6 +299,154 @@ async function deleteOrganisationRecord(actor, data, env) {
   }
 }
 
+
+function readString(fields, key) { return String(fields && fields[key] && fields[key].stringValue || ""); }
+function readBoolean(fields, key) { return Boolean(fields && fields[key] && fields[key].booleanValue === true); }
+function readMap(fields, key) { return fields && fields[key] && fields[key].mapValue ? fields[key].mapValue.fields || {} : {}; }
+
+async function requireFounderMarker(token, actor) {
+  if (actor.email !== FOUNDER_EMAIL) throw fail("permission_denied", "Founder authority is required.", 403);
+  const transaction = await beginTransaction(token);
+  const name = docName("admins", actor.uid);
+  const docs = await batchGet(token, transaction, [name]);
+  const marker = foundDocument(docs, name);
+  const fields = marker && marker.fields || {};
+  if (!readBoolean(fields, "active") || readString(fields, "email").toLowerCase() !== actor.email) {
+    throw fail("permission_denied", "Your active Founder marker could not be verified.", 403);
+  }
+  return transaction;
+}
+
+async function lookupAuthUser(token, uid) {
+  const response = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:lookup", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ localId: [uid] })
+  });
+  const payload = await response.json().catch(() => ({}));
+  const user = payload.users && payload.users[0];
+  if (!response.ok || !user || user.localId !== uid) throw fail("target_auth_not_found", "The selected member does not have a valid Firebase Authentication account.", 404);
+  if (user.disabled === true || user.emailVerified !== true || !user.email) {
+    throw fail("target_auth_ineligible", "The selected account must be enabled and have a verified email address.", 409);
+  }
+  return { email: String(user.email).trim().toLowerCase() };
+}
+
+async function listAdministrators(actor, env) {
+  const token = await getGoogleAccessToken(env);
+  await requireFounderMarker(token, actor);
+  const response = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: "admins" }],
+      where: { fieldFilter: { field: { fieldPath: "accessLevel" }, op: "EQUAL", value: stringValue("administrator") } },
+      limit: 100
+    }
+  });
+  const rows = (Array.isArray(response) ? response : []).filter(item => item.document).map(item => {
+    const doc = item.document;
+    const fields = doc.fields || {};
+    return {
+      uid: doc.name.split("/").pop(),
+      email: readString(fields, "email"),
+      active: readBoolean(fields, "active"),
+      updatedAt: fields.updatedAt && fields.updatedAt.timestampValue || null
+    };
+  });
+  return { administrators: rows };
+}
+
+async function setAdministratorAccess(actor, data, env) {
+  const uid = typeof data.uid === "string" ? data.uid.trim() : "";
+  const active = data.active;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || typeof active !== "boolean") {
+    throw fail("invalid_argument", "A valid member UID and true/false access status are required.");
+  }
+  if (uid === actor.uid || actor.email === FOUNDER_EMAIL && uid === actor.uid) {
+    throw fail("permission_denied", "Founder access cannot be changed through administrator management.", 403);
+  }
+  const token = await getGoogleAccessToken(env);
+  await requireFounderMarker(token, actor);
+  const profileName = docName("userProfiles", uid);
+  const adminName = docName("admins", uid);
+  const docs = await batchGet(token, null, [profileName, adminName]);
+  const profile = foundDocument(docs, profileName);
+  const existing = foundDocument(docs, adminName);
+  const profileFields = profile && profile.fields || {};
+  const adminFields = existing && existing.fields || {};
+  const existingAccess = readString(adminFields, "accessLevel");
+  if (active) {
+    if (!profile || readString(profileFields, "status") !== "active"
+      || !["department_director", "project_manager", "employee", "hr_manager", "finance_manager", "viewer"].includes(readString(profileFields, "role"))) {
+      throw fail("target_not_eligible", "Only active approved members with an operational role can become administrators.", 409);
+    }
+    const authUser = await lookupAuthUser(token, uid);
+    const profileEmail = readString(profileFields, "email").trim().toLowerCase();
+    if (!profileEmail || profileEmail !== authUser.email || authUser.email === FOUNDER_EMAIL) {
+      throw fail("target_email_mismatch", "The approved member profile must match the verified Firebase account.", 409);
+    }
+    if (existing && existingAccess !== "administrator") {
+      throw fail("protected_admin_marker", "This account already has a protected access marker.", 409);
+    }
+    if (existing && readBoolean(adminFields, "active")) {
+      throw fail("already_administrator", "This member already has active Administrator access.", 409);
+    }
+    const now = new Date().toISOString();
+    const writes = [{
+      update: {
+        name: adminName,
+        fields: {
+          active: { booleanValue: true },
+          email: stringValue(profileEmail),
+          accessLevel: stringValue("administrator"),
+          createdAt: adminFields.createdAt || timestampValue(now),
+          updatedAt: timestampValue(now),
+          grantedBy: stringValue(actor.uid)
+        }
+      },
+      updateMask: { fieldPaths: ["active","email","accessLevel","createdAt","updatedAt","grantedBy"] }
+    }];
+    writes.push({
+      update: {
+        name: docName("auditLogs", crypto.randomUUID()),
+        fields: {
+          actorUid: stringValue(actor.uid),
+          targetUid: stringValue(uid),
+          action: stringValue("administrator.granted"),
+          before: existing ? mapValue({ active: adminFields.active || { booleanValue: false }, accessLevel: adminFields.accessLevel || stringValue("") }) : { nullValue: null },
+          after: mapValue({ active: { booleanValue: true }, accessLevel: stringValue("administrator") }),
+          createdAt: timestampValue(now)
+        }
+      },
+      currentDocument: { exists: false }
+    });
+    await firestoreRequest(":commit", token, { writes });
+    return { ok: true, uid, active: true };
+  }
+  if (!existing || existingAccess !== "administrator") throw fail("not_found", "This member does not have a separately appointed Administrator account.", 404);
+  if (!readBoolean(adminFields, "active")) throw fail("already_revoked", "Administrator access is already inactive.", 409);
+  const now = new Date().toISOString();
+  await firestoreRequest(":commit", token, { writes: [
+    {
+      update: { name: adminName, fields: { active: { booleanValue: false }, updatedAt: timestampValue(now), revokedBy: stringValue(actor.uid) } },
+      updateMask: { fieldPaths: ["active","updatedAt","revokedBy"] }
+    },
+    {
+      update: {
+        name: docName("auditLogs", crypto.randomUUID()),
+        fields: {
+          actorUid: stringValue(actor.uid), targetUid: stringValue(uid),
+          action: stringValue("administrator.revoked"),
+          before: mapValue({ active: { booleanValue: true }, accessLevel: stringValue("administrator") }),
+          after: mapValue({ active: { booleanValue: false }, accessLevel: stringValue("administrator") }),
+          createdAt: timestampValue(now)
+        }
+      },
+      currentDocument: { exists: false }
+    }
+  ]});
+  return { ok: true, uid, active: false };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -318,7 +466,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (url.pathname !== "/api/admin/deleteOrganisationRecord") {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -333,7 +481,11 @@ export default {
     }
     try {
       const actor = await verifyFirebaseUser(request, env);
-      const result = await deleteOrganisationRecord(actor, payload.data, env);
+      const result = url.pathname === "/api/admin/deleteOrganisationRecord"
+        ? await deleteOrganisationRecord(actor, payload.data, env)
+        : url.pathname === "/api/admin/listAdministrators"
+          ? await listAdministrators(actor, env)
+          : await setAdministratorAccess(actor, payload.data, env);
       return json({ result }, 200, origin);
     } catch (error) {
       return json({
