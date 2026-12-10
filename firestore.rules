@@ -328,6 +328,53 @@ service cloud.firestore {
         || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId));
     }
     // Leave requests are private to the requester, HR Managers and the Founder.
+    function isFinanceManager() {
+      return isActiveMember()
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'finance_manager';
+    }
+
+    // Finance records are visible only to Finance Manager and Founder.
+    match /financeTransactions/{transactionId} {
+      allow get, list: if isFounder() || isFinanceManager();
+      allow create: if (isFounder() || isFinanceManager())
+        && request.resource.data.keys().hasAll(['type','title','category','amount','currency','transactionDate','reference','notes','createdBy','createdAt'])
+        && request.resource.data.keys().hasOnly(['type','title','category','amount','currency','transactionDate','reference','notes','createdBy','createdAt'])
+        && request.resource.data.type in ['income','expenditure']
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 80
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000000
+        && request.resource.data.currency == 'NGN'
+        && request.resource.data.transactionDate is string && request.resource.data.transactionDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.reference is string && request.resource.data.reference.size() <= 100
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    match /financeBudgets/{budgetId} {
+      allow get, list: if isFounder() || isFinanceManager();
+      allow create: if (isFounder() || isFinanceManager())
+        && request.resource.data.keys().hasAll(['title','scope','period','amount','currency','notes','createdBy','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['title','scope','period','amount','currency','notes','createdBy','createdAt','updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.scope in ['organisation','department','project']
+        && request.resource.data.period is string && request.resource.data.period.size() > 0 && request.resource.data.period.size() <= 30
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000000
+        && request.resource.data.currency == 'NGN'
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+      allow update: if (isFounder() || isFinanceManager())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','scope','period','amount','notes','updatedAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
+        && request.resource.data.scope in ['organisation','department','project']
+        && request.resource.data.period is string && request.resource.data.period.size() > 0 && request.resource.data.period.size() <= 30
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000000
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
     match /leaveRequests/{requestId} {
       allow get, list: if isFounder() || isHrManager()
         || (isActiveMember() && resource.data.requesterUid == request.auth.uid);
