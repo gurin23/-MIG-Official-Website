@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut, updateProfile, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut, updateProfile, getIdToken, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, query, where, limit, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, orderBy, serverTimestamp, runTransaction, writeBatch, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig, firebaseReady, adminGatewayUrl } from "../firebase-config.js";
 
@@ -20,6 +20,7 @@ let editingDepartmentId = null;
 let editingProjectId = null;
 let editingResourceId = null;
 let memberCache = [];
+let administratorCache = [];
 let selectedProjectTeamUids = new Set();
 let editingProjectTeamUids = [];
 let selectedTaskAssigneeUids = new Set();
@@ -1284,6 +1285,40 @@ function renderMemberRows() {
     return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small>${member.application ? `<details class="application-review"><summary>View application</summary><p><strong>Reason:</strong> ${escapeHtml(member.application.joinReason || "Not supplied")}</p><p><strong>Department:</strong> ${escapeHtml(member.application.preferredDepartment || "Not specified")}</p><p><strong>Skills:</strong> ${escapeHtml(member.application.skills || "Not supplied")}</p><p><strong>Availability:</strong> ${escapeHtml(member.application.availability || "Not specified")}</p></details>` : ""}</td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
   }).join("");
 }
+async function callFounderAdminGateway(route, data = {}) {
+  if (!adminGatewayUrl || !auth?.currentUser) throw new Error('The secure MIG administration gateway is not configured.');
+  const token = await getIdToken(auth.currentUser, true);
+  const base = adminGatewayUrl.endsWith('/') ? adminGatewayUrl.slice(0, -1) : adminGatewayUrl;
+  const response = await fetch(base + route, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || payload.error || 'The secure administration request failed.');
+  return payload.result || {};
+}
+function renderAdministratorControls() {
+  const candidate = $('administratorCandidate');
+  const eligible = memberCache.filter(member => member.status === 'active' && ROLES.includes(member.role) && member.uid !== auth?.currentUser?.uid && member.email.toLowerCase() !== ADMIN_EMAIL);
+  if (candidate) { const previous = candidate.value; candidate.innerHTML = '<option value="">Select an approved member</option>' + eligible.map(member => '<option value="' + escapeHtml(member.uid) + '">' + escapeHtml((member.displayName || member.email) + ' · ' + member.email) + '</option>').join(''); if (eligible.some(member => member.uid === previous)) candidate.value = previous; $('grantAdministratorButton').disabled = eligible.length === 0; }
+  const rows = $('administratorRows'); if (!rows) return;
+  rows.innerHTML = administratorCache.length ? administratorCache.map(item => { const member = memberCache.find(entry => entry.uid === item.uid); const label = member ? (member.displayName || item.email) : item.email; return '<tr><td><strong>' + escapeHtml(label || 'Account') + '</strong><small>' + escapeHtml(item.email) + '</small><small class="uid-short">' + escapeHtml(item.uid) + '</small></td><td><span class="status-chip status-' + (item.active ? 'active' : 'suspended') + '">' + (item.active ? 'Active' : 'Revoked') + '</span></td><td>' + (item.active ? '<button class="table-action reject" type="button" data-revoke-administrator="' + escapeHtml(item.uid) + '">Revoke access</button>' : '<span class="muted">Access revoked</span>') + '</td></tr>'; }).join('') : '<tr><td colspan="3">No separately appointed administrators yet.</td></tr>';
+}
+async function loadAdministratorDirectory() {
+  $('administratorRows').innerHTML = '<tr><td colspan="3">Loading administrator directory…</td></tr>';
+  try { const result = await callFounderAdminGateway('/api/admin/listAdministrators'); administratorCache = Array.isArray(result.administrators) ? result.administrators : []; renderAdministratorControls(); }
+  catch (error) { administratorCache = []; $('administratorRows').innerHTML = '<tr><td colspan="3">' + escapeHtml(error.message || 'Administrator directory unavailable.') + '</td></tr>'; $('administratorForm').hidden = true; }
+}
+async function submitAdministratorAppointment(event) {
+  event.preventDefault(); if (!isFounder) return; const uid = $('administratorCandidate').value; if (!uid) return showMessage('Select an approved member first.');
+  const button = $('grantAdministratorButton'); button.disabled = true;
+  try { await callFounderAdminGateway('/api/admin/setAdministratorAccess', { uid, active: true }); showMessage('Administrator access granted and recorded.'); $('administratorForm').reset(); await loadAdministratorDirectory(); }
+  catch (error) { showMessage(error.message || 'Administrator access could not be granted.'); }
+  finally { button.disabled = false; renderAdministratorControls(); }
+}
+async function revokeAdministratorAppointment(uid, button) {
+  if (!isFounder || !uid || !window.confirm('Revoke this member’s Administrator access? Their ordinary membership remains unchanged.')) return; button.disabled = true;
+  try { await callFounderAdminGateway('/api/admin/setAdministratorAccess', { uid, active: false }); showMessage('Administrator access revoked and recorded.'); await loadAdministratorDirectory(); }
+  catch (error) { showMessage(error.message || 'Administrator access could not be revoked.'); button.disabled = false; }
+}
+
 async function loadFounderPanel() {
   if (!db || !auth?.currentUser || !isFounder) return;
   memberDirectoryState = "loading";
@@ -1318,6 +1353,7 @@ async function loadFounderPanel() {
         $("memberCount").textContent =
           `${memberCache.length} member profile${memberCache.length === 1 ? "" : "s"}`;
         renderMemberRows();
+        renderAdministratorControls();
         renderProjectMemberPicker();
         if (projectsUnsubscribe) loadProjects();
         renderTaskAssigneePicker();
@@ -1387,8 +1423,8 @@ async function loadFounderPanel() {
     $("auditRows").innerHTML =
       '<tr><td colspan="4">Audit history is currently unavailable.</td></tr>';
   }
-  $("administratorForm").hidden = true;
-  $("administratorRows").innerHTML = '<tr><td colspan="3">Administrator provisioning requires the trusted Cloud Functions backend, which is not deployed on this Firebase Spark project.</td></tr>';
+  $("administratorForm").hidden = false;
+  await loadAdministratorDirectory();
 }
 async function runMemberAction(button) {
   const row = button.closest("tr");
@@ -2653,6 +2689,8 @@ backToTop.addEventListener("click",() => {
 });
 updateBackToTop();
 $("refreshMembers").addEventListener("click", loadFounderPanel);
+$("administratorForm").addEventListener("submit", submitAdministratorAppointment);
+$("administratorRows").addEventListener("click", event => { const button = event.target.closest("[data-revoke-administrator]"); if (button) revokeAdministratorAppointment(button.dataset.revokeAdministrator, button); });
 $("departmentForm").addEventListener("submit", publishDepartment);
 $("cancelDepartmentEdit").addEventListener("click", resetDepartmentEditor);
 $("refreshDepartments").addEventListener("click", loadDepartments);
