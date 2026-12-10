@@ -47,10 +47,8 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
-    ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
-    ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
-    ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
+    ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["projects","Project Register"],["resources","Resource Library"]]],
+    ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
@@ -77,9 +75,8 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   viewer: [
-    ["WORKSPACE", [["overview","Overview"],["my-workspace","My Workspace"],["profile","My Profile"]]],
-    ["ORGANISATION", [["organisation","Organisation Directory"],["resources","Resources"],["documents","Shared Documents"],["announcements","Announcements"]]],
-    ["ACCOUNT", [["settings","Settings"]]]
+    ["READ ONLY", [["overview","Overview"],["organisation","Organisation Directory"],["resources","Resources"],["announcements","Announcements"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
   ]
 };
 const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
