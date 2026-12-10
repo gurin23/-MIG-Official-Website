@@ -47,54 +47,43 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
-    ["OVERVIEW", [["overview","Admin Dashboard"],["organisation-overview","Organisation Overview"],["activity-monitor","Activity Monitor"]]],
-    ["MEMBERSHIP", [["members-directory","Members Directory"],["membership-approvals","Membership Approvals"],["role-management","Role Management"],["department-assignments","Department Assignments"]]],
-    ["MANAGEMENT", [["departments","Departments"],["projects","Project Register"],["resources","Resources"],["task-monitoring","Task Monitoring"]]],
-    ["COMMUNICATION & RECORDS", [["announcements","Announcements"],["chat","Internal Communications"],["organisation-records","Organisation Records"],["reports","Reports"],["audit-logs","Audit Logs"]]],
+    ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["projects","Project Register"],["resources","Resource Library"]]],
+    ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
-    ["MY DEPARTMENT", [["overview","Department Dashboard"],["department-information","Department Information"],["department-objectives","Department Objectives"],["department-members","Department Members"],["member-performance","Member Performance"],["team-directory","Team Directory"]]],
-    ["PROJECTS & TASKS", [["department-projects","Department Projects"],["create-project","Create Project"],["project-assignments","Project Assignments"],["project-progress","Project Progress"],["department-tasks","Department Tasks"],["task-assignments","Task Assignments"]]],
-    ["DEPARTMENT OPERATIONS", [["calendar-meetings","Calendar & Meetings"],["resources","Department Resources"],["resource-requests","Resource Requests"],["department-reports","Department Reports"],["performance-analytics","Performance Analytics"],["submit-report","Submit Report"]]],
+    ["DEPARTMENT", [["overview","Department Overview"],["department-information","Department Information"],["department-members","Department Members"]]],
+    ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["resources","Department Resources"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
-    ["PROJECT MANAGEMENT", [["overview","Project Dashboard"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["responsibilities","Responsibilities"],["chat","Team Communication"]]],
-    ["DELIVERY", [["task-board","Task Board"],["create-task","Create Task"],["assign-tasks","Assign Tasks"],["task-progress","Task Progress"],["milestones","Milestones"],["project-timeline","Project Timeline"]]],
-    ["PROJECT RECORDS", [["project-documents","Project Documents"],["risks-issues","Risks & Issues"],["progress-reports","Progress Reports"],["project-performance","Project Performance"],["submit-report","Submit Report"]]],
+    ["PROJECT MANAGEMENT", [["overview","Project Dashboard"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["chat","Team Communication"]]],
+    ["DELIVERY", [["task-centre","Task Centre"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
-    ["WORKFORCE", [["overview","HR Dashboard"],["workforce-overview","Workforce Overview"],["organisation","Members Directory"],["member-profiles","Member Profiles"],["membership-records","Membership Records"]]],
-    ["RECRUITMENT & DEVELOPMENT", [["applications","Applications"],["recruitment-pipeline","Recruitment Pipeline"],["interview-records","Interview Records"],["onboarding","Onboarding"],["training-development","Training & Development"],["performance-reviews","Performance Reviews"]]],
-    ["STAFF ADMINISTRATION", [["staff-development-plans","Staff Development Plans"],["attendance-records","Attendance Records"],["leave-requests","Leave Requests"],["employee-concerns","Employee Concerns"],["workforce-reports","Workforce Reports"],["membership-statistics","Membership Statistics"]]],
+    ["PEOPLE OPERATIONS", [["overview","HR Overview"],["workforce-overview","Workforce Overview"],["leave-requests","Leave Register"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
-    ["FINANCIAL OVERVIEW", [["overview","Finance Dashboard"],["financial-summary","Financial Summary"],["organisation-budget","Organisation Budget"],["department-budgets","Department Budgets"],["project-budgets","Project Budgets"]]],
-    ["TRANSACTIONS", [["income-records","Income Records"],["expenditure-records","Expenditure Records"],["transaction-register","Transaction Register"]]],
-    ["BUDGET CONTROL", [["budget-requests","Budget Requests"],["expenditure-requests","Expenditure Requests"],["pending-approvals","Pending Approvals"],["financial-forecasts","Financial Forecasts"],["financial-planning","Financial Planning"],["financial-controls","Financial Controls"]]],
-    ["REPORTING", [["financial-statements","Financial Statements"],["monthly-reports","Monthly Reports"],["annual-reports","Annual Reports"]]],
+    ["FINANCE", [["overview","Finance Overview"],["transaction-register","Transactions"],["organisation-budget","Budgets"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   employee: [
-    ["MY WORK", [["overview","My Overview"],["my-workspace","My Workspace"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","Leave Requests"]]],
-    ["MY ORGANISATION", [["my-department","My Department"],["department-information","Department Information"],["department-announcements","Department Announcements"],["team-directory","Team Directory"]]],
-    ["COLLABORATION & LEARNING", [["chat","Internal Communications"],["meetings","Meetings"],["learning-materials","Learning Materials"],["documents","Shared Documents"],["resources","Organisation Resources"],["notifications","Notifications"]]],
+    ["MY WORK", [["overview","My Overview"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","My Leave"]]],
+    ["MY ORGANISATION", [["my-department","My Department"],["resources","Organisation Resources"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   viewer: [
-    ["WORKSPACE", [["overview","Overview"],["my-workspace","My Workspace"],["profile","My Profile"]]],
-    ["ORGANISATION", [["organisation","Organisation Directory"],["resources","Resources"],["documents","Shared Documents"],["announcements","Announcements"]]],
-    ["ACCOUNT", [["settings","Settings"]]]
+    ["READ ONLY", [["overview","Overview"],["organisation","Organisation Directory"],["resources","Resources"],["announcements","Announcements"]]],
+    ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
   ]
 };
 const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"],["organisation-performance","Organisation Performance"],["strategic-objectives","Strategic Objectives"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Directory"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["founder","People & Membership"],["leadership-directory","Leadership Records"],["subsidiaries","Subsidiaries & Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["reports-analytics","Reports & Analytics"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["policies-constitution","Policies & Constitution"],["approvals","Approvals"],["audit-logs","Audit Logs"],["financial-overview","Financial Overview"],["organisation-settings","Organisation Settings"]]],
   ["ACCOUNT", [["profile","My Profile"],["sign-out","Sign Out"]]]
@@ -142,6 +131,11 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
+  if (name === "financial-overview") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div><div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
+    host.append(view);
+    return view;
+  }
   const recordForm = name === "subsidiaries"
     ? '<form class="surface module-form founder-record-form" data-founder-record-form="subsidiaries">' +
       '<h2>Register a subsidiary or business unit</h2><label for="subsidiaryName">Business unit name</label><input id="subsidiaryName" name="title" maxlength="120" required>' +
@@ -164,7 +158,35 @@ function ensureFounderModuleView(name) {
 async function loadFounderModuleRecords(name) {
   const config = FOUNDER_MODULES[name];
   const target = document.querySelector('[data-founder-record-list="' + name + '"]');
-  if (!config || !target || !db || !isFounder) return;
+  if (!config || !db || !isFounder) return;
+  if (name === "financial-overview") {
+    try {
+      const [transactionSnap,budgetSnap] = await Promise.all([
+        getDocs(query(collection(db,"financeTransactions"),limit(200))),
+        getDocs(query(collection(db,"financeBudgets"),limit(200)))
+      ]);
+      const transactions = transactionSnap.docs.map(item => ({id:item.id,...item.data()}));
+      const budgets = budgetSnap.docs.map(item => ({id:item.id,...item.data()}));
+      const income = transactions.filter(item => item.type === "income").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const expenditure = transactions.filter(item => item.type === "expenditure").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const amount = value => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(value)||0);
+      $("founderFinanceIncome").textContent = amount(income);
+      $("founderFinanceExpenditure").textContent = amount(expenditure);
+      $("founderFinanceBudgets").textContent = amount(budgets.reduce((sum,item)=>sum+(Number(item.amount)||0),0));
+      transactions.sort((a,b)=>String(b.transactionDate||"").localeCompare(String(a.transactionDate||"")));
+      $("founderFinanceRecent").innerHTML = transactions.slice(0,8).map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title||"Untitled transaction")+'</h3><small>'+escapeHtml(item.type||"")+' · '+escapeHtml(item.transactionDate||"No date")+'</small></div><strong>'+escapeHtml(amount(item.amount))+'</strong></article>').join("") || '<div class="empty-state">No transactions have been recorded.</div>';
+      $("founderFinanceBudgetList").innerHTML = budgets.sort((a,b)=>String(b.period||"").localeCompare(String(a.period||""))).slice(0,8).map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title||"Untitled budget")+'</h3><small>'+escapeHtml(item.scope||"")+' · '+escapeHtml(item.period||"")+'</small></div><strong>'+escapeHtml(amount(item.amount))+'</strong></article>').join("") || '<div class="empty-state">No budgets have been recorded.</div>';
+    } catch(error) {
+      console.error("Founder financial overview unavailable:",error);
+      $("founderFinanceIncome").textContent = "Unavailable";
+      $("founderFinanceExpenditure").textContent = "Unavailable";
+      $("founderFinanceBudgets").textContent = "Unavailable";
+      $("founderFinanceRecent").innerHTML = '<div class="empty-state">Finance records could not be loaded. Check Founder read access and Firestore rules.</div>';
+      $("founderFinanceBudgetList").innerHTML = '<div class="empty-state">Finance records could not be loaded.</div>';
+    }
+    return;
+  }
+  if (!target) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
     if (name === "subsidiaries") {
@@ -370,6 +392,25 @@ function ensureRolePageView(name) {
   view.className = "view role-page-view";
   view.id = "view-" + name;
 
+  if (currentRole === "finance_manager") {
+    const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
+    if (!financePage) return null;
+    const financeTitle = financePage === "overview" ? "Finance Overview" : financePage === "transactions" ? "Transactions" : "Budgets";
+    const financeDescription = financePage === "overview"
+      ? "A concise snapshot of recorded MIG income, expenditure and budget allocations."
+      : financePage === "transactions"
+        ? "The single source of truth for recorded income and expenditure entries."
+        : "The single register for organisation, department and project budget allocations.";
+    const financeBody = financePage === "overview"
+      ? '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="financeOverviewIncome">—</h2><p class="muted">Total recorded income</p></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="financeOverviewExpenditure">—</h2><p class="muted">Total recorded expenditure</p></article><article class="surface role-workbench-panel"><span class="eyebrow">BUDGET ALLOCATIONS</span><h2 id="financeOverviewBudgets">—</h2><p class="muted">Total allocated budgets</p></article></div><div class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="financeOverviewRecent" class="role-workbench-list"><div class="empty-state">Loading finance summary…</div></div></div>'
+      : financePage === "transactions"
+        ? '<form id="financeTransactionForm" class="surface module-form"><h2>Record a transaction</h2><label for="financeTransactionType">Type</label><select id="financeTransactionType" name="type" required><option value="income">Income</option><option value="expenditure">Expenditure</option></select><label for="financeTransactionTitle">Description</label><input id="financeTransactionTitle" name="title" maxlength="140" required><label for="financeTransactionCategory">Category</label><input id="financeTransactionCategory" name="category" maxlength="80" required><label for="financeTransactionAmount">Amount (NGN)</label><input id="financeTransactionAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeTransactionDate">Transaction date</label><input id="financeTransactionDate" name="transactionDate" type="date" required><label for="financeTransactionReference">Reference (optional)</label><input id="financeTransactionReference" name="reference" maxlength="100"><label for="financeTransactionNotes">Notes (optional)</label><textarea id="financeTransactionNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save transaction</button></form><div class="surface role-workbench-panel"><h2>Transaction register</h2><p class="muted">Income and expenditure entries are listed together here.</p><div id="financeList-transaction-register" class="role-workbench-list"><div class="empty-state">Loading transactions…</div></div></div>'
+        : '<form id="financeBudgetForm" class="surface module-form"><h2>Record a budget allocation</h2><label for="financeBudgetTitle">Budget name</label><input id="financeBudgetTitle" name="title" maxlength="140" required><label for="financeBudgetScope">Scope</label><select id="financeBudgetScope" name="scope" required><option value="organisation">Organisation</option><option value="department">Department</option><option value="project">Project</option></select><label for="financeBudgetPeriod">Period</label><input id="financeBudgetPeriod" name="period" maxlength="30" placeholder="e.g. 2027 or Q1 2027" required><label for="financeBudgetAmount">Allocation (NGN)</label><input id="financeBudgetAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeBudgetNotes">Notes (optional)</label><textarea id="financeBudgetNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save budget</button></form><div class="surface role-workbench-panel"><h2>Budget register</h2><p class="muted">All approved scope categories are shown in one register.</p><div id="financeList-all-budgets" class="role-workbench-list"><div class="empty-state">Loading budgets…</div></div></div>';
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FINANCE MANAGER</div><h1>' + financeTitle + '</h1><p class="muted">' + financeDescription + '</p></div>' + financeBody;
+    host.append(view);
+    return view;
+  }
+
   // Each navigation item gets its own module brief and work area. Only verified
   // Firestore sources are shown; unsupported workflows are explicitly marked.
   const lower = name.toLowerCase();
@@ -407,7 +448,7 @@ function ensureRolePageView(name) {
   };
   const steps = moduleSteps[currentRole] || moduleSteps.employee;
   const availability = {
-    "create-task":"Create and assign tasks inside projects assigned to you. Assignees are restricted to that project team.",
+    "task-centre":"Create and manage tasks only inside projects where you are an assigned team member. Assignees are restricted to that project team.",
     "assign-tasks":"Manage task ownership only within projects assigned to you. Project membership remains Founder-controlled.",
     "milestones":"Milestone records are not yet implemented in the live data model.",
     "project-timeline":"A verified timeline requires milestone and schedule records that are not yet available.",
@@ -455,7 +496,7 @@ function ensureRolePageView(name) {
       (name === "project-details" || name === "project-team"
         ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
         : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
-      (currentRole === "project_manager" && ["task-board","create-task","assign-tasks","task-progress"].includes(name) ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '" >Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '" >Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '" >Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>' : panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…")) +
+      (currentRole === "project_manager" && name === "task-centre" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '" >Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '" >Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '" >Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>' : panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…")) +
       (name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' +
         (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') +
         '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '') +
@@ -641,6 +682,35 @@ async function decideLeaveRequest(button) {
 }
 
 
+async function loadFinanceWorkspace(name) {
+  if (currentRole !== "finance_manager" || !auth?.currentUser || !db) return;
+  try {
+    if (name === "overview") {
+      const [transactions, budgets] = await Promise.all([
+        getDocs(query(collection(db,"financeTransactions"),limit(200))),
+        getDocs(query(collection(db,"financeBudgets"),limit(200)))
+      ]);
+      const rows = transactions.docs.map(item => item.data());
+      const income = rows.filter(item => item.type === "income").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const expenditure = rows.filter(item => item.type === "expenditure").reduce((sum,item) => sum + (Number(item.amount)||0),0);
+      const allocation = budgets.docs.reduce((sum,item) => sum + (Number(item.data().amount)||0),0);
+      $("financeOverviewIncome").textContent = formatFinanceAmount(income);
+      $("financeOverviewExpenditure").textContent = formatFinanceAmount(expenditure);
+      $("financeOverviewBudgets").textContent = formatFinanceAmount(allocation);
+      const recent = $("financeOverviewRecent");
+      const latest = transactions.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(b.transactionDate||"").localeCompare(String(a.transactionDate||""))).slice(0,5);
+      recent.innerHTML = latest.length ? latest.map(item => '<article class="role-work-item"><div><h3>' + escapeHtml(item.title||"Untitled transaction") + '</h3><small>' + escapeHtml(item.type||"") + ' · ' + escapeHtml(item.transactionDate||"No date") + '</small></div><strong>' + escapeHtml(formatFinanceAmount(item.amount)) + '</strong></article>').join("") : '<div class="empty-state">No transactions have been recorded yet.</div>';
+    } else if (name === "transaction-register") {
+      await loadFinancePage("transaction-register");
+    } else if (name === "organisation-budget") {
+      await loadFinancePage("all-budgets");
+    }
+  } catch(error) {
+    console.error("Finance overview failed:",error);
+    showMessage(error.message || "Finance information could not be loaded.");
+  }
+}
+
 function formatFinanceAmount(value) {
   return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(value)||0);
 }
@@ -653,7 +723,7 @@ async function loadFinancePage(name) {
   try{
     const snap=await getDocs(query(collection(db,budget?"financeBudgets":"financeTransactions"),limit(200)));
     let rows=snap.docs.map(d=>({id:d.id,...d.data()}));
-    if(budget){const scope=name==="organisation-budget"?"organisation":name==="department-budgets"?"department":"project";rows=rows.filter(x=>x.scope===scope);}
+    if(budget && name !== "all-budgets"){const scope=name==="organisation-budget"?"organisation":name==="department-budgets"?"department":"project";rows=rows.filter(x=>x.scope===scope);}
     else if(name==="income-records")rows=rows.filter(x=>x.type==="income");
     else if(name==="expenditure-records")rows=rows.filter(x=>x.type==="expenditure");
     rows.sort((a,b)=>String(b.transactionDate||b.period||"").localeCompare(String(a.transactionDate||a.period||"")));
@@ -684,11 +754,17 @@ async function saveFinanceBudget(event) {
   finally{if(button)button.disabled=false;}
 }
 
+document.addEventListener("submit", event => {
+  if (event.target?.id === "financeTransactionForm") saveFinanceTransaction(event);
+  if (event.target?.id === "financeBudgetForm") saveFinanceBudget(event);
+});
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
   const departmentTarget = $("rolePageDepartment-" + name);
   const resourceTarget = $("rolePageResources-" + name);
+  if (currentRole === "finance_manager") { await loadFinanceWorkspace(name); return; }
   if (!taskTarget || !auth?.currentUser || !db) return;
   if (["income-records","expenditure-records","transaction-register","organisation-budget","department-budgets","project-budgets"].includes(name)) { await loadFinancePage(name); return; }
   if (name === "leave-requests") { await loadLeaveRequests(); return; }
@@ -872,7 +948,7 @@ function setView(name) {
   if (name === "all-tasks") { loadTasks(); }
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
-  if (currentRole === "project_manager" && ["task-board","create-task","assign-tasks","task-progress"].includes(name)) loadProjectManagerTaskWorkbench(name);
+  if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (name === "projects") loadProjects();
   if (name === "organisation") loadDepartments();
   if (name === "resources") loadResources();
@@ -1294,6 +1370,8 @@ async function loadFounderPanel() {
         id: item.id,
         actorUid: String(data.actorUid || ""),
         targetUid: String(data.targetUid || ""),
+        targetType: String(data.targetType || ""),
+        targetId: String(data.targetId || ""),
         action: String(data.action || ""),
         createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
           ? data.createdAt.toMillis()
