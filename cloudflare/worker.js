@@ -324,7 +324,17 @@ async function lookupAuthUser(token, uid) {
   });
   const payload = await response.json().catch(() => ({}));
   const user = payload.users && payload.users[0];
-  if (!response.ok || !user || user.localId !== uid) throw fail("target_auth_not_found", "The selected member does not have a valid Firebase Authentication account.", 404);
+
+  // Keep IAM/API failures distinct from a genuinely missing member account.
+  if (response.status === 403) {
+    throw fail("auth_lookup_permission_denied", "The secure account lookup service is missing permission to verify member accounts. Ask the MIG technical administrator to check its Firebase Authentication access.", 503);
+  }
+  if (response.status === 404 || response.ok && (!user || user.localId !== uid)) {
+    throw fail("target_auth_not_found", "No Firebase Authentication account matches this member's UID. Confirm that the member has completed account registration and that the profile UID is correct.", 404);
+  }
+  if (!response.ok) {
+    throw fail("auth_lookup_unavailable", "The secure account verification service could not complete the lookup. No Administrator access was changed. Try again later or contact the MIG technical administrator.", 503);
+  }
   if (user.disabled === true || user.emailVerified !== true || !user.email) {
     throw fail("target_auth_ineligible", "The selected account must be enabled and have a verified email address.", 409);
   }
