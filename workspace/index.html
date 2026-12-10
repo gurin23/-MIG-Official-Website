@@ -75,7 +75,7 @@
       <button class="nav-item" data-view="settings"><span>⚙</span>Settings</button>
     </nav>
     <div class="sidebar-bottom">
-      <div class="security-note"><strong>Founder access</strong><span>Founder navigation is shown only after Firebase verifies founder access.</span></div>
+      <div class="security-note"><strong>Founder access</strong><span>Founder access is verified securely before this workspace is displayed.</span></div>
       <button class="signout" id="signOutFounderSidebar" type="button">↪ Sign out</button>
     </div>
   </aside>
@@ -99,7 +99,7 @@
           <button class="workspace-card" data-open="projects"><span class="card-icon">◇</span><strong>Projects</strong><small>Workspace for approved MIG projects and updates.</small><span class="card-arrow">Open →</span></button>
           <button class="workspace-card" data-open="resources"><span class="card-icon">▤</span><strong>Resources</strong><small>Policies, documents and learning resources.</small><span class="card-arrow">Open →</span></button>
         </div>
-        <div class="notice"><strong>Platform status</strong><p>This is the unified workspace foundation. Live project records, team data, announcements and role-specific tools will be connected in the next implementation stage. No sample records are being displayed.</p></div>
+        <div class="notice"><strong>Platform status</strong><p>Your Founder workspace brings together membership, organisation records, project delivery, resources, communications and financial oversight. Each area displays live records permitted for your account; unavailable workflows are kept out of the navigation.</p></div>
       </section>
       <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="surface role-responsibilities"><div><div class="eyebrow">YOUR ROLE</div><h2>Responsibilities</h2><ul id="roleResponsibilities"></ul></div><div class="role-department"><div class="eyebrow">DEPARTMENT</div><h3 id="roleDepartmentName">Your assigned department</h3><p id="roleDepartmentSummary" class="muted">Department information will appear here.</p></div></div><div class="project-register-heading"><div><h2>My assigned tasks</h2><p class="muted">Work assigned directly to your MIG account.</p></div></div><div id="myAssignedTaskList" class="announcement-list"><div class="surface empty-state">Loading your assigned tasks…</div></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
       <section class="view" id="view-profile">
