@@ -575,14 +575,22 @@ async function loadRolePageWorkbench(name) {
       ? query(collection(db,"tasks"),limit(50))
       : query(collection(db,"tasks"),where("assigneeUids","array-contains",uid),limit(50));
     const taskSnap = await getDocs(taskQuery);
-    const tasks = taskSnap.docs.map(item => ({id:item.id,...item.data()}))
+    const allTasks = taskSnap.docs.map(item => ({id:item.id,...item.data()}))
       .sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
+    const tasks = currentRole === "employee" && name === "my-deadlines"
+      ? allTasks.filter(item => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate || "")))
+      : allTasks;
     $("roleTaskCount-" + name).textContent = String(tasks.length);
-    taskTarget.innerHTML = tasks.length ? tasks.map(item =>
-      '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled task") + '</h3><p>' + escapeHtml(item.description || "No task description provided.") + '</p><small>Status: ' + escapeHtml(String(item.status || "open").replaceAll("_"," ")) + ' · Due: ' + escapeHtml(item.dueDate || "Not set") + '</small></div>' +
-      (!adminAccess ? '<form class="role-task-progress-form" data-role-task-id="' + escapeHtml(item.id) + '"><label for="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '">Progress</label><select id="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '" name="status"><option value="open" ' + (item.status==="open"?"selected":"") + '>Not started</option><option value="in_progress" ' + (item.status==="in_progress"?"selected":"") + '>In progress</option><option value="blocked" ' + (item.status==="blocked"?"selected":"") + '>Blocked</option><option value="completed" ' + (item.status==="completed"?"selected":"") + '>Completed</option></select><button type="submit" class="table-action">Save progress</button></form>' : '') +
-      '</article>'
-    ).join("") : '<div class="empty-state"><h3>No assigned tasks yet</h3><p>' + (adminAccess ? "No tasks have been recorded." : "Tasks assigned to your account will appear here.") + '</p></div>';
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    taskTarget.innerHTML = tasks.length ? tasks.map(item => {
+      const status = String(item.status || "open");
+      const due = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate || "")) ? new Date(item.dueDate + "T00:00:00") : null;
+      const dueLabel = status === "completed" ? "Completed" : due && due < today ? "Overdue" : due && due.getTime() === today.getTime() ? "Due today" : due ? "Upcoming" : "No due date";
+      return '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled task") + '</h3><p>' + escapeHtml(item.description || "No task description provided.") + '</p><small>Status: ' + escapeHtml(status.replaceAll("_"," ")) + ' · Due: ' + escapeHtml(item.dueDate || "Not set") + (currentRole === "employee" ? ' · ' + dueLabel : '') + (item.projectTitle ? ' · Project: ' + escapeHtml(item.projectTitle) : '') + '</small></div>' +
+        (!adminAccess && name !== "my-deadlines" ? '<form class="role-task-progress-form" data-role-task-id="' + escapeHtml(item.id) + '"><label for="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '">Progress</label><select id="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '" name="status"><option value="open" ' + (status==="open"?"selected":"") + '>Not started</option><option value="in_progress" ' + (status==="in_progress"?"selected":"") + '>In progress</option><option value="blocked" ' + (status==="blocked"?"selected":"") + '>Blocked</option><option value="completed" ' + (status==="completed"?"selected":"") + '>Completed</option></select><button type="submit" class="table-action">Save progress</button></form>' : '') +
+        '</article>';
+    }).join("") : '<div class="empty-state"><h3>' + (name === "my-deadlines" ? "No dated tasks" : "No assigned tasks yet") + '</h3><p>' + (name === "my-deadlines" ? "Tasks with a recorded due date will appear here." : adminAccess ? "No tasks have been recorded." : "Tasks assigned to your account will appear here.") + '</p></div>';
   } catch(error) {
     console.error("Role workspace task query failed:",error);
     taskTarget.innerHTML = '<div class="empty-state"><h3>Tasks unavailable</h3><p>' + escapeHtml(error.code || "Check your account permissions.") + '</p></div>';
