@@ -375,6 +375,12 @@ const ROLE_PAGE_PURPOSES = {
   "notifications":"Review updates and notifications relevant to your account."
 };
 function ensureRolePageView(name) {
+  // Reuse the role-specific page for this navigation item. Generic shell pages
+  // (for example the global Projects or Resources page) must not swallow a
+  // role's own navigation destination.
+  const roleViewId = "view-role-" + currentRole + "-" + name;
+  const existingRoleView = document.getElementById(roleViewId);
+  if (existingRoleView) return existingRoleView;
   const groups = ROLE_NAVIGATION[currentRole] || [];
   const entry = groups.flatMap(([,items]) => items).find(([view]) => view === name);
   if (!entry) return null;
@@ -392,7 +398,9 @@ function ensureRolePageView(name) {
   const safe = value => escapeHtml(value);
   const view = document.createElement("section");
   view.className = "view role-page-view";
-  view.id = "view-" + name;
+  view.id = roleViewId;
+  view.dataset.roleView = name;
+  view.dataset.role = currentRole;
 
   if (currentRole === "finance_manager") {
     const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
@@ -953,7 +961,14 @@ function setView(name) {
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
   if (name === "sign-out") { handleSignOut(); return; }
-  let target = document.getElementById("view-" + name);
+  // For non-Founder accounts, prefer a dedicated role page over generic
+  // shell pages that happen to share the same legacy view id (e.g. projects,
+  // organisation or resources). Core account and communication pages remain
+  // shared because they already have their own complete workflows.
+  const sharedRoleViews = new Set(["overview","profile","settings","chat","announcements"]);
+  let target = !isFounder && !sharedRoleViews.has(name)
+    ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
+    : document.getElementById("view-" + name);
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
   if (!target) { showMessage("This workspace section is not available for this account."); return; }
