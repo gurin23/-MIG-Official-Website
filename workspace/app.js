@@ -1493,8 +1493,8 @@ async function runMemberAction(button) {
   const suspensionReason = action === "suspend"
     ? String(window.prompt("Enter the reason for suspending this MIG member (required):") || "").trim()
     : "";
-  if (action === "suspend" && suspensionReason.length < 5) {
-    showMessage("Enter a suspension reason of at least 5 characters. No changes were made.");
+  if (action === "suspend" && (suspensionReason.length < 5 || suspensionReason.length > 500)) {
+    showMessage("Enter a suspension reason between 5 and 500 characters. No changes were made.");
     return;
   }
   button.disabled = true;
