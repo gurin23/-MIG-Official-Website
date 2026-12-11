@@ -916,11 +916,14 @@ async function loadRolePageWorkbench(name) {
     if (adminAccess) {
       const snap = await getDocs(query(collection(db,"departments"),limit(50)));
       const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
+      if (name === "overview" && $("adminDepartmentTotal")) $("adminDepartmentTotal").textContent = String(rows.length);
       departmentTarget.innerHTML = rows.length ? rows.map(item => '<article class="role-work-item"><div><h3>' + escapeHtml(item.name || item.title || "Department") + '</h3><p>' + escapeHtml(item.summary || "No department summary provided.") + '</p></div></article>').join("") : '<div class="empty-state">No departments have been published.</div>';
     } else if (departmentId) {
       const snap = await getDoc(doc(db,"departments",departmentId));
       const item = snap.exists() ? snap.data() : null;
-      departmentTarget.innerHTML = item ? '<article class="role-work-item"><div><h3>' + escapeHtml(item.name || item.title || "My department") + '</h3><p>' + escapeHtml(item.summary || "No department summary provided.") + '</p></div></article>' : '<div class="empty-state">Your assigned department record was not found.</div>';
+      if (name === "overview" && $("directorDepartmentName")) $("directorDepartmentName").textContent = item ? String(item.name || item.title || "My department") : "Department not found";
+      if (name === "overview" && $("directorDepartmentSummary")) $("directorDepartmentSummary").textContent = item ? String(item.summary || "No department purpose statement has been published.") : "Your assigned department record could not be found.";
+      departmentTarget.innerHTML = item ? '<article class="role-work-item"><div><h3>' + escapeHtml(item.name || item.title || "My department") + '</h3><p>' + escapeHtml(item.summary || "No department summary provided.") + '</p><small>Department record · ' + escapeHtml(departmentId) + '</small></div></article>' : '<div class="empty-state">Your assigned department record was not found.</div>';
     } else {
       departmentTarget.innerHTML = '<div class="empty-state">No department has been assigned to your account yet.</div>';
     }
