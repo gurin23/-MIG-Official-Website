@@ -531,6 +531,12 @@ function ensureRolePageView(name) {
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
     '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>' +
     '<div class="role-workbench-grid">' + primaryPanel + leavePanel + '</div>' +
+    '<div hidden aria-hidden="true">' +
+      (dataKey === "tasks" ? "" : '<span id="roleTaskCount-' + name + '"></span><div id="rolePageTasks-' + name + '"></div>') +
+      (dataKey === "projects" || name === "project-details" || name === "project-team" ? "" : '<span id="roleProjectCount-' + name + '"></span><div id="rolePageProjects-' + name + '"></div>') +
+      (dataKey === "department" ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
+      (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
+    '</div>' +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
   host.append(view);
   return view;
