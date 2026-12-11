@@ -991,7 +991,7 @@ function setView(name) {
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
-  if (document.getElementById("view-" + name)?.classList.contains("role-page-view")) loadRolePageWorkbench(name);
+  if (target.classList.contains("role-page-view")) loadRolePageWorkbench(name);
 }
 function setOptionalHidden(id, hidden) {
   const element = $(id);
