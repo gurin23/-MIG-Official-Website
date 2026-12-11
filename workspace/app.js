@@ -375,6 +375,12 @@ const ROLE_PAGE_PURPOSES = {
   "notifications":"Review updates and notifications relevant to your account."
 };
 function ensureRolePageView(name) {
+  // Reuse the role-specific page for this navigation item. Generic shell pages
+  // (for example the global Projects or Resources page) must not swallow a
+  // role's own navigation destination.
+  const roleViewId = "view-role-" + currentRole + "-" + name;
+  const existingRoleView = document.getElementById(roleViewId);
+  if (existingRoleView) return existingRoleView;
   const groups = ROLE_NAVIGATION[currentRole] || [];
   const entry = groups.flatMap(([,items]) => items).find(([view]) => view === name);
   if (!entry) return null;
@@ -392,7 +398,9 @@ function ensureRolePageView(name) {
   const safe = value => escapeHtml(value);
   const view = document.createElement("section");
   view.className = "view role-page-view";
-  view.id = "view-" + name;
+  view.id = roleViewId;
+  view.dataset.roleView = name;
+  view.dataset.role = currentRole;
 
   if (currentRole === "finance_manager") {
     const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
@@ -509,19 +517,25 @@ function ensureRolePageView(name) {
     return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
   };
 
+  const primaryPanel = name === "project-details" || name === "project-team"
+    ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
+    : currentRole === "project_manager" && name === "task-centre"
+      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>'
+      : dataKey === "tasks" ? panel("tasks","Task records",data[2],"roleTaskCount-","rolePageTasks-","Loading authorised task records…")
+      : dataKey === "projects" ? panel("projects","Project records",data[2],"roleProjectCount-","rolePageProjects-","Loading authorised project records…")
+      : dataKey === "department" ? panel("department","Department records",data[2],"roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…")
+      : dataKey === "resources" ? panel("resources","Published resources",data[2],"roleResourceCount-","rolePageResources-","Loading authorised shared materials…")
+      : '<section class="surface role-workbench-panel role-module-specific"><span class="eyebrow">' + safe(section) + ' WORKSPACE</span><h2>' + safe(label) + '</h2><p class="muted">' + safe(pagePurpose) + '</p><div class="role-workbench-boundary"><strong>Current capability</strong><p>' + safe(statusNote) + '</p></div></section>';
+  const leavePanel = name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' + (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') + '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '';
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
     '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>' +
-    '<div class="role-workbench-grid">' +
-      (name === "project-details" || name === "project-team"
-        ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
-        : panel("projects","Project records",dataKey==="projects" ? data[2] : "Project records are not the primary data source for this module.","roleProjectCount-","rolePageProjects-","Loading authorised project records…")) +
-      (currentRole === "project_manager" && name === "task-centre" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '" >Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '" >Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '" >Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>' : panel("tasks","Task records",dataKey==="tasks" ? data[2] : "Task records are not the primary data source for this module.","roleTaskCount-","rolePageTasks-","Loading authorised task records…")) +
-      (name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' +
-        (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') +
-        '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '') +
-      panel("department","Department records",dataKey==="department" ? data[2] : "Department records are not the primary data source for this module.","roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…") +
-      panel("resources","Published resources",dataKey==="resources" ? data[2] : "Published resources are not the primary data source for this module.","roleResourceCount-","rolePageResources-","Loading authorised shared materials…") +
+    '<div class="role-workbench-grid">' + primaryPanel + leavePanel + '</div>' +
+    '<div hidden aria-hidden="true">' +
+      (dataKey === "tasks" && !(currentRole === "project_manager" && name === "task-centre") ? "" : '<span id="roleTaskCount-' + name + '"></span><div id="rolePageTasks-' + name + '"></div>') +
+      (dataKey === "projects" || name === "project-details" || name === "project-team" ? "" : '<span id="roleProjectCount-' + name + '"></span><div id="rolePageProjects-' + name + '"></div>') +
+      (dataKey === "department" ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
+      (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
     '</div>' +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
   host.append(view);
@@ -953,7 +967,14 @@ function setView(name) {
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
   if (name === "sign-out") { handleSignOut(); return; }
-  let target = document.getElementById("view-" + name);
+  // For non-Founder accounts, prefer a dedicated role page over generic
+  // shell pages that happen to share the same legacy view id (e.g. projects,
+  // organisation or resources). Core account and communication pages remain
+  // shared because they already have their own complete workflows.
+  const sharedRoleViews = new Set(["overview","profile","settings","chat","announcements"]);
+  let target = !isFounder && !sharedRoleViews.has(name)
+    ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
+    : document.getElementById("view-" + name);
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
   if (!target) { showMessage("This workspace section is not available for this account."); return; }
@@ -976,7 +997,7 @@ function setView(name) {
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
-  if (document.getElementById("view-" + name)?.classList.contains("role-page-view")) loadRolePageWorkbench(name);
+  if (target.classList.contains("role-page-view")) loadRolePageWorkbench(name);
 }
 function setOptionalHidden(id, hidden) {
   const element = $(id);
