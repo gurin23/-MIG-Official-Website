@@ -24,6 +24,8 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email is string
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.email.lower() == request.auth.token.email.lower()
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.accessLevel == "administrator"
+        && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.status == "active"
       );
     }
 
@@ -84,7 +86,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt is timestamp
         ) || (
           isFounder()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'departmentId', 'reviewedAt', 'reviewedBy', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'role', 'departmentId', 'reviewedAt', 'reviewedBy', 'updatedAt', 'suspensionReason', 'suspendedAt'])
           && request.resource.data.reviewedAt is timestamp
           && request.resource.data.reviewedBy == request.auth.uid
           && request.resource.data.updatedAt is timestamp
@@ -95,8 +97,17 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/departments/$(request.resource.data.departmentId))))
           && (
             (resource.data.status == 'pending' && request.resource.data.status in ['active', 'rejected'])
-            || (resource.data.status == 'active' && request.resource.data.status in ['active', 'suspended'])
-            || (resource.data.status == 'suspended' && request.resource.data.status == 'active')
+            || (resource.data.status == 'active' && request.resource.data.status == 'active')
+            || (resource.data.status == 'active'
+              && request.resource.data.status == 'suspended'
+              && request.resource.data.suspensionReason is string
+              && request.resource.data.suspensionReason.size() >= 5
+              && request.resource.data.suspensionReason.size() <= 500
+              && request.resource.data.suspendedAt is timestamp)
+            || (resource.data.status == 'suspended'
+              && request.resource.data.status == 'active'
+              && request.resource.data.get('suspensionReason', '') == ''
+              && request.resource.data.get('suspendedAt', null) == null)
           )
         );
       allow delete: if false;
