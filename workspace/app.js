@@ -1198,15 +1198,34 @@ async function loadMyProjects() {
     target.innerHTML = `<div class="surface empty-state"><h2>Project assignments unavailable</h2><p>Firestore returned ${escapeHtml(error.code || "an error")}: ${escapeHtml(error.message || "Could not load assigned projects.")}</p><p>Check that your membership is approved and that your signed-in account UID is included in the project team. Ask the Founder to compare the UID shown on your profile with the project assignment.</p><button type="button" class="table-action" id="retryMyProjects">Retry project assignments</button></div>`;
   });
 }
+function showSuspendedAccount(profile) {
+  window.__migWorkspaceReady = true;
+  $("loading").hidden = true;
+  $("signedOut").hidden = true;
+  $("workspace").hidden = true;
+  const gate = $("suspendedGate");
+  if (!gate) return;
+  $("suspensionReason").textContent = String(profile?.suspensionReason || "No reason was provided. Contact MIG management for clarification.");
+  const rawDate = profile?.suspendedAt;
+  const date = rawDate && typeof rawDate.toDate === "function" ? rawDate.toDate() : rawDate ? new Date(rawDate) : null;
+  $("suspensionDate").textContent = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Not recorded";
+  gate.hidden = false;
+}
+function hideSuspendedAccount() {
+  const gate = $("suspendedGate");
+  if (gate) gate.hidden = true;
+}
 function showWorkspace() {
   window.__migWorkspaceReady = true;
   $("loading").hidden = true;
   $("signedOut").hidden = true;
+  hideSuspendedAccount();
   $("workspace").hidden = false;
 }
 function showSignIn() {
   window.__migWorkspaceReady = true;
   $("loading").hidden = true;
+  hideSuspendedAccount();
   $("workspace").hidden = true;
   $("signedOut").hidden = false;
 }
@@ -1381,6 +1400,8 @@ async function loadFounderPanel() {
             role: String(data.role || ""),
             departmentId: String(data.departmentId || ""),
             application: data.application && typeof data.application === "object" ? data.application : null,
+            suspensionReason: String(data.suspensionReason || ""),
+            suspendedAt: data.suspendedAt && typeof data.suspendedAt.toMillis === "function" ? data.suspendedAt.toMillis() : null,
             createdAt: data.createdAt && typeof data.createdAt.toMillis === "function"
               ? data.createdAt.toMillis()
               : null
@@ -1469,6 +1490,13 @@ async function runMemberAction(button) {
   const role = row.querySelector(".member-role")?.value;
   const departmentId = row.querySelector(".member-department")?.value || null;
   const action = button.dataset.action;
+  const suspensionReason = action === "suspend"
+    ? String(window.prompt("Enter the reason for suspending this MIG member (required):") || "").trim()
+    : "";
+  if (action === "suspend" && suspensionReason.length < 5) {
+    showMessage("Enter a suspension reason of at least 5 characters. No changes were made.");
+    return;
+  }
   button.disabled = true;
   try {
     if (["approve", "change-role"].includes(action) && !ROLES.includes(role)) {
@@ -1510,12 +1538,20 @@ async function runMemberAction(button) {
         role: nextRole,
         departmentId: nextDepartment
       };
-      transaction.update(profileRef, {
+      const profileUpdate = {
         ...after,
         reviewedAt: serverTimestamp(),
         reviewedBy: auth.currentUser.uid,
         updatedAt: serverTimestamp()
-      });
+      };
+      if (action === "suspend") {
+        profileUpdate.suspensionReason = suspensionReason;
+        profileUpdate.suspendedAt = serverTimestamp();
+      } else if (action === "reactivate") {
+        profileUpdate.suspensionReason = "";
+        profileUpdate.suspendedAt = null;
+      }
+      transaction.update(profileRef, profileUpdate);
       transaction.set(auditRef, {
         actorUid: auth.currentUser.uid,
         targetUid: uid,
@@ -2551,7 +2587,8 @@ async function start() {
         $("announcementForm").hidden = !access.isFounder;
         setOptionalHidden("announcementsNav", !(access.isFounder || profile?.status === "active"));
         setOptionalHidden("chatNav", !(access.isFounder || profile?.status === "active"));
-        showWorkspace();
+        if (!access.isFounder && profile?.status === "suspended") showSuspendedAccount(profile);
+        else showWorkspace();
         if (access.isFounder || profile?.status === "active") await loadAnnouncements();
         if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
 
@@ -2563,7 +2600,20 @@ async function start() {
           const nextProfile = snapshot.exists() ? snapshot.data() : null;
           const previousRole = currentRole;
           currentProfile = nextProfile;
-          if (!isFounder && !isOrgAdmin) {
+          if (!isFounder && nextProfile?.status === "suspended") {
+            showSuspendedAccount(nextProfile);
+            setOptionalHidden("announcementsNav", true);
+            setOptionalHidden("chatNav", true);
+            setOptionalHidden("roleWorkspaceNav", true);
+            return;
+          }
+          if (!isFounder) {
+            hideSuspendedAccount();
+            showWorkspace();
+            if (isOrgAdmin) {
+              currentProfile = nextProfile;
+              return;
+            }
             setAccount(user, false, false, nextProfile);
             const active = nextProfile?.status === "active";
             setOptionalHidden("announcementsNav", !active);
@@ -2823,7 +2873,7 @@ $("refreshChat").addEventListener("click",loadChatRoomList);
 
 async function handleSignOut() {
   if (!auth) return;
-  const buttons = [$("signOutSidebar"), $("signOutHeader")].filter(Boolean);
+  const buttons = [$("signOutSidebar"), $("signOutHeader"), $("signOutSuspended")].filter(Boolean);
   buttons.forEach(button => { button.disabled = true; button.setAttribute("aria-busy","true"); });
   try {
     await signOut(auth);
@@ -2836,6 +2886,7 @@ async function handleSignOut() {
 }
 $("signOutSidebar")?.addEventListener("click", handleSignOut);
 $("signOutHeader")?.addEventListener("click", handleSignOut);
+$("signOutSuspended")?.addEventListener("click", handleSignOut);
 document.addEventListener("submit",event=>{
   const form=event.target.closest("[data-founder-record-form]");
   if(!form)return;
