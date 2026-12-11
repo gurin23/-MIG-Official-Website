@@ -356,7 +356,15 @@ async function lookupAuthUser(token, uid) {
   };
   if (eligibility.disabled || !eligibility.emailVerified || !eligibility.emailPresent) {
     console.error("MIG_ADMIN_AUTH_ACCOUNT_INELIGIBLE", JSON.stringify(eligibility));
-    throw fail("target_auth_ineligible", "The selected Firebase account did not pass the enabled-account and verified-email checks. No Administrator access was changed.", 409);
+    if (eligibility.disabled) {
+      throw fail("target_auth_disabled", "The selected Firebase Authentication account is disabled. No Administrator access was changed.", 409);
+    }
+    if (!eligibility.emailPresent) {
+      throw fail("target_email_missing", "The selected Firebase account does not have an email address. No Administrator access was changed.", 409);
+    }
+    if (!eligibility.emailVerified) {
+      throw fail("target_email_unverified", "The member's email address is not verified. Ask the member to open the Firebase verification email while signed in, then try granting Administrator access again. MIG will not mark an email as verified on the member's behalf.", 409);
+    }
   }
   return { email: String(user.email).trim().toLowerCase() };
 }

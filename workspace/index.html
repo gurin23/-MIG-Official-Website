@@ -7,10 +7,10 @@
 <meta name="description" content="Unified workspace for Modern Innovation Group.">
 <title>Workspace · Modern Innovation Group</title>
 <link rel="stylesheet" href="../shared/css/design-system.css?v=20261204-3">
-<link rel="stylesheet" href="./workspace.css?v=20261204-5">
+<link rel="stylesheet" href="./workspace.css?v=20261211-member-suspension-1">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-<script type="module" src="./app.js?v=20261210-role-pages-admin-2"></script>
+<script type="module" src="./app.js?v=20261211-member-suspension-1"></script>
 </head>
 <body>
 <div id="loading" class="loading-screen" role="status">Verifying your MIG account…</div>
@@ -30,6 +30,22 @@
     <h1>Sign in to your workspace</h1>
     <p class="muted">Your account is required to access the organisation workspace.</p>
     <a class="primary-link" href="../platform/">Continue to sign in</a>
+  </section>
+</div>
+<div id="suspendedGate" class="gate suspended-gate" hidden>
+  <section class="gate-card suspended-card" role="alert" aria-live="assertive">
+    <div class="brand-mark">MIG</div>
+    <p class="eyebrow">ACCOUNT ACCESS NOTICE</p>
+    <h1>Your MIG account has been suspended</h1>
+    <p class="muted">Access to the Modern Innovation Group workspace is currently restricted.</p>
+    <div class="suspension-detail">
+      <strong>Reason for suspension</strong>
+      <p id="suspensionReason">Contact MIG management for clarification.</p>
+      <strong>Effective date</strong>
+      <p id="suspensionDate">Not recorded</p>
+    </div>
+    <p class="muted">If you believe this decision was made in error, contact MIG management through your official communication channel.</p>
+    <button class="primary-link" id="signOutSuspended" type="button">Sign out</button>
   </section>
 </div>
 <div id="workspace" class="app-layout" hidden>

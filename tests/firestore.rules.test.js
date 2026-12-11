@@ -15,6 +15,7 @@ const FOUNDER_EMAIL = "ibrahimgurinmuhammad@gmail.com";
 const ADMIN_UID = "administrator-uid";
 const ADMIN_EMAIL = "administrator@example.test";
 const INACTIVE_ADMIN_UID = "inactive-administrator-uid";
+const SUSPENDED_ADMIN_UID = "suspended-administrator-uid";
 const LEGACY_ADMIN_UID = "legacy-admin-uid";
 const MEMBER_UID = "member-uid";
 const OTHER_UID = "other-uid";
@@ -61,6 +62,11 @@ beforeEach(async () => {
       email: "inactive@example.test",
       accessLevel: "administrator"
     });
+    await adminSetDoc(adminDoc(db, "admins", SUSPENDED_ADMIN_UID), {
+      active: true,
+      email: "suspended-admin@example.test",
+      accessLevel: "administrator"
+    });
     await adminSetDoc(adminDoc(db, "admins", LEGACY_ADMIN_UID), {
       active: true,
       email: "legacy-admin@example.test"
@@ -70,6 +76,20 @@ beforeEach(async () => {
       email: FOUNDER_EMAIL,
       status: "active",
       role: "founder"
+    });
+    await adminSetDoc(adminDoc(db, "userProfiles", ADMIN_UID), {
+      uid: ADMIN_UID,
+      email: ADMIN_EMAIL,
+      status: "active",
+      role: "employee"
+    });
+    await adminSetDoc(adminDoc(db, "userProfiles", SUSPENDED_ADMIN_UID), {
+      uid: SUSPENDED_ADMIN_UID,
+      email: "suspended-admin@example.test",
+      status: "suspended",
+      role: "employee",
+      suspensionReason: "Repeated policy violations",
+      suspendedAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "userProfiles", MEMBER_UID), {
       uid: MEMBER_UID,
@@ -324,6 +344,68 @@ describe("MIG Firestore Stage 4 security rules", () => {
       before: { status: "active", role: "employee", departmentId: null },
       after: { status: "active", role: "employee", departmentId: null },
       createdAt: new Date()
+    }));
+  });
+
+  it("requires a suspension reason, blocks suspended member access, and allows audited reactivation", async () => {
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const profileRef = doc(founderDb, "userProfiles", MEMBER_UID);
+    const auditRef = doc(collection(founderDb, "auditLogs"));
+    const { runTransaction, serverTimestamp } = require("firebase/firestore");
+
+    await assertFails(updateDoc(profileRef, {
+      status: "suspended", role: "employee", departmentId: "engineering",
+      reviewedAt: new Date(), reviewedBy: FOUNDER_UID, updatedAt: new Date()
+    }));
+
+    await assertSucceeds(runTransaction(founderDb, async tx => {
+      const snap = await tx.get(profileRef);
+      const before = snap.data();
+      const after = { status: "suspended", role: before.role, departmentId: before.departmentId };
+      tx.update(profileRef, {
+        ...after,
+        suspensionReason: "Repeated policy violations",
+        suspendedAt: serverTimestamp(),
+        reviewedAt: serverTimestamp(),
+        reviewedBy: FOUNDER_UID,
+        updatedAt: serverTimestamp()
+      });
+      tx.set(auditRef, {
+        actorUid: FOUNDER_UID, targetUid: MEMBER_UID, action: "member.suspended",
+        before: { status: before.status, role: before.role, departmentId: before.departmentId },
+        after, createdAt: serverTimestamp()
+      });
+    }));
+
+    await assertFails(getDoc(doc(memberDb, "projects", "assigned-project")));
+    await assertFails(getDocs(collection(memberDb, "announcements")));
+
+    const reactivationAudit = doc(collection(founderDb, "auditLogs"));
+    await assertSucceeds(runTransaction(founderDb, async tx => {
+      const snap = await tx.get(profileRef);
+      const before = snap.data();
+      const after = { status: "active", role: before.role, departmentId: before.departmentId };
+      tx.update(profileRef, {
+        ...after, suspensionReason: "", suspendedAt: null,
+        reviewedAt: serverTimestamp(), reviewedBy: FOUNDER_UID, updatedAt: serverTimestamp()
+      });
+      tx.set(reactivationAudit, {
+        actorUid: FOUNDER_UID, targetUid: MEMBER_UID, action: "member.reactivated",
+        before: { status: before.status, role: before.role, departmentId: before.departmentId },
+        after, createdAt: serverTimestamp()
+      });
+    }));
+    await assertSucceeds(getDoc(doc(memberDb, "projects", "assigned-project")));
+  });
+
+  it("denies organisation-wide access to an Administrator whose membership is suspended", async () => {
+    const db = userDb(SUSPENDED_ADMIN_UID, "suspended-admin@example.test");
+    await assertFails(getDoc(doc(db, "projects", "private-project")));
+    await assertFails(setDoc(doc(db, "tasks", "blocked-admin-task"), {
+      title: "Must be blocked", description: "", assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID],
+      dueDate: "2026-12-15", status: "open", createdBy: SUSPENDED_ADMIN_UID,
+      createdAt: new Date(), updatedAt: new Date()
     }));
   });
 
