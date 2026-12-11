@@ -982,7 +982,10 @@ function setView(name) {
   // shell pages that happen to share the same legacy view id (e.g. projects,
   // organisation or resources). Core account and communication pages remain
   // shared because they already have their own complete workflows.
-  const sharedRoleViews = new Set(["overview","profile","settings","chat","announcements"]);
+  // Overview is role-owned: each operational role receives its own standalone dashboard.
+  // Profile, security settings and communication remain shared until their existing
+  // account/communication handlers are migrated without duplicating DOM identifiers.
+  const sharedRoleViews = new Set(["profile","settings","chat","announcements"]);
   let target = !isFounder && !sharedRoleViews.has(name)
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
     : document.getElementById("view-" + name);
