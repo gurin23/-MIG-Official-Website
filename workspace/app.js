@@ -538,8 +538,8 @@ function ensureRolePageView(name) {
     (managementDashboard ? primaryPanel : '<div class="role-workbench-grid">' + primaryPanel + leavePanel + '</div>') +
     '<div hidden aria-hidden="true">' +
       (dataKey === "tasks" && !(currentRole === "project_manager" && name === "task-centre") ? "" : '<span id="roleTaskCount-' + name + '"></span><div id="rolePageTasks-' + name + '"></div>') +
-      (dataKey === "projects" || name === "project-details" || name === "project-team" ? "" : '<span id="roleProjectCount-' + name + '"></span><div id="rolePageProjects-' + name + '"></div>') +
-      (dataKey === "department" ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
+      (dataKey === "projects" || name === "project-details" || name === "project-team" || (name === "overview" && ["admin","department_director"].includes(currentRole)) ? "" : '<span id="roleProjectCount-' + name + '"></span><div id="rolePageProjects-' + name + '"></div>') +
+      (dataKey === "department" || (name === "overview" && ["admin","department_director"].includes(currentRole)) ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
       (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
     '</div>' +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
@@ -845,7 +845,10 @@ async function loadRolePageWorkbench(name) {
         : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
-    $("roleProjectCount-" + name).textContent = String(projects.length);
+    const projectCount = $("roleProjectCount-" + name);
+    if (projectCount) projectCount.textContent = String(projects.length);
+    if (name === "overview" && currentRole === "admin" && $("adminProjectTotal")) $("adminProjectTotal").textContent = String(projects.length);
+    if (name === "overview" && currentRole === "department_director" && $("directorProjectTotal")) $("directorProjectTotal").textContent = String(projects.length);
     if (name === "project-details" || name === "project-team") {
       const select = $("roleProjectDetailSelect-" + name);
       const detail = $("roleProjectDetail-" + name);
