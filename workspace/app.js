@@ -986,6 +986,9 @@ function setView(name) {
   // Profile, security settings and communication remain shared until their existing
   // account/communication handlers are migrated without duplicating DOM identifiers.
   const sharedRoleViews = new Set(["profile","settings","chat","announcements"]);
+  // Every operational-role navigation destination other than these existing
+  // full-page account/communication workflows resolves to its own role-scoped
+  // section. Overview is deliberately not shared with the generic shell.
   let target = !isFounder && !sharedRoleViews.has(name)
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
     : document.getElementById("view-" + name);
