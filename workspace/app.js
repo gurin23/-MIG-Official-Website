@@ -733,7 +733,7 @@ async function submitLeaveRequest(event) {
   const startDate = String(data.get("startDate") || "");
   const endDate = String(data.get("endDate") || "");
   const reason = String(data.get("reason") || "").trim();
-  if (!["annual","sick","personal","emergency"].includes(leaveType) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) || endDate < startDate || !reason || reason.length > 1000) {
+  if (!["annual","sick","personal","emergency"].includes(leaveType) || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate || !reason || reason.length > 1000) {
     showMessage("Check the leave type, dates and reason. The end date must not be before the start date."); return;
   }
   const button = form.querySelector('button[type="submit"]');
@@ -824,7 +824,7 @@ async function saveFinanceTransaction(event) {
   event.preventDefault();
   if(currentRole!=="finance_manager"||!auth?.currentUser||!db)return;
   const form=event.target,d=new FormData(form),type=String(d.get("type")||""),title=String(d.get("title")||"").trim(),category=String(d.get("category")||"").trim(),amount=Number(d.get("amount")),transactionDate=String(d.get("transactionDate")||""),reference=String(d.get("reference")||"").trim(),notes=String(d.get("notes")||"").trim();
-  if(!["income","expenditure"].includes(type)||!title||title.length>140||!category||category.length>80||!Number.isFinite(amount)||amount<=0||amount>1e12||!/^\\d{4}-\\d{2}-\\d{2}$/.test(transactionDate)||reference.length>100||notes.length>1000){showMessage("Enter a valid transaction type, description, category, positive amount and date.");return;}
+  if(!["income","expenditure"].includes(type)||!title||title.length>140||!category||category.length>80||!Number.isFinite(amount)||amount<=0||amount>1e12||!/^\d{4}-\d{2}-\d{2}$/.test(transactionDate)||reference.length>100||notes.length>1000){showMessage("Enter a valid transaction type, description, category, positive amount and date.");return;}
   const button=form.querySelector("button[type=submit]");if(button)button.disabled=true;
   const page="transaction-register";
   try{await addDoc(collection(db,"financeTransactions"),{type,title,category,amount,currency:"NGN",transactionDate,reference,notes,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});form.reset();showMessage("Transaction saved.");await loadFinancePage(page);}
