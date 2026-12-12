@@ -7,7 +7,7 @@ const source = readFileSync(new URL("../workspace/app.js", import.meta.url), "ut
 test("operational-role sidebar destinations use role-scoped page IDs", () => {
   assert.match(source, /const roleViewId = "view-role-" \+ currentRole \+ "-" \+ name/);
   assert.match(source, /view\.dataset\.rolePageKey = currentRole \+ ":" \+ name/);
-  assert.match(source, /data-role=\\"' \+ currentRole \+ '\\"\]\[data-role-view=/);
+  assert.ok(source.includes(`document.querySelector('.role-page-view[data-role="' + currentRole + '"][data-role-view="' + name + '"]')`));
 });
 
 test("operational-role navigation never falls back to a shared role page", () => {
