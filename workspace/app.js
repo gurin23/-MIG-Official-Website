@@ -438,6 +438,8 @@ function ensureRolePageView(name) {
       const eyebrow = legacyView.querySelector(".page-heading .eyebrow");
       if (heading && name === "profile") heading.textContent = roleLabel + " Profile";
       if (heading && name === "settings") heading.textContent = roleLabel + " Security & Settings";
+      if (heading && name === "chat") heading.textContent = currentRole === "project_manager" ? "Team Communication" : "Internal Communications";
+      if (heading && name === "announcements") heading.textContent = currentRole === "admin" ? "Organisation Announcements" : "MIG Announcements";
       if (eyebrow) eyebrow.textContent = roleLabel.toUpperCase() + " · " + name.toUpperCase();
       return legacyView;
     }
