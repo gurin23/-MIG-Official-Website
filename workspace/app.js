@@ -381,6 +381,31 @@ function ensureRolePageView(name) {
   const roleViewId = "view-role-" + currentRole + "-" + name;
   const existingRoleView = document.getElementById(roleViewId);
   if (existingRoleView) return existingRoleView;
+  // Account and communication destinations must also belong to the active role.
+  // Adopt the existing fully wired page section instead of cloning its controls:
+  // this preserves all existing form IDs, listeners, and Firebase workflows.
+  const roleOwnedLegacyViews = new Set(["profile","settings","chat","announcements"]);
+  if (roleOwnedLegacyViews.has(name)) {
+    const legacyView = document.getElementById("view-" + name);
+    if (legacyView) {
+      legacyView.id = roleViewId;
+      legacyView.classList.add("role-page-view");
+      legacyView.dataset.roleView = name;
+      legacyView.dataset.role = currentRole;
+      const roleLabels = {
+        admin:"Administrator", department_director:"Department Director",
+        project_manager:"Project Manager", hr_manager:"HR Manager",
+        finance_manager:"Finance Manager", employee:"Employee", viewer:"Viewer"
+      };
+      const roleLabel = roleLabels[currentRole] || "MIG Member";
+      const heading = legacyView.querySelector(".page-heading h1");
+      const eyebrow = legacyView.querySelector(".page-heading .eyebrow");
+      if (heading && name === "profile") heading.textContent = roleLabel + " Profile";
+      if (heading && name === "settings") heading.textContent = roleLabel + " Security & Settings";
+      if (eyebrow) eyebrow.textContent = roleLabel.toUpperCase() + " · " + name.toUpperCase();
+      return legacyView;
+    }
+  }
   const groups = ROLE_NAVIGATION[currentRole] || [];
   const entry = groups.flatMap(([,items]) => items).find(([view]) => view === name);
   if (!entry) return null;
@@ -978,14 +1003,10 @@ function setView(name) {
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
   if (name === "sign-out") { handleSignOut(); return; }
-  // For non-Founder accounts, prefer a dedicated role page over generic
-  // shell pages that happen to share the same legacy view id (e.g. projects,
-  // organisation or resources). Core account and communication pages remain
-  // shared because they already have their own complete workflows.
-  // Overview is role-owned: each operational role receives its own standalone dashboard.
-  // Profile, security settings and communication remain shared until their existing
-  // account/communication handlers are migrated without duplicating DOM identifiers.
-  const sharedRoleViews = new Set(["profile","settings","chat","announcements"]);
+  // Every non-Founder sidebar destination resolves to a role-owned page.
+  // Existing account and communication page sections are adopted by
+  // ensureRolePageView so their working controls/listeners remain intact.
+  const sharedRoleViews = new Set();
   // Every operational-role navigation destination other than these existing
   // full-page account/communication workflows resolves to its own role-scoped
   // section. Overview is deliberately not shared with the generic shell.
