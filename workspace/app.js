@@ -538,7 +538,8 @@ function ensureRolePageView(name) {
   };
   const work = roleWork[currentRole] || ["MIG workspace",purpose,"Access is limited to the permissions granted to this account."];
 
-  const pagePurpose = purpose;
+  const pageExperience = ROLE_PAGE_EXPERIENCES[currentRole + ":" + name] || null;
+  const pagePurpose = pageExperience?.description || purpose;
   const moduleSteps = {
     admin:["Review the records visible to your administrator access","Confirm the scope and status of the selected module","Escalate Founder-only decisions through the Founder workspace"],
     department_director:["Review your assigned department and its project register","Track project status and identify delivery follow-up","Escalate requests to create projects or change assignments through authorised administration"],
@@ -591,7 +592,9 @@ function ensureRolePageView(name) {
     // Keep the expected target in the DOM for the shared loader, but never
     // display unrelated registers on a page whose module has another purpose.
     const hidden = !dataKey || key !== dataKey;
-    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
+    const panelTitle = pageExperience?.panelTitle || title;
+    const panelDescription = pageExperience?.description || description;
+    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(panelTitle) + '</h2><p class="muted">' + safe(panelDescription) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
   };
 
   const managementDashboard = name === "overview" && currentRole === "admin"
@@ -607,7 +610,7 @@ function ensureRolePageView(name) {
       : dataKey === "projects" ? panel("projects","Project records",data[2],"roleProjectCount-","rolePageProjects-","Loading authorised project records…")
       : dataKey === "department" ? panel("department","Department records",data[2],"roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…")
       : dataKey === "resources" ? panel("resources","Published resources",data[2],"roleResourceCount-","rolePageResources-","Loading authorised shared materials…")
-      : '<section class="surface role-workbench-panel role-module-specific"><span class="eyebrow">' + safe(section) + ' WORKSPACE</span><h2>' + safe(label) + '</h2><p class="muted">' + safe(pagePurpose) + '</p><div class="role-workbench-boundary"><strong>Current capability</strong><p>' + safe(statusNote) + '</p></div></section>');
+      : '<section class="surface role-workbench-panel role-module-specific"><span class="eyebrow">' + safe(pageExperience?.eyebrow || (section + ' WORKSPACE')) + '</span><h2>' + safe(pageExperience?.title || label) + '</h2><p class="muted">' + safe(pagePurpose) + '</p><div class="role-workbench-boundary"><strong>Current capability</strong><p>' + safe(statusNote) + '</p></div></section>');
   const leavePanel = name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' + (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') + '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '';
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
@@ -619,6 +622,7 @@ function ensureRolePageView(name) {
       (dataKey === "department" || (name === "overview" && ["admin","department_director"].includes(currentRole)) ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
       (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
     '</div>' +
+    (pageExperience ? '<section class="surface role-workbench-panel"><span class="eyebrow">' + safe(pageExperience.eyebrow) + ' · WORKFLOW</span><h2>How to use this page</h2><ol class="role-page-steps">' + pageExperience.steps.map(step => '<li>' + safe(step) + '</li>').join('') + '</ol></section>' : '') +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
   host.append(view);
   return view;
