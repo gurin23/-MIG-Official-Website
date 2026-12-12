@@ -384,9 +384,13 @@ function ensureRolePageView(name) {
   // Account and communication destinations must also belong to the active role.
   // Adopt the existing fully wired page section instead of cloning its controls:
   // this preserves all existing form IDs, listeners, and Firebase workflows.
-  const roleOwnedLegacyViews = new Set(["profile","settings","chat","announcements"]);
+  const roleOwnedLegacyViews = new Set(["overview","profile","settings","chat","announcements"]);
   if (roleOwnedLegacyViews.has(name)) {
-    const legacyView = document.getElementById("view-" + name);
+    // The existing role dashboard is the real Overview experience. Founder
+    // keeps the original global overview; operational roles adopt their own
+    // already-rendered dashboard section.
+    const legacyViewId = name === "overview" ? "view-my-workspace" : "view-" + name;
+    const legacyView = document.getElementById(legacyViewId);
     if (legacyView) {
       legacyView.id = roleViewId;
       legacyView.classList.add("role-page-view");
@@ -2649,7 +2653,7 @@ async function start() {
         if (!access.isFounder && profile?.status === "suspended") showSuspendedAccount(profile);
         else showWorkspace();
         if (access.isFounder || profile?.status === "active") await loadAnnouncements();
-        if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("my-workspace");
+        if ((access.isAdmin && !access.isFounder) || (!access.isFounder && profile?.status === "active" && ROLE_WORKSPACES[profile.role])) setView("overview");
 
         // Keep each signed-in account's own membership and appointment live.
         // Founder/admin permissions remain verified separately from member roles.
