@@ -826,7 +826,7 @@ async function saveFinanceTransaction(event) {
   const form=event.target,d=new FormData(form),type=String(d.get("type")||""),title=String(d.get("title")||"").trim(),category=String(d.get("category")||"").trim(),amount=Number(d.get("amount")),transactionDate=String(d.get("transactionDate")||""),reference=String(d.get("reference")||"").trim(),notes=String(d.get("notes")||"").trim();
   if(!["income","expenditure"].includes(type)||!title||title.length>140||!category||category.length>80||!Number.isFinite(amount)||amount<=0||amount>1e12||!/^\\d{4}-\\d{2}-\\d{2}$/.test(transactionDate)||reference.length>100||notes.length>1000){showMessage("Enter a valid transaction type, description, category, positive amount and date.");return;}
   const button=form.querySelector("button[type=submit]");if(button)button.disabled=true;
-  const page=form.closest(".view")?.id?.replace("view-","");
+  const page="transaction-register";
   try{await addDoc(collection(db,"financeTransactions"),{type,title,category,amount,currency:"NGN",transactionDate,reference,notes,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});form.reset();showMessage("Transaction saved.");await loadFinancePage(page);}
   catch(error){console.error("Finance transaction save failed:",error);showMessage(error.message||"Transaction could not be saved.");}
   finally{if(button)button.disabled=false;}
@@ -837,7 +837,7 @@ async function saveFinanceBudget(event) {
   const form=event.target,d=new FormData(form),title=String(d.get("title")||"").trim(),scope=String(d.get("scope")||""),period=String(d.get("period")||"").trim(),amount=Number(d.get("amount")),notes=String(d.get("notes")||"").trim();
   if(!title||title.length>140||!["organisation","department","project"].includes(scope)||!period||period.length>30||!Number.isFinite(amount)||amount<=0||amount>1e12||notes.length>1000){showMessage("Enter a valid budget name, scope, period and positive allocation.");return;}
   const button=form.querySelector("button[type=submit]");if(button)button.disabled=true;
-  const page=form.closest(".view")?.id?.replace("view-","");
+  const page="all-budgets";
   try{await addDoc(collection(db,"financeBudgets"),{title,scope,period,amount,currency:"NGN",notes,createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});form.reset();showMessage("Budget allocation saved.");await loadFinancePage(page);}
   catch(error){console.error("Finance budget save failed:",error);showMessage(error.message||"Budget could not be saved.");}
   finally{if(button)button.disabled=false;}
@@ -872,7 +872,14 @@ async function loadHRWorkforceOverview() {
         : '<div class="empty-state">No role assignments have been recorded.</div>';
     }
     if (listTarget) {
-      const recent = profiles.slice().sort((a,b)=>String(b.updatedAt?.toMillis?.()||b.createdAt?.toMillis?.()||0).localeCompare(String(a.updatedAt?.toMillis?.()||a.createdAt?.toMillis?.()||0))).slice(0,20);
+      const profileTime = profile => {
+        const value = profile.updatedAt || profile.createdAt;
+        if (value && typeof value.toMillis === "function") return value.toMillis();
+        if (value instanceof Date) return value.getTime();
+        const parsed = value ? Date.parse(value) : 0;
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
+      const recent = profiles.slice().sort((a,b)=>profileTime(b)-profileTime(a)).slice(0,20);
       listTarget.innerHTML = recent.length
         ? recent.map(profile=>'<article class="role-work-item"><div><h3>'+escapeHtml(profile.displayName||"MIG member")+'</h3><small>'+escapeHtml(String(profile.role||"Unassigned").replaceAll("_"," "))+' · '+escapeHtml(profile.status||"Unknown status")+'</small></div></article>').join("")
         : '<div class="empty-state">No workforce profiles are available.</div>';
@@ -914,14 +921,14 @@ async function loadRolePageWorkbench(name) {
     const allTasks = taskSnap.docs.map(item => ({id:item.id,...item.data()}))
       .sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
     const tasks = currentRole === "employee" && name === "my-deadlines"
-      ? allTasks.filter(item => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate || "")))
+      ? allTasks.filter(item => /^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate || "")))
       : allTasks;
     $("roleTaskCount-" + name).textContent = String(tasks.length);
     const today = new Date();
     today.setHours(0,0,0,0);
     taskTarget.innerHTML = tasks.length ? tasks.map(item => {
       const status = String(item.status || "open");
-      const due = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate || "")) ? new Date(item.dueDate + "T00:00:00") : null;
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate || "")) ? new Date(item.dueDate + "T00:00:00") : null;
       const dueLabel = status === "completed" ? "Completed" : due && due < today ? "Overdue" : due && due.getTime() === today.getTime() ? "Due today" : due ? "Upcoming" : "No due date";
       return '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || "Untitled task") + '</h3><p>' + escapeHtml(item.description || "No task description provided.") + '</p><small>Status: ' + escapeHtml(status.replaceAll("_"," ")) + ' · Due: ' + escapeHtml(item.dueDate || "Not set") + (currentRole === "employee" ? ' · ' + dueLabel : '') + (item.projectTitle ? ' · Project: ' + escapeHtml(item.projectTitle) : '') + '</small></div>' +
         (!adminAccess && name !== "my-deadlines" ? '<form class="role-task-progress-form" data-role-task-id="' + escapeHtml(item.id) + '"><label for="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '">Progress</label><select id="role-task-status-' + escapeHtml(name) + '-' + escapeHtml(item.id) + '" name="status"><option value="open" ' + (status==="open"?"selected":"") + '>Not started</option><option value="in_progress" ' + (status==="in_progress"?"selected":"") + '>In progress</option><option value="blocked" ' + (status==="blocked"?"selected":"") + '>Blocked</option><option value="completed" ' + (status==="completed"?"selected":"") + '>Completed</option></select><button type="submit" class="table-action">Save progress</button></form>' : '') +
