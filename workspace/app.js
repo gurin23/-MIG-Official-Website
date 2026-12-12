@@ -480,19 +480,6 @@ function ensureRolePageView(name) {
     return view;
   }
 
-
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">PEOPLE OPERATIONS · HR MANAGER</div><h1>Workforce Overview</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
-      '<section class="role-dashboard-grid">' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="hrWorkforceTotal">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE MEMBERS</span><h2 id="hrWorkforceActive">—</h2><p class="muted">Approved and active profiles</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">PENDING REVIEW</span><h2 id="hrWorkforcePending">—</h2><p class="muted">Profiles awaiting membership review</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">SUSPENDED</span><h2 id="hrWorkforceSuspended">—</h2><p class="muted">Profiles currently suspended</p></article></section>' +
-      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">WORKFORCE REGISTER</span><h2>Membership by role</h2><p class="muted">Counts are calculated from the existing user profile records.</p></div></div><div id="hrWorkforceRoles" class="role-workbench-list"><div class="empty-state">Loading workforce information…</div></div></section>' +
-      '<section class="surface role-workbench-panel"><h2>Recent workforce profiles</h2><div id="hrWorkforceList" class="role-workbench-list"><div class="empty-state">Loading workforce records…</div></div></section>';
-    host.append(view);
-    return view;
-  }
-
   if (currentRole === "finance_manager") {
     const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
     if (!financePage) return null;
