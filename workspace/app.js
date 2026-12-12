@@ -891,16 +891,17 @@ document.addEventListener("submit", event => {
 
 async function loadHRWorkforceOverview() {
   if (currentRole !== "hr_manager" || !auth?.currentUser || !db) return;
-  const rolesTarget = $("hrWorkforceRoles");
-  const listTarget = $("hrWorkforceList");
+  const prefix = currentView === "overview" ? "hrOverview" : "hrWorkforce";
+  const rolesTarget = $(prefix + "Roles");
+  const listTarget = $(prefix + "List");
   try {
     const snapshot = await getDocs(query(collection(db,"userProfiles"),limit(200)));
     const profiles = snapshot.docs.map(item => ({id:item.id,...item.data()}));
     const count = status => profiles.filter(profile => profile.status === status).length;
-    if ($("hrWorkforceTotal")) $("hrWorkforceTotal").textContent = String(profiles.length);
-    if ($("hrWorkforceActive")) $("hrWorkforceActive").textContent = String(count("active"));
-    if ($("hrWorkforcePending")) $("hrWorkforcePending").textContent = String(count("pending"));
-    if ($("hrWorkforceSuspended")) $("hrWorkforceSuspended").textContent = String(count("suspended"));
+    if ($(prefix + "Total")) $(prefix + "Total").textContent = String(profiles.length);
+    if ($(prefix + "Active")) $(prefix + "Active").textContent = String(count("active"));
+    if ($(prefix + "Pending")) $(prefix + "Pending").textContent = String(count("pending"));
+    if ($(prefix + "Suspended")) $(prefix + "Suspended").textContent = String(count("suspended"));
     const roleCounts = new Map();
     profiles.forEach(profile => {
       const role = String(profile.role || "unassigned").replaceAll("_"," ");
@@ -1153,7 +1154,7 @@ function setView(name) {
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (name === "projects") loadProjects();
   if (name === "organisation" || name === "departments") loadDepartments();
-  if (currentRole === "hr_manager" && name === "workforce-overview") loadHRWorkforceOverview();
+  if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
   if (name === "resources") loadResources();
   if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();
