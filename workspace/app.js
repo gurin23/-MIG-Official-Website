@@ -376,6 +376,9 @@ const ROLE_PAGE_PURPOSES = {
 };
 
 const ROLE_PAGE_EXPERIENCES = {
+  "project_manager:overview": {eyebrow:"PROJECT CONTROL",title:"Project management dashboard",description:"A portfolio-level view of projects assigned to your account. Open the Task Centre to manage delivery work within an approved project team.",steps:["Review projects where your account is an approved team member","Open project details to inspect scope and status","Use the Task Centre to create and follow up project tasks"],panelTitle:"Your active project portfolio"},
+  "employee:overview": {eyebrow:"PERSONAL WORKSPACE",title:"My work dashboard",description:"A practical overview of tasks assigned to you. Use My Deadlines to focus on dated responsibilities and My Projects to review team participation.",steps:["Review your assigned tasks and current progress","Check My Deadlines for upcoming due dates","Open My Projects to review your project assignments"],panelTitle:"My assigned work"},
+  "viewer:overview": {eyebrow:"MIG INFORMATION",title:"MIG information overview",description:"A read-only starting point for approved organisational information, published resources and announcements.",steps:["Review organisational information available to your account","Read current published announcements","Open the shared resource library for reference materials"],panelTitle:"Published organisation resources"},
   "department_director:department-information": {eyebrow:"DEPARTMENT PROFILE",title:"Department profile",description:"Review the approved purpose, scope and operating details of your assigned department.",steps:["Confirm the department identity and published purpose","Review the department's linked projects and responsibilities","Raise changes through the authorised organisation administrator"],panelTitle:"Your department record"},
   "department_director:department-members": {eyebrow:"TEAM DIRECTORY",title:"Department membership",description:"Review the membership information available within your department access.",steps:["Check the department assignment on your profile","Use approved team information to coordinate work","Request a scoped directory workflow if member-level records are unavailable"],panelTitle:"Department membership access"},
   "department_director:department-projects": {eyebrow:"DEPARTMENT PORTFOLIO",title:"Projects linked to your department",description:"Review project records explicitly linked to your assigned department.",steps:["Review each linked project's status and scope","Identify delivery items requiring departmental coordination","Escalate changes to project ownership or team membership"],panelTitle:"Department project register"},
@@ -519,7 +522,10 @@ function ensureRolePageView(name) {
     "department-resources":"resources",
     "learning-materials":"resources"
   };
-  const dataKey = PAGE_DATA_SOURCE[name] || "";
+  const dataKey = (currentRole === "project_manager" && name === "overview") ? "projects"
+    : (currentRole === "employee" && name === "overview") ? "tasks"
+    : (currentRole === "viewer" && name === "overview") ? "resources"
+    : (PAGE_DATA_SOURCE[name] || "");
   const dataLabels = {
     tasks:["LIVE TASK RECORDS","Tasks in your authorised scope","The records below come from the existing MIG task collection."],
     projects:["PROJECT REGISTER","Projects in your authorised scope","The records below come from the existing MIG project collection."],
