@@ -374,6 +374,36 @@ const ROLE_PAGE_PURPOSES = {
   "learning-materials":"Access learning materials made available to MIG members.",
   "notifications":"Review updates and notifications relevant to your account."
 };
+
+const ROLE_PAGE_EXPERIENCES = {
+  "project_manager:overview": {eyebrow:"PROJECT CONTROL",title:"Project management dashboard",description:"A portfolio-level view of projects assigned to your account. Open the Task Centre to manage delivery work within an approved project team.",steps:["Review projects where your account is an approved team member","Open project details to inspect scope and status","Use the Task Centre to create and follow up project tasks"],panelTitle:"Your active project portfolio"},
+  "employee:overview": {eyebrow:"PERSONAL WORKSPACE",title:"My work dashboard",description:"A practical overview of tasks assigned to you. Use My Deadlines to focus on dated responsibilities and My Projects to review team participation.",steps:["Review your assigned tasks and current progress","Check My Deadlines for upcoming due dates","Open My Projects to review your project assignments"],panelTitle:"My assigned work"},
+  "viewer:overview": {eyebrow:"MIG INFORMATION",title:"MIG information overview",description:"A read-only starting point for approved organisational information, published resources and announcements.",steps:["Review organisational information available to your account","Read current published announcements","Open the shared resource library for reference materials"],panelTitle:"Published organisation resources"},
+  "department_director:department-information": {eyebrow:"DEPARTMENT PROFILE",title:"Department profile",description:"Review the approved purpose, scope and operating details of your assigned department.",steps:["Confirm the department identity and published purpose","Review the department's linked projects and responsibilities","Raise changes through the authorised organisation administrator"],panelTitle:"Your department record"},
+  "department_director:department-members": {eyebrow:"TEAM DIRECTORY",title:"Department membership",description:"Review the membership information available within your department access.",steps:["Check the department assignment on your profile","Use approved team information to coordinate work","Request a scoped directory workflow if member-level records are unavailable"],panelTitle:"Department membership access"},
+  "department_director:department-projects": {eyebrow:"DEPARTMENT PORTFOLIO",title:"Projects linked to your department",description:"Review project records explicitly linked to your assigned department.",steps:["Review each linked project's status and scope","Identify delivery items requiring departmental coordination","Escalate changes to project ownership or team membership"],panelTitle:"Department project register"},
+  "department_director:department-tasks": {eyebrow:"DEPARTMENT DELIVERY",title:"Department task visibility",description:"Review task records available to your account and identify work requiring follow-up.",steps:["Review tasks currently visible to your account","Check task ownership, progress and due dates","Request department-scoped task access for wider oversight"],panelTitle:"Tasks available to your account"},
+  "department_director:resources": {eyebrow:"DEPARTMENT KNOWLEDGE",title:"Department resources",description:"Access published resources and reference material shared with MIG members.",steps:["Review available published materials","Open the approved reference relevant to your work","Use the communication channel for missing resources"],panelTitle:"Published department materials"},
+  "project_manager:my-projects": {eyebrow:"PROJECT PORTFOLIO",title:"Projects assigned to you",description:"Review projects where your account is recorded as a team member.",steps:["Review each assigned project's scope and status","Open project details to inspect its saved record","Use the Task Centre for project-scoped delivery work"],panelTitle:"Your assigned projects"},
+  "project_manager:project-details": {eyebrow:"PROJECT RECORD",title:"Project scope and status",description:"Inspect the saved details of a project assigned to your account.",steps:["Select one of your assigned projects","Review objectives, ownership, status and dates","Escalate changes to project scope through authorised leadership"],panelTitle:"Selected project record"},
+  "project_manager:project-team": {eyebrow:"TEAM ROSTER",title:"Project team",description:"Review the recorded contributors for a project where you are an assigned team member.",steps:["Select an assigned project","Review the saved project roster","Request team membership changes through the Founder-controlled process"],panelTitle:"Recorded project contributors"},
+  "project_manager:task-centre": {eyebrow:"DELIVERY CONTROL",title:"Project task centre",description:"Create and manage tasks only within projects where your account is on the approved team.",steps:["Select an assigned project","Create a task with a clear owner and due date","Review task progress and follow up with assignees"],panelTitle:"Project task register"},
+  "hr_manager:overview": {eyebrow:"PEOPLE OPERATIONS",title:"HR management dashboard",description:"A workforce snapshot for authorised HR access, with a direct route to the Leave Register for employee requests.",steps:["Review workforce totals and membership status","Check the role distribution and recent profile activity","Open the Leave Register to review employee requests"],panelTitle:"Workforce status"},
+  "hr_manager:workforce-overview": {eyebrow:"PEOPLE ANALYTICS",title:"Workforce overview",description:"Review workforce totals and membership status information available to HR.",steps:["Review total, active, pending and suspended profiles","Compare the role distribution","Use the Leave Register for employee leave requests"],panelTitle:"Workforce snapshot"},
+  "hr_manager:leave-requests": {eyebrow:"STAFF SERVICES",title:"Leave register",description:"Review leave requests submitted by MIG employees and record decisions permitted by the HR workflow.",steps:["Review each pending request and its dates","Consider the request details supplied by the employee","Record an approved or rejected decision through the available control"],panelTitle:"Leave request register"},
+  "finance_manager:overview": {eyebrow:"FINANCIAL CONTROL",title:"Finance dashboard",description:"A summary of recorded income, expenditure and budget allocations. These are MIG records, not bank balances or audited accounts.",steps:["Review recorded income and expenditure totals","Compare recorded budget allocations","Open Transactions or Budgets to inspect the underlying registers"],panelTitle:"Financial position from recorded entries"},
+  "finance_manager:transaction-register": {eyebrow:"FINANCIAL RECORDS",title:"Transaction register",description:"Record and review income and expenditure entries stored in the MIG finance register.",steps:["Enter the transaction type and description","Record the amount, date and supporting reference","Review the saved entry in the transaction register"],panelTitle:"Recorded transactions"},
+  "finance_manager:organisation-budget": {eyebrow:"BUDGET CONTROL",title:"Budget allocations",description:"Record and review organisation, department and project budget allocations.",steps:["Define the budget scope and reporting period","Record the approved allocation and notes","Review the saved allocation in the budget register"],panelTitle:"Budget allocation register"},
+  "employee:my-tasks": {eyebrow:"PERSONAL DELIVERY",title:"My assigned tasks",description:"Review tasks assigned directly to your account and update your own progress.",steps:["Review each assigned task and its description","Check the due date and current status","Save progress updates or report blockers"],panelTitle:"Your task list"},
+  "employee:my-projects": {eyebrow:"PROJECT PARTICIPATION",title:"My project assignments",description:"Review projects that include your account as an approved team member.",steps:["Review the project scope and current status","Identify your contribution within the project","Use the team communication channel when coordination is needed"],panelTitle:"Projects you belong to"},
+  "employee:my-deadlines": {eyebrow:"DEADLINE TRACKER",title:"Upcoming task deadlines",description:"Focus on assigned tasks with a recorded due date, including overdue and due-today work.",steps:["Review dated tasks in due-date order","Prioritise overdue and upcoming responsibilities","Update task progress from My Tasks"],panelTitle:"Dated assignments"},
+  "employee:my-department": {eyebrow:"ORGANISATION",title:"My department",description:"Review the department currently associated with your MIG member profile.",steps:["Confirm your department assignment","Review the department's published purpose","Contact your department lead if the assignment is incorrect"],panelTitle:"Your department record"},
+  "employee:leave-requests": {eyebrow:"STAFF SERVICES",title:"My leave requests",description:"Submit a leave request and follow its status. Your account can access only requests you submitted.",steps:["Choose the leave type and requested dates","Provide a concise reason for the request","Track the decision in your personal leave register"],panelTitle:"Your leave history"},
+  "employee:resources": {eyebrow:"LEARNING & REFERENCE",title:"Organisation resources",description:"Find published learning materials and shared reference documents available to MIG members.",steps:["Browse available published resources","Open the reference material relevant to your assignment","Ask your department lead about missing materials"],panelTitle:"Shared learning materials"},
+  "viewer:organisation": {eyebrow:"ORGANISATION DIRECTORY",title:"MIG organisation information",description:"Review the organisation information your account is authorised to access.",steps:["Review available department information","Use published organisational descriptions as reference","Request additional access through the appropriate lead"],panelTitle:"Available organisation records"},
+  "viewer:resources": {eyebrow:"PUBLISHED LIBRARY",title:"Shared resources",description:"Read published documents and learning materials made available to your account.",steps:["Review the published material list","Open an approved resource link","Use the relevant MIG contact for access questions"],panelTitle:"Published resources"}
+};
+
 function ensureRolePageView(name) {
   // Reuse the role-specific page for this navigation item. Generic shell pages
   // (for example the global Projects or Resources page) must not swallow a
@@ -408,6 +438,8 @@ function ensureRolePageView(name) {
       const eyebrow = legacyView.querySelector(".page-heading .eyebrow");
       if (heading && name === "profile") heading.textContent = roleLabel + " Profile";
       if (heading && name === "settings") heading.textContent = roleLabel + " Security & Settings";
+      if (heading && name === "chat") heading.textContent = currentRole === "project_manager" ? "Team Communication" : "Internal Communications";
+      if (heading && name === "announcements") heading.textContent = currentRole === "admin" ? "Organisation Announcements" : "MIG Announcements";
       if (eyebrow) eyebrow.textContent = roleLabel.toUpperCase() + " · " + name.toUpperCase();
       return legacyView;
     }
@@ -435,15 +467,19 @@ function ensureRolePageView(name) {
   view.dataset.rolePageKey = currentRole + ":" + name;
   view.setAttribute("aria-label", roleName + " — " + label);
 
-  if (currentRole === "hr_manager" && name === "workforce-overview") {
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">PEOPLE OPERATIONS · HR MANAGER</div><h1>Workforce Overview</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
+  if (currentRole === "hr_manager" && (name === "overview" || name === "workforce-overview")) {
+    const prefix = name === "overview" ? "hrOverview" : "hrWorkforce";
+    const heading = name === "overview" ? "HR Management Dashboard" : "Workforce Overview";
+    const eyebrow = name === "overview" ? "PEOPLE OPERATIONS · HR MANAGER" : "PEOPLE OPERATIONS · WORKFORCE REGISTER";
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">'+eyebrow+'</div><h1>'+heading+'</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
       '<section class="role-dashboard-grid">' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="hrWorkforceTotal">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE MEMBERS</span><h2 id="hrWorkforceActive">—</h2><p class="muted">Approved and active profiles</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">PENDING REVIEW</span><h2 id="hrWorkforcePending">—</h2><p class="muted">Profiles awaiting membership review</p></article>' +
-      '<article class="surface role-workbench-panel"><span class="eyebrow">SUSPENDED</span><h2 id="hrWorkforceSuspended">—</h2><p class="muted">Profiles currently suspended</p></article></section>' +
-      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">WORKFORCE REGISTER</span><h2>Membership by role</h2><p class="muted">Counts are calculated from the existing user profile records.</p></div></div><div id="hrWorkforceRoles" class="role-workbench-list"><div class="empty-state">Loading workforce information…</div></div></section>' +
-      '<section class="surface role-workbench-panel"><h2>Recent workforce profiles</h2><div id="hrWorkforceList" class="role-workbench-list"><div class="empty-state">Loading workforce records…</div></div></section>';
+      '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="'+prefix+'Total">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE MEMBERS</span><h2 id="'+prefix+'Active">—</h2><p class="muted">Approved and active profiles</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">PENDING REVIEW</span><h2 id="'+prefix+'Pending">—</h2><p class="muted">Profiles awaiting membership review</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">SUSPENDED</span><h2 id="'+prefix+'Suspended">—</h2><p class="muted">Profiles currently suspended</p></article></section>' +
+      '<section class="surface role-workbench-panel"><h2>Membership by role</h2><div id="'+prefix+'Roles" class="role-workbench-list"><div class="empty-state">Loading workforce information…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><h2>Recent workforce profiles</h2><div id="'+prefix+'List" class="role-workbench-list"><div class="empty-state">Loading workforce records…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><span class="eyebrow">HR WORKFLOW</span><h2>How to use this page</h2><ol class="role-page-steps">' + ROLE_PAGE_EXPERIENCES["hr_manager:" + name].steps.map(step => '<li>'+escapeHtml(step)+'</li>').join("") + '</ol></section>';
     host.append(view);
     return view;
   }
@@ -452,6 +488,7 @@ function ensureRolePageView(name) {
     const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
     if (!financePage) return null;
     const financeTitle = financePage === "overview" ? "Finance Overview" : financePage === "transactions" ? "Transactions" : "Budgets";
+    const financeExperience = ROLE_PAGE_EXPERIENCES["finance_manager:" + name] || null;
     const financeDescription = financePage === "overview"
       ? "A concise snapshot of recorded MIG income, expenditure and budget allocations."
       : financePage === "transactions"
@@ -462,7 +499,8 @@ function ensureRolePageView(name) {
       : financePage === "transactions"
         ? '<form id="financeTransactionForm" class="surface module-form"><h2>Record a transaction</h2><label for="financeTransactionType">Type</label><select id="financeTransactionType" name="type" required><option value="income">Income</option><option value="expenditure">Expenditure</option></select><label for="financeTransactionTitle">Description</label><input id="financeTransactionTitle" name="title" maxlength="140" required><label for="financeTransactionCategory">Category</label><input id="financeTransactionCategory" name="category" maxlength="80" required><label for="financeTransactionAmount">Amount (NGN)</label><input id="financeTransactionAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeTransactionDate">Transaction date</label><input id="financeTransactionDate" name="transactionDate" type="date" required><label for="financeTransactionReference">Reference (optional)</label><input id="financeTransactionReference" name="reference" maxlength="100"><label for="financeTransactionNotes">Notes (optional)</label><textarea id="financeTransactionNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save transaction</button></form><div class="surface role-workbench-panel"><h2>Transaction register</h2><p class="muted">Income and expenditure entries are listed together here.</p><div id="financeList-transaction-register" class="role-workbench-list"><div class="empty-state">Loading transactions…</div></div></div>'
         : '<form id="financeBudgetForm" class="surface module-form"><h2>Record a budget allocation</h2><label for="financeBudgetTitle">Budget name</label><input id="financeBudgetTitle" name="title" maxlength="140" required><label for="financeBudgetScope">Scope</label><select id="financeBudgetScope" name="scope" required><option value="organisation">Organisation</option><option value="department">Department</option><option value="project">Project</option></select><label for="financeBudgetPeriod">Period</label><input id="financeBudgetPeriod" name="period" maxlength="30" placeholder="e.g. 2027 or Q1 2027" required><label for="financeBudgetAmount">Allocation (NGN)</label><input id="financeBudgetAmount" name="amount" type="number" min="0.01" step="0.01" required><label for="financeBudgetNotes">Notes (optional)</label><textarea id="financeBudgetNotes" name="notes" rows="2" maxlength="1000"></textarea><button class="primary-link" type="submit">Save budget</button></form><div class="surface role-workbench-panel"><h2>Budget register</h2><p class="muted">All approved scope categories are shown in one register.</p><div id="financeList-all-budgets" class="role-workbench-list"><div class="empty-state">Loading budgets…</div></div></div>';
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FINANCE MANAGER</div><h1>' + financeTitle + '</h1><p class="muted">' + financeDescription + '</p></div>' + financeBody;
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FINANCE MANAGER</div><h1>' + financeTitle + '</h1><p class="muted">' + financeDescription + '</p></div>' + financeBody +
+      (financeExperience ? '<section class="surface role-workbench-panel"><span class="eyebrow">'+escapeHtml(financeExperience.eyebrow)+' · WORKFLOW</span><h2>How to use this page</h2><ol class="role-page-steps">'+financeExperience.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join("")+'</ol></section>' : '');
     host.append(view);
     return view;
   }
@@ -486,7 +524,6 @@ function ensureRolePageView(name) {
     "project-register":"projects",
     "projects":"projects",
     "department-information":"department",
-    "department-members":"department",
     "my-department":"department",
     "organisation":"department",
     "departments":"department",
@@ -494,7 +531,10 @@ function ensureRolePageView(name) {
     "department-resources":"resources",
     "learning-materials":"resources"
   };
-  const dataKey = PAGE_DATA_SOURCE[name] || "";
+  const dataKey = (currentRole === "project_manager" && name === "overview") ? "projects"
+    : (currentRole === "employee" && name === "overview") ? "tasks"
+    : (currentRole === "viewer" && name === "overview") ? "resources"
+    : (PAGE_DATA_SOURCE[name] || "");
   const dataLabels = {
     tasks:["LIVE TASK RECORDS","Tasks in your authorised scope","The records below come from the existing MIG task collection."],
     projects:["PROJECT REGISTER","Projects in your authorised scope","The records below come from the existing MIG project collection."],
@@ -508,12 +548,13 @@ function ensureRolePageView(name) {
     department_director:["Department operations","Review your assigned department, its projects and delivery status.","This release provides read-only project oversight. Creating projects, changing team assignments and editing department records remain restricted to authorised administration."],
     project_manager:["Project delivery management","Coordinate approved projects, delivery work, project records and team follow-up.","You can create, assign, and manage tasks only in projects whose team includes your account. Employees update only their own assigned task progress."],
     hr_manager:["People operations","Coordinate workforce information, recruitment, onboarding and development processes.","Sensitive HR records and decisions require dedicated HR collections and security rules."],
-    finance_manager:["Financial operations","Review financial planning and budget-control responsibilities within approved access.","No financial transaction, approval or budget write is enabled until finance-specific controls are deployed."],
+    finance_manager:["Financial operations","Record and review finance transactions and budget allocations within the Finance Manager access boundary.","Finance records are restricted to Finance Manager and Founder access. Approval, reconciliation and forecasting workflows are not implemented here."],
     employee:["Personal work and collaboration","Follow assigned work, organisation information and published learning materials.","Employees can update only their own assigned task status where that control is available."]
   };
   const work = roleWork[currentRole] || ["MIG workspace",purpose,"Access is limited to the permissions granted to this account."];
 
-  const pagePurpose = purpose;
+  const pageExperience = ROLE_PAGE_EXPERIENCES[currentRole + ":" + name] || null;
+  const pagePurpose = pageExperience?.description || purpose;
   const moduleSteps = {
     admin:["Review the records visible to your administrator access","Confirm the scope and status of the selected module","Escalate Founder-only decisions through the Founder workspace"],
     department_director:["Review your assigned department and its project register","Track project status and identify delivery follow-up","Escalate requests to create projects or change assignments through authorised administration"],
@@ -566,7 +607,9 @@ function ensureRolePageView(name) {
     // Keep the expected target in the DOM for the shared loader, but never
     // display unrelated registers on a page whose module has another purpose.
     const hidden = !dataKey || key !== dataKey;
-    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(title) + '</h2><p class="muted">' + safe(description) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
+    const panelTitle = pageExperience?.panelTitle || title;
+    const panelDescription = pageExperience?.description || description;
+    return '<section class="surface role-workbench-panel"' + (hidden ? ' hidden aria-hidden="true"' : '') + '><div class="role-workbench-panel-heading"><div><span class="eyebrow">' + safe(data?.[0] || "LIVE RECORDS") + '</span><h2>' + safe(panelTitle) + '</h2><p class="muted">' + safe(panelDescription) + '</p></div><span class="role-workbench-count" id="' + countId + name + '">—</span></div><div id="' + targetId + name + '" class="role-workbench-list"><div class="empty-state">' + safe(loading) + '</div></div></section>';
   };
 
   const managementDashboard = name === "overview" && currentRole === "admin"
@@ -582,7 +625,7 @@ function ensureRolePageView(name) {
       : dataKey === "projects" ? panel("projects","Project records",data[2],"roleProjectCount-","rolePageProjects-","Loading authorised project records…")
       : dataKey === "department" ? panel("department","Department records",data[2],"roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…")
       : dataKey === "resources" ? panel("resources","Published resources",data[2],"roleResourceCount-","rolePageResources-","Loading authorised shared materials…")
-      : '<section class="surface role-workbench-panel role-module-specific"><span class="eyebrow">' + safe(section) + ' WORKSPACE</span><h2>' + safe(label) + '</h2><p class="muted">' + safe(pagePurpose) + '</p><div class="role-workbench-boundary"><strong>Current capability</strong><p>' + safe(statusNote) + '</p></div></section>');
+      : '<section class="surface role-workbench-panel role-module-specific"><span class="eyebrow">' + safe(pageExperience?.eyebrow || (section + ' WORKSPACE')) + '</span><h2>' + safe(pageExperience?.title || label) + '</h2><p class="muted">' + safe(pagePurpose) + '</p><div class="role-workbench-boundary"><strong>Current capability</strong><p>' + safe(statusNote) + '</p></div></section>');
   const leavePanel = name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' + (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') + '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '';
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
@@ -594,6 +637,7 @@ function ensureRolePageView(name) {
       (dataKey === "department" || (name === "overview" && ["admin","department_director"].includes(currentRole)) ? "" : '<span id="roleDepartmentCount-' + name + '"></span><div id="rolePageDepartment-' + name + '"></div>') +
       (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
     '</div>' +
+    (pageExperience ? '<section class="surface role-workbench-panel"><span class="eyebrow">' + safe(pageExperience.eyebrow) + ' · WORKFLOW</span><h2>How to use this page</h2><ol class="role-page-steps">' + pageExperience.steps.map(step => '<li>' + safe(step) + '</li>').join('') + '</ol></section>' : '') +
     '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
   host.append(view);
   return view;
@@ -852,16 +896,17 @@ document.addEventListener("submit", event => {
 
 async function loadHRWorkforceOverview() {
   if (currentRole !== "hr_manager" || !auth?.currentUser || !db) return;
-  const rolesTarget = $("hrWorkforceRoles");
-  const listTarget = $("hrWorkforceList");
+  const prefix = currentView === "overview" ? "hrOverview" : "hrWorkforce";
+  const rolesTarget = $(prefix + "Roles");
+  const listTarget = $(prefix + "List");
   try {
     const snapshot = await getDocs(query(collection(db,"userProfiles"),limit(200)));
     const profiles = snapshot.docs.map(item => ({id:item.id,...item.data()}));
     const count = status => profiles.filter(profile => profile.status === status).length;
-    if ($("hrWorkforceTotal")) $("hrWorkforceTotal").textContent = String(profiles.length);
-    if ($("hrWorkforceActive")) $("hrWorkforceActive").textContent = String(count("active"));
-    if ($("hrWorkforcePending")) $("hrWorkforcePending").textContent = String(count("pending"));
-    if ($("hrWorkforceSuspended")) $("hrWorkforceSuspended").textContent = String(count("suspended"));
+    if ($(prefix + "Total")) $(prefix + "Total").textContent = String(profiles.length);
+    if ($(prefix + "Active")) $(prefix + "Active").textContent = String(count("active"));
+    if ($(prefix + "Pending")) $(prefix + "Pending").textContent = String(count("pending"));
+    if ($(prefix + "Suspended")) $(prefix + "Suspended").textContent = String(count("suspended"));
     const roleCounts = new Map();
     profiles.forEach(profile => {
       const role = String(profile.role || "unassigned").replaceAll("_"," ");
@@ -1114,7 +1159,7 @@ function setView(name) {
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (name === "projects") loadProjects();
   if (name === "organisation" || name === "departments") loadDepartments();
-  if (currentRole === "hr_manager" && name === "workforce-overview") loadHRWorkforceOverview();
+  if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
   if (name === "resources") loadResources();
   if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();

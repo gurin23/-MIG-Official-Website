@@ -18,3 +18,39 @@ test("operational-role navigation never falls back to a shared role page", () =>
 test("the topbar title follows the selected page heading", () => {
   assert.match(source, /\$\("pageTitle"\)\.textContent = target\.querySelector\("\.page-heading h1"\)/);
 });
+
+test("active operational pages have page-specific workflow definitions", () => {
+  assert.match(source, /const ROLE_PAGE_EXPERIENCES = \{/);
+  for (const key of [
+    "department_director:department-information",
+    "department_director:department-members",
+    "department_director:department-projects",
+    "department_director:department-tasks",
+    "project_manager:overview",
+    "project_manager:my-projects",
+    "project_manager:project-details",
+    "project_manager:project-team",
+    "project_manager:task-centre",
+    "employee:overview",
+    "employee:my-tasks",
+    "employee:my-projects",
+    "employee:my-deadlines",
+    "employee:my-department",
+    "employee:leave-requests",
+    "viewer:overview",
+    "viewer:organisation"
+  ]) {
+    assert.ok(source.includes('"' + key + '": {'), "missing page experience: " + key);
+  }
+});
+
+test("operational overview pages load only their role-appropriate data source", () => {
+  assert.match(source, /currentRole === "project_manager" && name === "overview"\) \? "projects"/);
+  assert.match(source, /currentRole === "employee" && name === "overview"\) \? "tasks"/);
+  assert.match(source, /currentRole === "viewer" && name === "overview"\) \? "resources"/);
+});
+
+test("page-specific workflow steps render as a separate section", () => {
+  assert.match(source, /How to use this page/);
+  assert.match(source, /pageExperience\.steps\.map/);
+});
