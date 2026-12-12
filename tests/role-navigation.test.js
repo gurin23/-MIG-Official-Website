@@ -54,3 +54,18 @@ test("page-specific workflow steps render as a separate section", () => {
   assert.match(source, /How to use this page/);
   assert.match(source, /pageExperience\.steps\.map/);
 });
+
+
+test("each generated operational destination receives its own page workbench identity", () => {
+  assert.match(source, /const pageBlueprint = \{ key: currentRole \+ ":" \+ name/);
+  assert.match(source, /data-page-blueprint=/);
+  assert.match(source, /pageBlueprintPanel \+/);
+  assert.match(source, /role-page-blueprint-grid/);
+});
+
+test("page workbench distinguishes purpose, live capability and access boundary", () => {
+  assert.match(source, /PAGE PURPOSE/);
+  assert.match(source, /LIVE CAPABILITY/);
+  assert.match(source, /ACCESS BOUNDARY/);
+  assert.match(source, /pageBlueprint\.status/);
+});
