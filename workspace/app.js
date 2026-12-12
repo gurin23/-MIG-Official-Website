@@ -392,7 +392,7 @@ function ensureRolePageView(name) {
     : adminLegacyViewIds[name] || (roleOwnedLegacyViews.has(name) ? "view-" + name : "");
   if (legacyViewId || roleOwnedLegacyViews.has(name)) {
     const legacyView = (legacyViewId ? document.getElementById(legacyViewId) : null)
-      || document.querySelector('.role-page-view[data-role-view="' + name + '"]');
+      || document.querySelector('.role-page-view[data-role="' + currentRole + '"][data-role-view="' + name + '"]');
     if (legacyView) {
       legacyView.id = roleViewId;
       legacyView.classList.add("role-page-view");
@@ -432,6 +432,8 @@ function ensureRolePageView(name) {
   view.id = roleViewId;
   view.dataset.roleView = name;
   view.dataset.role = currentRole;
+  view.dataset.rolePageKey = currentRole + ":" + name;
+  view.setAttribute("aria-label", roleName + " — " + label);
 
   if (currentRole === "hr_manager" && name === "workforce-overview") {
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">PEOPLE OPERATIONS · HR MANAGER</div><h1>Workforce Overview</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
@@ -1090,8 +1092,9 @@ function setView(name) {
   // Every non-Founder sidebar destination resolves to its own role-owned page.
   // Existing account and communication sections are adopted by ensureRolePageView,
   // preserving their existing controls and handlers.
-  const sharedRoleViews = new Set();
-  let target = !isFounder && !sharedRoleViews.has(name)
+  // Every operational-role destination resolves to a role-scoped DOM section.
+  // Never reuse another role's page just because its navigation key matches.
+  let target = !isFounder
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
     : document.getElementById("view-" + name);
   if (!target && isFounder) target = ensureFounderModuleView(name);
@@ -1101,7 +1104,7 @@ function setView(name) {
   document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
-  $("pageTitle").textContent = labels[name] || target.querySelector("h1")?.textContent || "Workspace";
+  $("pageTitle").textContent = target.querySelector(".page-heading h1")?.textContent || labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
