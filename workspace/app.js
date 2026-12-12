@@ -1008,9 +1008,6 @@ function setView(name) {
   // Existing account and communication sections are adopted by ensureRolePageView,
   // preserving their existing controls and handlers.
   const sharedRoleViews = new Set();
-  // Every operational-role navigation destination other than these existing
-  // full-page account/communication workflows resolves to its own role-scoped
-  // section. Overview is deliberately not shared with the generic shell.
   let target = !isFounder && !sharedRoleViews.has(name)
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
     : document.getElementById("view-" + name);
