@@ -387,7 +387,7 @@ function ensureRolePageView(name) {
   const roleOwnedLegacyViews = new Set(["overview","profile","settings","chat","announcements"]);
   if (roleOwnedLegacyViews.has(name)) {
     const legacyViewId = name === "overview" ? "view-my-workspace" : "view-" + name;
-    const legacyView = document.getElementById(legacyViewId);
+    const legacyView = document.getElementById(legacyViewId) || document.querySelector('.role-page-view[data-role-view="' + name + '"]');
     if (legacyView) {
       legacyView.id = roleViewId;
       legacyView.classList.add("role-page-view");
@@ -830,11 +830,19 @@ async function loadRolePageWorkbench(name) {
   const departmentTarget = $("rolePageDepartment-" + name);
   const resourceTarget = $("rolePageResources-" + name);
   if (currentRole === "finance_manager") { await loadFinanceWorkspace(name); return; }
-  if (!taskTarget || !auth?.currentUser || !db) return;
+  if (!auth?.currentUser || !db) return;
+  const isVisibleTarget = element => Boolean(element && !element.closest("[hidden]"));
+  const needsTasks = isVisibleTarget(taskTarget);
+  const needsProjects = isVisibleTarget(projectTarget) || Boolean($("roleProjectDetailSelect-" + name));
+  const needsDepartments = isVisibleTarget(departmentTarget);
+  const needsResources = isVisibleTarget(resourceTarget);
+  if (!needsTasks && !needsProjects && !needsDepartments && !needsResources &&
+      !["income-records","expenditure-records","transaction-register","organisation-budget","department-budgets","project-budgets","leave-requests"].includes(name)) return;
   if (["income-records","expenditure-records","transaction-register","organisation-budget","department-budgets","project-budgets"].includes(name)) { await loadFinancePage(name); return; }
   if (name === "leave-requests") { await loadLeaveRequests(); return; }
   const uid = auth.currentUser.uid;
   const adminAccess = Boolean(isOrgAdmin);
+  if (needsTasks && taskTarget) {
   taskTarget.innerHTML = '<div class="empty-state">Loading tasks…</div>';
   if (projectTarget) projectTarget.innerHTML = '<div class="empty-state">Loading projects…</div>';
   try {
@@ -862,6 +870,8 @@ async function loadRolePageWorkbench(name) {
     console.error("Role workspace task query failed:",error);
     taskTarget.innerHTML = '<div class="empty-state"><h3>Tasks unavailable</h3><p>' + escapeHtml(error.code || "Check your account permissions.") + '</p></div>';
   }
+  }
+  if (needsProjects) {
   try {
     const departmentId = currentProfile?.departmentId;
     const projectQuery = adminAccess
@@ -937,6 +947,8 @@ async function loadRolePageWorkbench(name) {
     const detail = $("roleProjectDetail-" + name);
     if (detail) detail.innerHTML = '<div class="empty-state"><h3>Projects unavailable</h3><p>' + escapeHtml(error.code || "Check project membership and permissions.") + '</p></div>';
   }
+  }
+  if (needsDepartments && departmentTarget) {
   try {
     const departmentId = currentProfile?.departmentId;
     if (adminAccess) {
@@ -957,6 +969,8 @@ async function loadRolePageWorkbench(name) {
     console.error("Role workspace department query failed:",error);
     departmentTarget.innerHTML = '<div class="empty-state">Department information is unavailable for your access level.</div>';
   }
+  }
+  if (needsResources && resourceTarget) {
   try {
     const [resourceSnap, documentSnap] = await Promise.all([
       getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(30))),
@@ -975,7 +989,8 @@ async function loadRolePageWorkbench(name) {
     console.error("Role workspace materials query failed:",error);
     resourceTarget.innerHTML = '<div class="empty-state">Shared materials could not be loaded.</div>';
   }
-  if (taskTarget.dataset.progressHandlerAttached !== "true") {
+  }
+  if (needsTasks && taskTarget && taskTarget.dataset.progressHandlerAttached !== "true") {
     taskTarget.dataset.progressHandlerAttached = "true";
     taskTarget.addEventListener("submit", async event => {
       const form = event.target.closest("[data-role-task-id]");
