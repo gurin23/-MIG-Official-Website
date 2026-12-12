@@ -385,9 +385,14 @@ function ensureRolePageView(name) {
   // Adopt the existing fully wired sections instead of cloning controls; this
   // preserves existing DOM IDs, event listeners and Firebase workflows.
   const roleOwnedLegacyViews = new Set(["overview","profile","settings","chat","announcements"]);
-  if (roleOwnedLegacyViews.has(name)) {
-    const legacyViewId = name === "overview" ? "view-my-workspace" : "view-" + name;
-    const legacyView = document.getElementById(legacyViewId) || document.querySelector('.role-page-view[data-role-view="' + name + '"]');
+  const adminLegacyViewIds = currentRole === "admin"
+    ? {departments:"view-organisation",projects:"view-projects",resources:"view-resources"}
+    : {};
+  const legacyViewId = name === "overview" ? "view-my-workspace"
+    : adminLegacyViewIds[name] || (roleOwnedLegacyViews.has(name) ? "view-" + name : "");
+  if (legacyViewId || roleOwnedLegacyViews.has(name)) {
+    const legacyView = (legacyViewId ? document.getElementById(legacyViewId) : null)
+      || document.querySelector('.role-page-view[data-role-view="' + name + '"]');
     if (legacyView) {
       legacyView.id = roleViewId;
       legacyView.classList.add("role-page-view");
@@ -427,6 +432,19 @@ function ensureRolePageView(name) {
   view.id = roleViewId;
   view.dataset.roleView = name;
   view.dataset.role = currentRole;
+
+  if (currentRole === "hr_manager" && name === "workforce-overview") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">PEOPLE OPERATIONS · HR MANAGER</div><h1>Workforce Overview</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
+      '<section class="role-dashboard-grid">' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="hrWorkforceTotal">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE MEMBERS</span><h2 id="hrWorkforceActive">—</h2><p class="muted">Approved and active profiles</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">PENDING REVIEW</span><h2 id="hrWorkforcePending">—</h2><p class="muted">Profiles awaiting membership review</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">SUSPENDED</span><h2 id="hrWorkforceSuspended">—</h2><p class="muted">Profiles currently suspended</p></article></section>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">WORKFORCE REGISTER</span><h2>Membership by role</h2><p class="muted">Counts are calculated from the existing user profile records.</p></div></div><div id="hrWorkforceRoles" class="role-workbench-list"><div class="empty-state">Loading workforce information…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><h2>Recent workforce profiles</h2><div id="hrWorkforceList" class="role-workbench-list"><div class="empty-state">Loading workforce records…</div></div></section>';
+    host.append(view);
+    return view;
+  }
 
   if (currentRole === "finance_manager") {
     const financePage = name === "overview" ? "overview" : name === "transaction-register" ? "transactions" : name === "organisation-budget" ? "budgets" : "";
@@ -534,6 +552,12 @@ function ensureRolePageView(name) {
     "financial-planning":"Financial planning records are not yet connected to a dedicated finance workflow.",
     "financial-controls":"Financial control and reconciliation workflows are not yet implemented."
   };
+  if (name === "department-members" && currentRole === "department_director") {
+    availability[name] = "The current Firestore rules do not permit Department Directors to list workforce profiles. This page will remain read-only until a scoped department-member query and matching security rule are implemented.";
+  }
+  if (name === "department-tasks" && currentRole === "department_director") {
+    availability[name] = "The current task query shows only tasks assigned directly to your account. It does not expose every task in the department; broader department-wide task access requires a matching security-rule change.";
+  }
   const statusNote = availability[name] || (data ? "This page displays only the verified records listed below. Editing and approval actions are available only where an explicit control is shown." : "This module is defined in the role navigation, but its dedicated data workflow is not yet connected. No placeholder action is presented as functional.");
 
   const panel = (key, title, description, countId, targetId, loading) => {
@@ -824,6 +848,43 @@ document.addEventListener("submit", event => {
   if (event.target?.id === "financeBudgetForm") saveFinanceBudget(event);
 });
 
+async function loadHRWorkforceOverview() {
+  if (currentRole !== "hr_manager" || !auth?.currentUser || !db) return;
+  const rolesTarget = $("hrWorkforceRoles");
+  const listTarget = $("hrWorkforceList");
+  try {
+    const snapshot = await getDocs(query(collection(db,"userProfiles"),limit(200)));
+    const profiles = snapshot.docs.map(item => ({id:item.id,...item.data()}));
+    const count = status => profiles.filter(profile => profile.status === status).length;
+    if ($("hrWorkforceTotal")) $("hrWorkforceTotal").textContent = String(profiles.length);
+    if ($("hrWorkforceActive")) $("hrWorkforceActive").textContent = String(count("active"));
+    if ($("hrWorkforcePending")) $("hrWorkforcePending").textContent = String(count("pending"));
+    if ($("hrWorkforceSuspended")) $("hrWorkforceSuspended").textContent = String(count("suspended"));
+    const roleCounts = new Map();
+    profiles.forEach(profile => {
+      const role = String(profile.role || "unassigned").replaceAll("_"," ");
+      roleCounts.set(role,(roleCounts.get(role)||0)+1);
+    });
+    if (rolesTarget) {
+      const roles = Array.from(roleCounts.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
+      rolesTarget.innerHTML = roles.length
+        ? roles.map(([role,total])=>'<article class="role-work-item"><div><h3>'+escapeHtml(role.replace(/\b\w/g,char=>char.toUpperCase()))+'</h3><small>Profiles assigned to this role</small></div><strong>'+total+'</strong></article>').join("")
+        : '<div class="empty-state">No role assignments have been recorded.</div>';
+    }
+    if (listTarget) {
+      const recent = profiles.slice().sort((a,b)=>String(b.updatedAt?.toMillis?.()||b.createdAt?.toMillis?.()||0).localeCompare(String(a.updatedAt?.toMillis?.()||a.createdAt?.toMillis?.()||0))).slice(0,20);
+      listTarget.innerHTML = recent.length
+        ? recent.map(profile=>'<article class="role-work-item"><div><h3>'+escapeHtml(profile.displayName||"MIG member")+'</h3><small>'+escapeHtml(String(profile.role||"Unassigned").replaceAll("_"," "))+' · '+escapeHtml(profile.status||"Unknown status")+'</small></div></article>').join("")
+        : '<div class="empty-state">No workforce profiles are available.</div>';
+    }
+  } catch(error) {
+    console.error("HR workforce overview failed:",error);
+    if (rolesTarget) rolesTarget.innerHTML = '<div class="empty-state">Workforce information is unavailable for this account.</div>';
+    if (listTarget) listTarget.innerHTML = '<div class="empty-state">'+escapeHtml(error.code||"Check HR Manager access.")+'</div>';
+    showMessage(error.message || "Workforce information could not be loaded.");
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
@@ -1042,7 +1103,8 @@ function setView(name) {
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (name === "projects") loadProjects();
-  if (name === "organisation") loadDepartments();
+  if (name === "organisation" || name === "departments") loadDepartments();
+  if (currentRole === "hr_manager" && name === "workforce-overview") loadHRWorkforceOverview();
   if (name === "resources") loadResources();
   if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();
