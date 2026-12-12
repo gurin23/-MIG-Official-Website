@@ -388,6 +388,7 @@ const ROLE_PAGE_EXPERIENCES = {
   "project_manager:project-details": {eyebrow:"PROJECT RECORD",title:"Project scope and status",description:"Inspect the saved details of a project assigned to your account.",steps:["Select one of your assigned projects","Review objectives, ownership, status and dates","Escalate changes to project scope through authorised leadership"],panelTitle:"Selected project record"},
   "project_manager:project-team": {eyebrow:"TEAM ROSTER",title:"Project team",description:"Review the recorded contributors for a project where you are an assigned team member.",steps:["Select an assigned project","Review the saved project roster","Request team membership changes through the Founder-controlled process"],panelTitle:"Recorded project contributors"},
   "project_manager:task-centre": {eyebrow:"DELIVERY CONTROL",title:"Project task centre",description:"Create and manage tasks only within projects where your account is on the approved team.",steps:["Select an assigned project","Create a task with a clear owner and due date","Review task progress and follow up with assignees"],panelTitle:"Project task register"},
+  "hr_manager:overview": {eyebrow:"PEOPLE OPERATIONS",title:"HR management dashboard",description:"A workforce snapshot for authorised HR access, with a direct route to the Leave Register for employee requests.",steps:["Review workforce totals and membership status","Check the role distribution and recent profile activity","Open the Leave Register to review employee requests"],panelTitle:"Workforce status"},
   "hr_manager:workforce-overview": {eyebrow:"PEOPLE ANALYTICS",title:"Workforce overview",description:"Review workforce totals and membership status information available to HR.",steps:["Review total, active, pending and suspended profiles","Compare the role distribution","Use the Leave Register for employee leave requests"],panelTitle:"Workforce snapshot"},
   "hr_manager:leave-requests": {eyebrow:"STAFF SERVICES",title:"Leave register",description:"Review leave requests submitted by MIG employees and record decisions permitted by the HR workflow.",steps:["Review each pending request and its dates","Consider the request details supplied by the employee","Record an approved or rejected decision through the available control"],panelTitle:"Leave request register"},
   "finance_manager:transaction-register": {eyebrow:"FINANCIAL RECORDS",title:"Transaction register",description:"Record and review income and expenditure entries stored in the MIG finance register.",steps:["Enter the transaction type and description","Record the amount, date and supporting reference","Review the saved entry in the transaction register"],panelTitle:"Recorded transactions"},
@@ -463,7 +464,23 @@ function ensureRolePageView(name) {
   view.dataset.rolePageKey = currentRole + ":" + name;
   view.setAttribute("aria-label", roleName + " — " + label);
 
-  if (currentRole === "hr_manager" && name === "workforce-overview") {
+  if (currentRole === "hr_manager" && (name === "overview" || name === "workforce-overview")) {
+    const prefix = name === "overview" ? "hrOverview" : "hrWorkforce";
+    const heading = name === "overview" ? "HR Management Dashboard" : "Workforce Overview";
+    const eyebrow = name === "overview" ? "PEOPLE OPERATIONS · HR MANAGER" : "PEOPLE OPERATIONS · WORKFORCE REGISTER";
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">'+eyebrow+'</div><h1>'+heading+'</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
+      '<section class="role-dashboard-grid">' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="'+prefix+'Total">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE MEMBERS</span><h2 id="'+prefix+'Active">—</h2><p class="muted">Approved and active profiles</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">PENDING REVIEW</span><h2 id="'+prefix+'Pending">—</h2><p class="muted">Profiles awaiting membership review</p></article>' +
+      '<article class="surface role-workbench-panel"><span class="eyebrow">SUSPENDED</span><h2 id="'+prefix+'Suspended">—</h2><p class="muted">Profiles currently suspended</p></article></section>' +
+      '<section class="surface role-workbench-panel"><h2>Membership by role</h2><div id="'+prefix+'Roles" class="role-workbench-list"><div class="empty-state">Loading workforce information…</div></div></section>' +
+      '<section class="surface role-workbench-panel"><h2>Recent workforce profiles</h2><div id="'+prefix+'List" class="role-workbench-list"><div class="empty-state">Loading workforce records…</div></div></section>';
+    host.append(view);
+    return view;
+  }
+
+
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">PEOPLE OPERATIONS · HR MANAGER</div><h1>Workforce Overview</h1><p class="muted">A current snapshot of MIG membership records available to HR.</p></div>' +
       '<section class="role-dashboard-grid">' +
       '<article class="surface role-workbench-panel"><span class="eyebrow">TOTAL PROFILES</span><h2 id="hrWorkforceTotal">—</h2><p class="muted">Profiles in the workforce register</p></article>' +
