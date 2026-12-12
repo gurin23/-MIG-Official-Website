@@ -522,7 +522,6 @@ function ensureRolePageView(name) {
     "project-register":"projects",
     "projects":"projects",
     "department-information":"department",
-    "department-members":"department",
     "my-department":"department",
     "organisation":"department",
     "departments":"department",
@@ -547,7 +546,7 @@ function ensureRolePageView(name) {
     department_director:["Department operations","Review your assigned department, its projects and delivery status.","This release provides read-only project oversight. Creating projects, changing team assignments and editing department records remain restricted to authorised administration."],
     project_manager:["Project delivery management","Coordinate approved projects, delivery work, project records and team follow-up.","You can create, assign, and manage tasks only in projects whose team includes your account. Employees update only their own assigned task progress."],
     hr_manager:["People operations","Coordinate workforce information, recruitment, onboarding and development processes.","Sensitive HR records and decisions require dedicated HR collections and security rules."],
-    finance_manager:["Financial operations","Review financial planning and budget-control responsibilities within approved access.","No financial transaction, approval or budget write is enabled until finance-specific controls are deployed."],
+    finance_manager:["Financial operations","Record and review finance transactions and budget allocations within the Finance Manager access boundary.","Finance records are restricted to Finance Manager and Founder access. Approval, reconciliation and forecasting workflows are not implemented here."],
     employee:["Personal work and collaboration","Follow assigned work, organisation information and published learning materials.","Employees can update only their own assigned task status where that control is available."]
   };
   const work = roleWork[currentRole] || ["MIG workspace",purpose,"Access is limited to the permissions granted to this account."];
