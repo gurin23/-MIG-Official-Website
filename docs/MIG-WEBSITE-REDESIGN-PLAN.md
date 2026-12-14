@@ -74,4 +74,4 @@ The review-only branch `feature/mig-complete-workspaces-2026` addresses addition
 - The Viewer Organisation Directory now reads published department summaries from `publicContent` instead of incorrectly requiring the Viewer to have a personal department assignment.
 - Navigation tests cover both behaviours, and Functions emulator integration tests cover department scoping and denial for non-directors.
 
-These changes are not yet verified by GitHub Actions or browser QA. The new callable must be deployed together with the matching workspace release; do not deploy the workspace alone.
+GitHub Actions verification passed on commit `af65af966650f2064eecf97ceb68fb246aa364e5`: 70 tests passed, zero failed; Functions syntax validation and Firestore rules tests passed. Browser QA remains outstanding. The new callables must be deployed together with the matching workspace release; do not deploy the workspace alone.
