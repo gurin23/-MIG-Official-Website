@@ -494,6 +494,13 @@ function ensureRolePageView(name) {
     return view;
   }
 
+  if (currentRole === "department_director" && name === "department-tasks") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">DEPARTMENT DELIVERY · TASK OVERSIGHT</div><h1>Department Tasks</h1><p class="muted">Read-only delivery visibility for tasks linked to projects assigned to your department. Task ownership and project membership remain controlled by their authorised workflows.</p></div>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">DEPARTMENT DELIVERY REGISTER</span><h2 id="directorTasksDepartment">Loading department…</h2><p class="muted">Tasks are scoped to projects linked to your assigned department.</p></div><span class="role-workbench-count" id="directorDepartmentTaskCount">—</span></div><p class="muted" id="directorDepartmentProjectCount">Loading project scope…</p><div id="directorDepartmentTasks" class="role-workbench-list"><div class="empty-state">Loading department tasks…</div></div><button class="primary-link" type="button" data-refresh-department-tasks>Refresh task register</button></section>';
+    host.append(view);
+    return view;
+  }
+
   if (currentRole === "hr_manager" && (name === "overview" || name === "workforce-overview")) {
     const prefix = name === "overview" ? "hrOverview" : "hrWorkforce";
     const heading = name === "overview" ? "HR Management Dashboard" : "Workforce Overview";
@@ -1014,6 +1021,44 @@ async function loadDepartmentMembers() {
   }
 }
 
+async function loadDepartmentTasks() {
+  if (currentRole !== "department_director" || !auth?.currentUser) return;
+  const target = $("directorDepartmentTasks");
+  const departmentLabel = $("directorTasksDepartment");
+  const count = $("directorDepartmentTaskCount");
+  const projectCount = $("directorDepartmentProjectCount");
+  if (!target) return;
+  target.innerHTML = '<div class="empty-state">Loading department delivery records…</div>';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/listDepartmentTasks", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ data: {} })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload.error) {
+      throw new Error(payload.error?.message || "The secure department task register could not be loaded.");
+    }
+    const result = payload.result || {};
+    if (departmentLabel) departmentLabel.textContent = String(result.departmentName || "Your department");
+    const tasks = Array.isArray(result.tasks) ? result.tasks : [];
+    if (count) count.textContent = String(tasks.length);
+    if (projectCount) projectCount.textContent = String(Number(result.projectCount) || 0) + " linked project(s) in scope";
+    target.innerHTML = tasks.length ? tasks.map(task =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(task.title || "Untitled task") + '</h3><p>' + escapeHtml(task.description || "No task description provided.") + '</p><small>' +
+      escapeHtml(task.projectTitle || "Project") + ' · ' + escapeHtml(String(task.status || "open").replaceAll("_", " ")) +
+      ' · Due: ' + escapeHtml(task.dueDate || "Not set") + ' · ' + escapeHtml(String(task.assigneeCount || 0)) + ' assignee(s)</small></div></article>'
+    ).join("") : '<div class="empty-state"><h3>No department tasks yet</h3><p>Tasks attached to projects in your department will appear here.</p></div>';
+  } catch (error) {
+    console.error("Department task register failed:", error);
+    if (departmentLabel) departmentLabel.textContent = "Task register unavailable";
+    if (count) count.textContent = "—";
+    if (projectCount) projectCount.textContent = "";
+    target.innerHTML = '<div class="empty-state"><h3>Department tasks unavailable</h3><p>' + escapeHtml(error.message || "Check your Department Director access and try again.") + '</p></div>';
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
@@ -1241,6 +1286,7 @@ function setView(name) {
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
+  if (currentRole === "department_director" && name === "department-tasks") loadDepartmentTasks();
   if (name === "projects") loadProjects();
   if ((name === "organisation" || name === "departments") && (isFounder || isOrgAdmin)) loadDepartments();
   if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
@@ -2942,6 +2988,7 @@ async function start() {
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
 document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });
+document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-tasks]")) loadDepartmentTasks(); });
 document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); if (event.target.matches("[data-finance-transaction-form]")) saveFinanceTransaction(event); if (event.target.matches("[data-finance-budget-form]")) saveFinanceBudget(event); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-pm-delete-task]"); if (button) deleteProjectManagerTask(button); });
