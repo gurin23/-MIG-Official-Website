@@ -1242,9 +1242,9 @@ function setView(name) {
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
   if (name === "projects") loadProjects();
-  if (name === "organisation" || name === "departments") loadDepartments();
+  if ((name === "organisation" || name === "departments") && (isFounder || isOrgAdmin)) loadDepartments();
   if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
-  if (name === "resources") loadResources();
+  if (name === "resources" && (isFounder || isOrgAdmin)) loadResources();
   if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
