@@ -82,3 +82,10 @@ test("Viewer organisation directory reads published department summaries, not th
   assert.match(source, /collection\(db,"publicContent"\),where\("published","==",true\)/);
   assert.match(source, /item\.type === "department"/);
 });
+
+test("Department Director task oversight uses a trusted department-scoped callable", () => {
+  assert.match(source, /currentRole === "department_director" && name === "department-tasks"/);
+  assert.match(source, /listDepartmentTasks/);
+  assert.match(source, /data-refresh-department-tasks/);
+  assert.match(source, /Tasks are scoped to projects linked to your assigned department/);
+});
