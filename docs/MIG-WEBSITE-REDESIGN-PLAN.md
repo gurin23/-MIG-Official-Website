@@ -69,7 +69,7 @@ The follow-up branch must remain unmerged and undeployed until the owner has rev
 
 The review-only branch `feature/mig-complete-workspaces-2026` addresses additional page-level gaps without changing Firestore rules or adding collections:
 
-- Department Directors now have a dedicated Department Members page backed by a trusted callable. The callable verifies the signed-in user's active Department Director profile, resolves the assigned department server-side, returns only active members in that department, and excludes email/private profile fields.
+- Department Directors now have dedicated Department Members and Department Tasks pages backed by trusted callables. The callables verify the signed-in user's active Department Director profile, resolve the assigned department server-side, scope members and tasks to that department, and exclude private employee profile fields.
 - The Viewer Organisation Directory now reads published department summaries from `publicContent` instead of incorrectly requiring the Viewer to have a personal department assignment.
 - Navigation tests cover both behaviours, and Functions emulator integration tests cover department scoping and denial for non-directors.
 
