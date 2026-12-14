@@ -123,6 +123,14 @@ function renderFounderNavigation() {
   ).join("");
   nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active",item.dataset.view === currentView));
 }
+function founderRelatedNavigation(name) {
+  const group = FOUNDER_NAVIGATION.find(([,items]) => items.some(([viewId]) => viewId === name));
+  const related = (group?.[1] || []).filter(([viewId]) => viewId !== name && viewId !== "sign-out").slice(0,4);
+  if (!related.length) return "";
+  return '<nav class="role-page-shortcuts" aria-label="Related Founder Office pages"><span class="eyebrow">RELATED FOUNDER OFFICE PAGES</span>' +
+    related.map(([viewId,label]) => '<button type="button" class="role-page-shortcut" data-view="' + escapeHtml(viewId) + '">' + escapeHtml(label) + '<span aria-hidden="true">↗</span></button>').join("") +
+    '</nav>';
+}
 function ensureFounderModuleView(name) {
   const config = FOUNDER_MODULES[name];
   if (!config) return null;
@@ -134,7 +142,7 @@ function ensureFounderModuleView(name) {
   view.className = "view";
   view.id = "view-" + name;
   if (name === "financial-overview") {
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div><div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div>' + founderRelatedNavigation(name) + '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
     host.append(view);
     return view;
   }
