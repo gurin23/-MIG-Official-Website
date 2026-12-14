@@ -123,6 +123,14 @@ function renderFounderNavigation() {
   ).join("");
   nav.querySelectorAll("[data-view]").forEach(item => item.classList.toggle("active",item.dataset.view === currentView));
 }
+function founderRelatedNavigation(name) {
+  const group = FOUNDER_NAVIGATION.find(([,items]) => items.some(([viewId]) => viewId === name));
+  const related = (group?.[1] || []).filter(([viewId]) => viewId !== name && viewId !== "sign-out").slice(0,4);
+  if (!related.length) return "";
+  return '<nav class="role-page-shortcuts" aria-label="Related Founder Office pages"><span class="eyebrow">RELATED FOUNDER OFFICE PAGES</span>' +
+    related.map(([viewId,label]) => '<button type="button" class="role-page-shortcut" data-view="' + escapeHtml(viewId) + '">' + escapeHtml(label) + '<span aria-hidden="true">↗</span></button>').join("") +
+    '</nav>';
+}
 function ensureFounderModuleView(name) {
   const config = FOUNDER_MODULES[name];
   if (!config) return null;
@@ -134,7 +142,7 @@ function ensureFounderModuleView(name) {
   view.className = "view";
   view.id = "view-" + name;
   if (name === "financial-overview") {
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div><div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div>' + founderRelatedNavigation(name) + '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
     host.append(view);
     return view;
   }
@@ -151,6 +159,7 @@ function ensureFounderModuleView(name) {
       '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
       '<button class="primary-link" type="submit">Save to MIG records</button></form>';
   view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>' + escapeHtml(config.title) + '</h1><p class="muted">' + escapeHtml(config.description) + '</p></div>' +
+    founderRelatedNavigation(name) +
     recordForm +
     '<div class="module-toolbar"><h2>Saved records</h2><button class="primary-link" type="button" data-refresh-founder-records="' + escapeHtml(name) + '">Refresh</button></div>' +
     '<div class="module-list" data-founder-record-list="' + escapeHtml(name) + '"><div class="surface empty-state">Loading records…</div></div>';
@@ -401,7 +410,18 @@ const ROLE_PAGE_EXPERIENCES = {
   "employee:leave-requests": {eyebrow:"STAFF SERVICES",title:"My leave requests",description:"Submit a leave request and follow its status. Your account can access only requests you submitted.",steps:["Choose the leave type and requested dates","Provide a concise reason for the request","Track the decision in your personal leave register"],panelTitle:"Your leave history"},
   "employee:resources": {eyebrow:"LEARNING & REFERENCE",title:"Organisation resources",description:"Find published learning materials and shared reference documents available to MIG members.",steps:["Browse available published resources","Open the reference material relevant to your assignment","Ask your department lead about missing materials"],panelTitle:"Shared learning materials"},
   "viewer:organisation": {eyebrow:"ORGANISATION DIRECTORY",title:"MIG organisation information",description:"Review the organisation information your account is authorised to access.",steps:["Review available department information","Use published organisational descriptions as reference","Request additional access through the appropriate lead"],panelTitle:"Available organisation records"},
-  "viewer:resources": {eyebrow:"PUBLISHED LIBRARY",title:"Shared resources",description:"Read published documents and learning materials made available to your account.",steps:["Review the published material list","Open an approved resource link","Use the relevant MIG contact for access questions"],panelTitle:"Published resources"}
+  "viewer:resources": {eyebrow:"PUBLISHED LIBRARY",title:"Shared resources",description:"Read published documents and learning materials made available to your account.",steps:["Review the published material list","Open an approved resource link","Use the relevant MIG contact for access questions"],panelTitle:"Published resources"},
+
+  "admin:overview": {eyebrow:"ADMINISTRATIVE CONTROL",title:"Administrator overview",description:"A delegated operations dashboard for reviewing the organisation directory and project register without exercising Founder-only authority.",steps:["Review the department and project registers","Check operational announcements and internal communication","Escalate membership authority and privileged changes to the Founder"],panelTitle:"Organisation operations"},
+  "admin:departments": {eyebrow:"ORGANISATION STRUCTURE",title:"Department register",description:"Review the approved departments and their published organisational information.",steps:["Review department names and descriptions","Open a department record to understand its remit","Route structural changes through the Founder-controlled process"],panelTitle:"Approved departments"},
+  "admin:projects": {eyebrow:"DELIVERY PORTFOLIO",title:"Project register",description:"Review project records and their recorded status across the organisation.",steps:["Review project titles, status and ownership","Identify records that require operational follow-up","Keep project creation and membership changes within the authorised workflow"],panelTitle:"Organisation projects"},
+  "admin:resources": {eyebrow:"KNOWLEDGE LIBRARY",title:"Resource library",description:"Review shared resources available to the Administrator role.",steps:["Browse published documents and materials","Check that a resource is relevant to the organisation","Escalate changes to official records through the proper authority"],panelTitle:"Published resources"},
+  "admin:announcements": {eyebrow:"ORGANISATION COMMUNICATION",title:"Announcements",description:"Read and manage the organisation updates available to your delegated administrator access.",steps:["Review the latest published updates","Check the audience and relevance of each notice","Use the approved announcement workflow for authorised publishing"],panelTitle:"Organisation updates"},
+  "admin:chat": {eyebrow:"INTERNAL COMMUNICATION",title:"Administrator communications",description:"Coordinate operational matters through MIG's internal communication workspace.",steps:["Review your available conversations","Keep messages relevant to authorised MIG work","Avoid sharing sensitive records outside approved channels"],panelTitle:"Your conversations"},
+  "department_director:overview": {eyebrow:"DEPARTMENT LEADERSHIP",title:"Department operations dashboard",description:"A focused view of your assigned department, linked projects and the delivery information currently available to your account.",steps:["Confirm your department profile and objectives","Review projects linked to your department","Check task visibility and coordinate follow-up with project leads"],panelTitle:"Department delivery overview"},
+  "project_manager:chat": {eyebrow:"PROJECT COLLABORATION",title:"Project team communication",description:"Coordinate delivery conversations with the people and groups available to your account.",steps:["Review project-related conversations","Share concise delivery updates and blockers","Keep decisions and assignments recorded in the approved project workflow"],panelTitle:"Project conversations"},
+  "employee:chat": {eyebrow:"TEAM COLLABORATION",title:"Internal communications",description:"Use approved MIG communication channels to coordinate assigned work and ask for clarification.",steps:["Review conversations relevant to your work","Share progress updates with the appropriate team","Keep confidential information within authorised channels"],panelTitle:"Your conversations"},
+  "viewer:announcements": {eyebrow:"PUBLISHED UPDATES",title:"MIG announcements",description:"Read organisation announcements published for your read-only access level.",steps:["Review current organisation updates","Check dates and intended audiences","Contact the appropriate MIG lead if you need clarification"],panelTitle:"Published announcements"}
 };
 
 function ensureRolePageView(name) {
@@ -555,6 +575,14 @@ function ensureRolePageView(name) {
 
   const pageExperience = ROLE_PAGE_EXPERIENCES[currentRole + ":" + name] || null;
   const pagePurpose = pageExperience?.description || purpose;
+  const relatedItems = (groups.find(([,items]) => items.some(([viewId]) => viewId === name))?.[1] || [])
+    .filter(([viewId]) => viewId !== name && viewId !== "sign-out")
+    .slice(0, 4);
+  const relatedLinks = relatedItems.length
+    ? '<nav class="role-page-shortcuts" aria-label="Related workspace pages"><span class="eyebrow">RELATED IN THIS WORKSPACE</span>' +
+      relatedItems.map(([viewId,viewLabel]) => '<button type="button" class="role-page-shortcut" data-view="' + safe(viewId) + '">' + safe(viewLabel) + '<span aria-hidden="true">↗</span></button>').join("") +
+      '</nav>'
+    : "";
   const moduleSteps = {
     admin:["Review the records visible to your administrator access","Confirm the scope and status of the selected module","Escalate Founder-only decisions through the Founder workspace"],
     department_director:["Review your assigned department and its project register","Track project status and identify delivery follow-up","Escalate requests to create projects or change assignments through authorised administration"],
@@ -633,6 +661,7 @@ function ensureRolePageView(name) {
   const leavePanel = name === "leave-requests" ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">STAFF SERVICES</span><h2>' + (currentRole === "hr_manager" ? "Leave request register" : "My leave requests") + '</h2><p class="muted">' + (currentRole === "hr_manager" ? "Review requests submitted by MIG employees. Only HR and the Founder can access the organisation-wide register." : "Submit a request and follow its decision. You can access only requests submitted by your account.") + '</p></div><span class="role-workbench-count" id="leaveRequestCount">—</span></div>' + (currentRole === "employee" ? '<form id="leaveRequestForm" class="module-form"><h3>Submit a leave request</h3><label for="leaveType">Leave type</label><select id="leaveType" name="leaveType" required><option value="">Choose leave type</option><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="emergency">Emergency</option></select><label for="leaveStart">Start date</label><input id="leaveStart" name="startDate" type="date" required><label for="leaveEnd">End date</label><input id="leaveEnd" name="endDate" type="date" required><label for="leaveReason">Reason (do not include unnecessary medical details)</label><textarea id="leaveReason" name="reason" rows="3" maxlength="1000" required></textarea><button class="primary-link" type="submit">Submit leave request</button></form>' : '') + '<div id="leaveRequestList" class="role-workbench-list"><div class="empty-state">Loading leave requests…</div></div></section>' : '';
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
+    relatedLinks +
     pageBlueprintPanel +
     '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>' +
     (managementDashboard ? primaryPanel : '<div class="role-workbench-grid">' + primaryPanel + leavePanel + '</div>') +
