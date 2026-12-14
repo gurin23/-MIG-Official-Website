@@ -57,7 +57,8 @@ Some menu destinations are information or workflow shells because their dedicate
 
 - PR #88 remains a draft and targets `main`.
 - The branch has not been merged and no production deployment has been initiated.
-- GitHub Actions security/syntax and Firestore-rules workflows are running against the current branch head; their final results must be checked before the work is considered verified.
+- The latest branch head passed the GitHub Actions security/syntax validation and Firestore-rules emulator test workflows.
+- Browser QA is not available through the repository connector and remains outstanding; the automated checks do not replace role-by-role visual and interaction testing.
 - Manual browser checks are still required for Founder, Administrator, Department Director, Project Manager, HR Manager, Finance Manager, Employee and Viewer accounts, including narrow mobile layouts and denied-access cases.
 - No Firestore rules have been loosened and no new third-party runtime dependencies have been added.
 
