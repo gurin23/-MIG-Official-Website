@@ -1,6 +1,6 @@
 # MIG Role Workspace Rebuild — Implementation Plan
 
-Status: Approved working plan; implementation and verification are still pending.
+Status: Implementation in progress on `feature/mig-complete-workspaces-2026`; automated verification and browser acceptance are pending.
 Target: Modern Innovation Group workspace
 Principle: A navigation item is not complete merely because it has a page title. Every module must have a real, role-scoped data source and a working, permission-checked action or be clearly marked read-only/not yet released.
 
@@ -128,6 +128,16 @@ A module is complete only when all applicable criteria pass:
 - Automated tests cover normal, boundary and denied-access cases.
 - Existing workflows continue to pass regression tests.
 
-## 6. Current release boundary
+## 6. Follow-up implementation record
+
+The follow-up branch currently includes:
+- A secure `listDepartmentMembers` callable for Department Directors. It checks the caller's active profile and assigned department on the server, returns active department members only, and omits email/private profile fields.
+- A dedicated Department Members UI with a truthful loading, empty and error state plus refresh control.
+- A Viewer Organisation Directory query that reads only published department summaries from `publicContent`.
+- Navigation assertions and Functions emulator integration tests for the scoped directory and non-director denial.
+
+No Firestore rules or existing collections were changed for these two fixes. The new callable and workspace UI must be released together. Automated CI and browser QA are not yet complete.
+
+## 7. Current release boundary
 
 This document is a plan, not evidence that the listed features have been implemented. The current live workspace must continue to identify unavailable workflows honestly until each is built, tested and deployed. No production deployment is authorized by this planning document alone.
