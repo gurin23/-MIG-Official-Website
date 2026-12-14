@@ -66,6 +66,21 @@ async function callDepartmentDirectory(token) {
   return { status: response.status, body: await response.json() };
 }
 
+async function callDepartmentTasks(token) {
+  const response = await fetch(
+    `http://127.0.0.1:5001/${PROJECT_ID}/${REGION}/listDepartmentTasks`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ data: {} })
+    }
+  );
+  return { status: response.status, body: await response.json() };
+}
+
 async function assertAudit(kind, id, action, actor = administrator) {
   const snapshot = await db.collection("auditLogs")
     .where("targetType", "==", kind)
@@ -117,6 +132,20 @@ before(async () => {
     uid: "other-department-member", email: "private2@example.test", displayName: "Other Department Member",
     status: "active", role: "employee", departmentId: "finance"
   });
+  await db.collection("projects").doc("engineering-project").set({
+    title: "Engineering Project", departmentId: "engineering", teamUids: [director.uid]
+  });
+  await db.collection("projects").doc("finance-project").set({
+    title: "Finance Project", departmentId: "finance", teamUids: ["other-department-member"]
+  });
+  await db.collection("tasks").doc("engineering-department-task").set({
+    title: "Engineering delivery task", description: "Scoped task", projectId: "engineering-project",
+    projectTitle: "Engineering Project", assigneeUids: ["engineering-member"], status: "in_progress", dueDate: "2026-12-20"
+  });
+  await db.collection("tasks").doc("finance-department-task").set({
+    title: "Finance private task", description: "Out of scope", projectId: "finance-project",
+    projectTitle: "Finance Project", assigneeUids: ["other-department-member"], status: "open", dueDate: "2026-12-21"
+  });
 });
 
 after(async () => {
@@ -136,6 +165,20 @@ test("Department Director directory returns only active members from the directo
   assert.deepEqual(names, ["Department Director", "Engineering Member"]);
   assert.equal(result.body.result.members.some((item) => "email" in item), false);
   assert.equal(result.body.result.members.some((item) => item.displayName === "Other Department Member"), false);
+});
+
+test("Department Director task oversight returns only tasks linked to department projects", async () => {
+  const result = await callDepartmentTasks(directorToken);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.result.departmentId, "engineering");
+  assert.equal(result.body.result.projectCount, 1);
+  assert.deepEqual(result.body.result.tasks.map((item) => item.id), ["engineering-department-task"]);
+  assert.equal(result.body.result.tasks[0].projectTitle, "Engineering Project");
+});
+
+test("Non-directors cannot call department task oversight", async () => {
+  const result = await callDepartmentTasks(memberToken);
+  assert.equal(result.status, 403, JSON.stringify(result.body));
 });
 
 test("Non-directors cannot call the department member directory", async () => {
