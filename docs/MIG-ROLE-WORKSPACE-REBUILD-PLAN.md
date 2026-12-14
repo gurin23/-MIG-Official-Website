@@ -134,9 +134,9 @@ The follow-up branch currently includes:
 - A secure `listDepartmentMembers` callable for Department Directors. It checks the caller's active profile and assigned department on the server, returns active department members only, and omits email/private profile fields.
 - A dedicated Department Members UI with a truthful loading, empty and error state plus refresh control.
 - A Viewer Organisation Directory query that reads only published department summaries from `publicContent`.
-- Navigation assertions and Functions emulator integration tests for the scoped directory and non-director denial.
+- Navigation assertions and Functions emulator integration tests for member/task scoping and non-director denial.
 
-No Firestore rules or existing collections were changed for these two fixes. The new callable and workspace UI must be released together. Automated CI and browser QA are not yet complete.
+No Firestore rules or existing collections were changed for these fixes. The new callable and workspace UI must be released together. Automated CI and browser QA are not yet complete.
 
 ## 7. Current release boundary
 
