@@ -123,6 +123,40 @@ exports.createMyPendingProfile = onCall({ region: REGION, cors: ["https://modern
   return { status: result.data().status || "pending" };
 });
 
+exports.listDepartmentMembers = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
+  const caller = requireUser(request);
+  const profileSnap = await db.collection("userProfiles").doc(caller.uid).get();
+  const profile = profileSnap.exists ? profileSnap.data() : null;
+  if (!profile || profile.status !== "active" || profile.role !== "department_director") {
+    throw new HttpsError("permission-denied", "Active Department Director access is required.");
+  }
+  const departmentId = String(profile.departmentId || "").trim();
+  if (!departmentId || departmentId.length > 128) {
+    throw new HttpsError("failed-precondition", "Your account does not have an assigned department.");
+  }
+  const departmentSnap = await db.collection("departments").doc(departmentId).get();
+  if (!departmentSnap.exists || departmentSnap.data().active === false) {
+    throw new HttpsError("failed-precondition", "Your assigned department is unavailable.");
+  }
+  const membersSnap = await db.collection("userProfiles")
+    .where("departmentId", "==", departmentId)
+    .limit(100)
+    .get();
+  const members = membersSnap.docs
+    .filter((doc) => doc.data().status === "active")
+    .map((doc) => ({
+      uid: doc.id,
+      displayName: String(doc.data().displayName || "MIG member").slice(0, 120),
+      role: String(doc.data().role || "unassigned").slice(0, 40)
+    }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  return {
+    departmentId,
+    departmentName: String(departmentSnap.data().name || departmentSnap.data().title || "Department").slice(0, 120),
+    members
+  };
+});
+
 exports.listMembers = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   await requireFounder(request);
   const snap = await db.collection("userProfiles").orderBy("createdAt", "desc").limit(100).get();
