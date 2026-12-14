@@ -1931,6 +1931,7 @@ async function loadProjects() {
     $("projectsRestricted").hidden = false;
     return;
   }
+  await loadDepartments();
   $("projectsRestricted").hidden = true;
   $("projectsManager").hidden = false;
   if (projectsUnsubscribe) projectsUnsubscribe();
@@ -1954,6 +1955,7 @@ function resetProjectEditor() {
   editingProjectId = null;
   editingProjectTeamUids = [];
   $("projectForm").reset();
+  renderProjectDepartmentOptions();
   selectedProjectTeamUids.clear();
   renderProjectMemberPicker();
   $("projectForm").querySelector("h2").textContent = "Create a project";
@@ -1971,6 +1973,7 @@ async function editProject(id) {
     editingProjectTeamUids = Array.isArray(data.teamUids) ? [...data.teamUids] : [];
     $("projectTitle").value = String(data.title || "");
     $("projectSummary").value = String(data.summary || "");
+    renderProjectDepartmentOptions(String(data.departmentId || ""), String(data.departmentName || ""));
     $("projectDiscipline").value = data.discipline || "other";
     $("projectDiscipline").dispatchEvent(new Event("change",{bubbles:true}));
     setProjectTeamSelection(Array.isArray(data.teamUids) ? data.teamUids : []);
@@ -2007,13 +2010,15 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
+  const departmentId = $("projectDepartment")?.value || "";
+  const assignedDepartment = departments.find(item => item.id === departmentId);
   const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
   if (isFounder && memberDirectoryState !== "ready") { showMessage("The approved member directory is still loading or unavailable. Wait for it to load before saving a project team."); return; }
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    const payload = {title,summary,status,discipline,teamUids,updatedAt:serverTimestamp()};
+    const payload = {title,summary,status,discipline,teamUids,departmentId:departmentId || null,departmentName:assignedDepartment?.name || "",updatedAt:serverTimestamp()};
     if (isFounder) {
       payload.teamRoster = teamUids.map(uid => {
         const member = memberCache.find(item => item.uid === uid);
@@ -2142,6 +2147,21 @@ async function deleteOrganisationRecord(kind, id) {
     showMessage(error.message || "The record could not be deleted.");
   }
 }
+function renderProjectDepartmentOptions(selectedId = "", selectedName = "") {
+  const select = $("projectDepartment");
+  if (!select) return;
+  const options = ['<option value="">No department assignment</option>'];
+  const activeDepartments = Array.isArray(departments) ? departments : [];
+  activeDepartments.forEach(item => {
+    options.push('<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + '</option>');
+  });
+  if (selectedId && !activeDepartments.some(item => item.id === selectedId)) {
+    options.push('<option value="' + escapeHtml(selectedId) + '">' + escapeHtml(selectedName || "Previously assigned department") + '</option>');
+  }
+  select.innerHTML = options.join("");
+  select.value = selectedId || "";
+}
+
 async function loadDepartments() {
   const target = $("departmentList");
   if (!db) return;
@@ -2187,6 +2207,7 @@ async function loadDepartments() {
       const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
       items = snap.docs.map(item => ({id:item.id,...item.data()})).filter(item => item.type === "department");
     }
+    renderProjectDepartmentOptions($("projectDepartment")?.value || "");
     items.sort((a,b) => String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
     renderPublishedCards(target,items,"No departments available","The organisation directory has no department records yet.","department");
   } catch (error) {
