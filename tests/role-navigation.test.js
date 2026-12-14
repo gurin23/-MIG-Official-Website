@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../workspace/app.js", import.meta.url), "utf8");
+const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.meta.url), "utf8");
 
 test("operational-role sidebar destinations use role-scoped page IDs", () => {
   assert.match(source, /const roleViewId = "view-role-" \+ currentRole \+ "-" \+ name/);
@@ -68,4 +69,32 @@ test("page workbench distinguishes purpose, live capability and access boundary"
   assert.match(source, /LIVE CAPABILITY/);
   assert.match(source, /ACCESS BOUNDARY/);
   assert.match(source, /pageBlueprint\.status/);
+});
+
+test("Department Director member directory uses a trusted department-scoped callable", () => {
+  assert.match(source, /currentRole === "department_director" && name === "department-members"/);
+  assert.match(source, /listDepartmentMembers/);
+  assert.match(source, /data-refresh-department-members/);
+  assert.match(source, /Personal email addresses and private profile fields are not exposed/);
+});
+
+test("Viewer organisation directory reads published department summaries, not the viewer's own department", () => {
+  assert.match(source, /currentRole === "viewer" && name === "organisation"/);
+  assert.match(source, /collection\(db,"publicContent"\),where\("published","==",true\)/);
+  assert.match(source, /item\.type === "department"/);
+});
+
+test("Department Director task oversight uses a trusted department-scoped callable", () => {
+  assert.match(source, /currentRole === "department_director" && name === "department-tasks"/);
+  assert.match(source, /listDepartmentTasks/);
+  assert.match(source, /data-refresh-department-tasks/);
+  assert.match(source, /Tasks are scoped to projects linked to your assigned department/);
+});
+
+test("project editor assigns records to departments for Director workspaces", () => {
+  assert.match(workspaceHtml, /id="projectDepartment"/);
+  assert.match(source, /function renderProjectDepartmentOptions/);
+  assert.match(source, /departmentId:departmentId \|\| null/);
+  assert.match(source, /departmentName:assignedDepartment\?\.name \|\| ""/);
+  assert.match(source, /Department: \$\{escapeHtml\(project\.departmentName \|\| "Unassigned"\)\}/);
 });

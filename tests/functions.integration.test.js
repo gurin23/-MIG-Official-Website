@@ -15,9 +15,11 @@ let db;
 let administrator;
 let founder;
 let member;
+let director;
 let administratorToken;
 let founderToken;
 let memberToken;
+let directorToken;
 
 async function createIdentity(email) {
   const user = await auth.createUser({ email, password: PASSWORD, emailVerified: true });
@@ -49,6 +51,36 @@ async function callDelete(token, data) {
   return { status: response.status, body: await response.json() };
 }
 
+async function callDepartmentDirectory(token) {
+  const response = await fetch(
+    `http://127.0.0.1:5001/${PROJECT_ID}/${REGION}/listDepartmentMembers`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ data: {} })
+    }
+  );
+  return { status: response.status, body: await response.json() };
+}
+
+async function callDepartmentTasks(token) {
+  const response = await fetch(
+    `http://127.0.0.1:5001/${PROJECT_ID}/${REGION}/listDepartmentTasks`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ data: {} })
+    }
+  );
+  return { status: response.status, body: await response.json() };
+}
+
 async function assertAudit(kind, id, action, actor = administrator) {
   const snapshot = await db.collection("auditLogs")
     .where("targetType", "==", kind)
@@ -66,9 +98,11 @@ before(async () => {
   administrator = await createIdentity("admin-delete@example.test");
   founder = await createIdentity("ibrahimgurinmuhammad@gmail.com");
   member = await createIdentity("member-delete@example.test");
+  director = await createIdentity("director-members@example.test");
   administratorToken = administrator.token;
   founderToken = founder.token;
   memberToken = member.token;
+  directorToken = director.token;
   await db.collection("admins").doc(administrator.uid).set({
     active: true,
     email: "admin-delete@example.test",
@@ -85,13 +119,71 @@ before(async () => {
     status: "active",
     role: "employee"
   });
+  await db.collection("departments").doc("department-directory-test").set({ name: "Directory Test Department", active: true });
+  await db.collection("userProfiles").doc(director.uid).set({
+    uid: director.uid, email: "director-members@example.test", displayName: "Department Director",
+    status: "active", role: "department_director", departmentId: "department-directory-test"
+  });
+  await db.collection("userProfiles").doc("directory-test-member").set({
+    uid: "directory-test-member", email: "private@example.test", displayName: "Directory Test Member",
+    status: "active", role: "employee", departmentId: "department-directory-test"
+  });
+  await db.collection("userProfiles").doc("other-department-member").set({
+    uid: "other-department-member", email: "private2@example.test", displayName: "Other Department Member",
+    status: "active", role: "employee", departmentId: "finance"
+  });
+  await db.collection("projects").doc("directory-test-project").set({
+    title: "Directory Test Project", departmentId: "department-directory-test", teamUids: [director.uid]
+  });
+  await db.collection("projects").doc("finance-project").set({
+    title: "Finance Project", departmentId: "finance", teamUids: ["other-department-member"]
+  });
+  await db.collection("tasks").doc("directory-test-task").set({
+    title: "Directory delivery task", description: "Scoped task", projectId: "directory-test-project",
+    projectTitle: "Directory Test Project", assigneeUids: ["directory-test-member"], status: "in_progress", dueDate: "2026-12-20"
+  });
+  await db.collection("tasks").doc("finance-department-task").set({
+    title: "Finance private task", description: "Out of scope", projectId: "finance-project",
+    projectTitle: "Finance Project", assigneeUids: ["other-department-member"], status: "open", dueDate: "2026-12-21"
+  });
 });
 
 after(async () => {
   if (administrator?.uid) await auth.deleteUser(administrator.uid).catch(() => {});
   if (founder?.uid) await auth.deleteUser(founder.uid).catch(() => {});
   if (member?.uid) await auth.deleteUser(member.uid).catch(() => {});
+  if (director?.uid) await auth.deleteUser(director.uid).catch(() => {});
   if (app) await deleteApp(app);
+});
+
+test("Department Director directory returns only active members from the director's assigned department", async () => {
+  const result = await callDepartmentDirectory(directorToken);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.result.departmentId, "department-directory-test");
+  assert.equal(result.body.result.departmentName, "Directory Test Department");
+  const names = result.body.result.members.map((item) => item.displayName);
+  assert.deepEqual(names, ["Department Director", "Directory Test Member"]);
+  assert.equal(result.body.result.members.some((item) => "email" in item), false);
+  assert.equal(result.body.result.members.some((item) => item.displayName === "Other Department Member"), false);
+});
+
+test("Department Director task oversight returns only tasks linked to department projects", async () => {
+  const result = await callDepartmentTasks(directorToken);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.result.departmentId, "department-directory-test");
+  assert.equal(result.body.result.projectCount, 1);
+  assert.deepEqual(result.body.result.tasks.map((item) => item.id), ["directory-test-task"]);
+  assert.equal(result.body.result.tasks[0].projectTitle, "Directory Test Project");
+});
+
+test("Non-directors cannot call department task oversight", async () => {
+  const result = await callDepartmentTasks(memberToken);
+  assert.equal(result.status, 403, JSON.stringify(result.body));
+});
+
+test("Non-directors cannot call the department member directory", async () => {
+  const result = await callDepartmentDirectory(memberToken);
+  assert.equal(result.status, 403, JSON.stringify(result.body));
 });
 
 test("Administrator can permanently delete an unreferenced project and the operation is audited", async () => {

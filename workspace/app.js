@@ -487,6 +487,20 @@ function ensureRolePageView(name) {
   view.dataset.rolePageKey = currentRole + ":" + name;
   view.setAttribute("aria-label", roleName + " — " + label);
 
+  if (currentRole === "department_director" && name === "department-members") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">DEPARTMENT LEADERSHIP · TEAM DIRECTORY</div><h1>Department Members</h1><p class="muted">A limited directory of active members assigned to your own department. Personal email addresses and private profile fields are not exposed.</p></div>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">YOUR ASSIGNED DEPARTMENT</span><h2 id="directorMembersDepartment">Loading department…</h2><p class="muted">Only active members in your assigned department are listed.</p></div><span class="role-workbench-count" id="directorMembersCount">—</span></div><div id="directorDepartmentMembers" class="role-workbench-list"><div class="empty-state">Loading department members…</div></div><button class="primary-link" type="button" data-refresh-department-members>Refresh directory</button></section>';
+    host.append(view);
+    return view;
+  }
+
+  if (currentRole === "department_director" && name === "department-tasks") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">DEPARTMENT DELIVERY · TASK OVERSIGHT</div><h1>Department Tasks</h1><p class="muted">Read-only delivery visibility for tasks linked to projects assigned to your department. Task ownership and project membership remain controlled by their authorised workflows.</p></div>' +
+      '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">DEPARTMENT DELIVERY REGISTER</span><h2 id="directorTasksDepartment">Loading department…</h2><p class="muted">Tasks are scoped to projects linked to your assigned department.</p></div><span class="role-workbench-count" id="directorDepartmentTaskCount">—</span></div><p class="muted" id="directorDepartmentProjectCount">Loading project scope…</p><div id="directorDepartmentTasks" class="role-workbench-list"><div class="empty-state">Loading department tasks…</div></div><button class="primary-link" type="button" data-refresh-department-tasks>Refresh task register</button></section>';
+    host.append(view);
+    return view;
+  }
+
   if (currentRole === "hr_manager" && (name === "overview" || name === "workforce-overview")) {
     const prefix = name === "overview" ? "hrOverview" : "hrWorkforce";
     const heading = name === "overview" ? "HR Management Dashboard" : "Workforce Overview";
@@ -973,6 +987,78 @@ async function loadHRWorkforceOverview() {
   }
 }
 
+async function loadDepartmentMembers() {
+  if (currentRole !== "department_director" || !auth?.currentUser) return;
+  const target = $("directorDepartmentMembers");
+  const departmentLabel = $("directorMembersDepartment");
+  const count = $("directorMembersCount");
+  if (!target) return;
+  target.innerHTML = '<div class="empty-state">Loading your department directory…</div>';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/listDepartmentMembers", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ data: {} })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload.error) {
+      throw new Error(payload.error?.message || "The secure department directory could not be loaded.");
+    }
+    const result = payload.result || {};
+    if (departmentLabel) departmentLabel.textContent = String(result.departmentName || "Your department");
+    const members = Array.isArray(result.members) ? result.members : [];
+    if (count) count.textContent = String(members.length);
+    target.innerHTML = members.length ? members.map(member =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(member.displayName || "MIG member") + '</h3><small>' +
+      escapeHtml(String(member.role || "Unassigned").replaceAll("_", " ")) + '</small></div><span class="badge">Active</span></article>'
+    ).join("") : '<div class="empty-state"><h3>No active members found</h3><p>Active members assigned to your department will appear here.</p></div>';
+  } catch (error) {
+    console.error("Department member directory failed:", error);
+    if (departmentLabel) departmentLabel.textContent = "Directory unavailable";
+    if (count) count.textContent = "—";
+    target.innerHTML = '<div class="empty-state"><h3>Department directory unavailable</h3><p>' + escapeHtml(error.message || "Check your Department Director access and try again.") + '</p></div>';
+  }
+}
+
+async function loadDepartmentTasks() {
+  if (currentRole !== "department_director" || !auth?.currentUser) return;
+  const target = $("directorDepartmentTasks");
+  const departmentLabel = $("directorTasksDepartment");
+  const count = $("directorDepartmentTaskCount");
+  const projectCount = $("directorDepartmentProjectCount");
+  if (!target) return;
+  target.innerHTML = '<div class="empty-state">Loading department delivery records…</div>';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/listDepartmentTasks", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ data: {} })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload.error) {
+      throw new Error(payload.error?.message || "The secure department task register could not be loaded.");
+    }
+    const result = payload.result || {};
+    if (departmentLabel) departmentLabel.textContent = String(result.departmentName || "Your department");
+    const tasks = Array.isArray(result.tasks) ? result.tasks : [];
+    if (count) count.textContent = String(tasks.length);
+    if (projectCount) projectCount.textContent = String(Number(result.projectCount) || 0) + " linked project(s) in scope";
+    target.innerHTML = tasks.length ? tasks.map(task =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(task.title || "Untitled task") + '</h3><p>' + escapeHtml(task.description || "No task description provided.") + '</p><small>' +
+      escapeHtml(task.projectTitle || "Project") + ' · ' + escapeHtml(String(task.status || "open").replaceAll("_", " ")) +
+      ' · Due: ' + escapeHtml(task.dueDate || "Not set") + ' · ' + escapeHtml(String(task.assigneeCount || 0)) + ' assignee(s)</small></div></article>'
+    ).join("") : '<div class="empty-state"><h3>No department tasks yet</h3><p>Tasks attached to projects in your department will appear here.</p></div>';
+  } catch (error) {
+    console.error("Department task register failed:", error);
+    if (departmentLabel) departmentLabel.textContent = "Task register unavailable";
+    if (count) count.textContent = "—";
+    if (projectCount) projectCount.textContent = "";
+    target.innerHTML = '<div class="empty-state"><h3>Department tasks unavailable</h3><p>' + escapeHtml(error.message || "Check your Department Director access and try again.") + '</p></div>';
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
@@ -1100,7 +1186,15 @@ async function loadRolePageWorkbench(name) {
   if (needsDepartments && departmentTarget) {
   try {
     const departmentId = currentProfile?.departmentId;
-    if (adminAccess) {
+    if (currentRole === "viewer" && name === "organisation") {
+      const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+      const publishedDepartments = snap.docs.map(item => ({id:item.id,...item.data()}))
+        .filter(item => item.type === "department")
+        .sort((a,b) => String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
+      departmentTarget.innerHTML = publishedDepartments.length
+        ? publishedDepartments.map(item => '<article class="role-work-item"><div><h3>' + escapeHtml(item.title || item.name || "Department") + '</h3><p>' + escapeHtml(item.summary || "No department description has been published.") + '</p></div><small>Published department</small></article>').join("")
+        : '<div class="empty-state"><h3>No published departments yet</h3><p>The organisation directory will show departments once they are published by an authorised administrator.</p></div>';
+    } else if (adminAccess) {
       const snap = await getDocs(query(collection(db,"departments"),limit(50)));
       const rows = snap.docs.map(item => ({id:item.id,...item.data()}));
       if (name === "overview" && $("adminDepartmentTotal")) $("adminDepartmentTotal").textContent = String(rows.length);
@@ -1191,10 +1285,12 @@ function setView(name) {
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
+  if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
+  if (currentRole === "department_director" && name === "department-tasks") loadDepartmentTasks();
   if (name === "projects") loadProjects();
-  if (name === "organisation" || name === "departments") loadDepartments();
+  if ((name === "organisation" || name === "departments") && (isFounder || isOrgAdmin)) loadDepartments();
   if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
-  if (name === "resources") loadResources();
+  if (name === "resources" && (isFounder || isOrgAdmin)) loadResources();
   if (name === "operations") { loadTasks(); loadCalendarEvents(); renderTaskAssigneePicker(); }
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
@@ -1821,7 +1917,7 @@ function renderProjects(projects) {
     const teamUids = Array.isArray(project.teamUids) ? project.teamUids : [];
     const teamNames = teamUids.map(uid => memberCache.find(member => member.uid === uid)?.displayName || memberCache.find(member => member.uid === uid)?.email || `Member ${uid.slice(0,8)}…`);
     return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
-      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
+      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Department: ${escapeHtml(project.departmentName || "Unassigned")}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
       <p class="muted project-team-summary"><strong>Team (${teamUids.length}):</strong> ${escapeHtml(teamNames.join(", ") || "No members assigned")}</p>
@@ -1835,6 +1931,7 @@ async function loadProjects() {
     $("projectsRestricted").hidden = false;
     return;
   }
+  await loadDepartments();
   $("projectsRestricted").hidden = true;
   $("projectsManager").hidden = false;
   if (projectsUnsubscribe) projectsUnsubscribe();
@@ -1858,6 +1955,7 @@ function resetProjectEditor() {
   editingProjectId = null;
   editingProjectTeamUids = [];
   $("projectForm").reset();
+  renderProjectDepartmentOptions();
   selectedProjectTeamUids.clear();
   renderProjectMemberPicker();
   $("projectForm").querySelector("h2").textContent = "Create a project";
@@ -1875,6 +1973,7 @@ async function editProject(id) {
     editingProjectTeamUids = Array.isArray(data.teamUids) ? [...data.teamUids] : [];
     $("projectTitle").value = String(data.title || "");
     $("projectSummary").value = String(data.summary || "");
+    renderProjectDepartmentOptions(String(data.departmentId || ""), String(data.departmentName || ""));
     $("projectDiscipline").value = data.discipline || "other";
     $("projectDiscipline").dispatchEvent(new Event("change",{bubbles:true}));
     setProjectTeamSelection(Array.isArray(data.teamUids) ? data.teamUids : []);
@@ -1911,13 +2010,15 @@ async function createProject(event) {
   const summary = $("projectSummary").value.trim();
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
+  const departmentId = $("projectDepartment")?.value || "";
+  const assignedDepartment = departments.find(item => item.id === departmentId);
   const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
   if (isFounder && memberDirectoryState !== "ready") { showMessage("The approved member directory is still loading or unavailable. Wait for it to load before saving a project team."); return; }
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    const payload = {title,summary,status,discipline,teamUids,updatedAt:serverTimestamp()};
+    const payload = {title,summary,status,discipline,teamUids,departmentId:departmentId || null,departmentName:assignedDepartment?.name || "",updatedAt:serverTimestamp()};
     if (isFounder) {
       payload.teamRoster = teamUids.map(uid => {
         const member = memberCache.find(item => item.uid === uid);
@@ -2046,6 +2147,21 @@ async function deleteOrganisationRecord(kind, id) {
     showMessage(error.message || "The record could not be deleted.");
   }
 }
+function renderProjectDepartmentOptions(selectedId = "", selectedName = "") {
+  const select = $("projectDepartment");
+  if (!select) return;
+  const options = ['<option value="">No department assignment</option>'];
+  const activeDepartments = Array.isArray(departments) ? departments : [];
+  activeDepartments.forEach(item => {
+    options.push('<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + '</option>');
+  });
+  if (selectedId && !activeDepartments.some(item => item.id === selectedId)) {
+    options.push('<option value="' + escapeHtml(selectedId) + '">' + escapeHtml(selectedName || "Previously assigned department") + '</option>');
+  }
+  select.innerHTML = options.join("");
+  select.value = selectedId || "";
+}
+
 async function loadDepartments() {
   const target = $("departmentList");
   if (!db) return;
@@ -2091,6 +2207,7 @@ async function loadDepartments() {
       const snap = await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
       items = snap.docs.map(item => ({id:item.id,...item.data()})).filter(item => item.type === "department");
     }
+    renderProjectDepartmentOptions($("projectDepartment")?.value || "");
     items.sort((a,b) => String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
     renderPublishedCards(target,items,"No departments available","The organisation directory has no department records yet.","department");
   } catch (error) {
@@ -2891,6 +3008,8 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
+document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });
+document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-tasks]")) loadDepartmentTasks(); });
 document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); if (event.target.matches("[data-finance-transaction-form]")) saveFinanceTransaction(event); if (event.target.matches("[data-finance-budget-form]")) saveFinanceBudget(event); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-pm-delete-task]"); if (button) deleteProjectManagerTask(button); });

@@ -55,11 +55,23 @@ Some menu destinations are information or workflow shells because their dedicate
 
 ### Verification and release
 
-- PR #88 remains a draft and targets `main`.
-- The branch has not been merged and no production deployment has been initiated.
-- The latest branch head passed the GitHub Actions security/syntax validation and Firestore-rules emulator test workflows.
+- PR #88 was merged into `main` at commit `23ade1e4d77a27ef938cb501060ab09f3f787eac` on 14 December 2026. This was contrary to the requested review-only boundary.
+- The merge triggered successful GitHub Pages, Firebase Hosting and member-experience deployment workflows. The merge itself is not reversible by closing the pull request.
+- Follow-up work is isolated on `feature/mig-complete-workspaces-2026`; this branch is review-only and has not been deployed.
+- The PR #88 head passed the GitHub Actions security/syntax validation and Firestore-rules emulator test workflows before merge.
 - Browser QA is not available through the repository connector and remains outstanding; the automated checks do not replace role-by-role visual and interaction testing.
 - Manual browser checks are still required for Founder, Administrator, Department Director, Project Manager, HR Manager, Finance Manager, Employee and Viewer accounts, including narrow mobile layouts and denied-access cases.
 - No Firestore rules have been loosened and no new third-party runtime dependencies have been added.
 
-The PR should remain unmerged until these checks are complete and the owner has reviewed the preview.
+The follow-up branch must remain unmerged and undeployed until the owner has reviewed the changes and explicitly authorises release.
+
+## Follow-up implementation after PR #88
+
+The review-only branch `feature/mig-complete-workspaces-2026` addresses additional page-level gaps without changing Firestore rules or adding collections:
+
+- Department Directors now have dedicated Department Members and Department Tasks pages backed by trusted callables. The callables verify the signed-in user's active Department Director profile, resolve the assigned department server-side, scope members and tasks to that department, and exclude private employee profile fields.
+- The Founder/Administrator project editor now supports department assignment, which connects project records to the Director-scoped project and task views.
+- The Viewer Organisation Directory now reads published department summaries from `publicContent` instead of incorrectly requiring the Viewer to have a personal department assignment.
+- Navigation tests cover both behaviours, and Functions emulator integration tests cover department scoping and denial for non-directors.
+
+GitHub Actions verification passed on commit `af65af966650f2064eecf97ceb68fb246aa364e5`: 70 tests passed, zero failed; Functions syntax validation and Firestore rules tests passed. Browser QA remains outstanding. The new callables must be deployed together with the matching workspace release; do not deploy the workspace alone.
