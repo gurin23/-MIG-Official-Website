@@ -145,7 +145,6 @@ exports.listDepartmentMembers = onCall({ region: REGION, cors: ["https://modern-
   const members = membersSnap.docs
     .filter((doc) => doc.data().status === "active")
     .map((doc) => ({
-      uid: doc.id,
       displayName: String(doc.data().displayName || "MIG member").slice(0, 120),
       role: String(doc.data().role || "unassigned").slice(0, 40)
     }))
