@@ -1917,7 +1917,7 @@ function renderProjects(projects) {
     const teamUids = Array.isArray(project.teamUids) ? project.teamUids : [];
     const teamNames = teamUids.map(uid => memberCache.find(member => member.uid === uid)?.displayName || memberCache.find(member => member.uid === uid)?.email || `Member ${uid.slice(0,8)}…`);
     return `<article class="project-card" data-project-id="${escapeHtml(project.id)}">
-      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
+      <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Department: ${escapeHtml(project.departmentName || "Unassigned")}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
       <p class="muted project-team-summary"><strong>Team (${teamUids.length}):</strong> ${escapeHtml(teamNames.join(", ") || "No members assigned")}</p>
