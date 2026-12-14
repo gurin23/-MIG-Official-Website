@@ -133,6 +133,8 @@ A module is complete only when all applicable criteria pass:
 The follow-up branch currently includes:
 - A secure `listDepartmentMembers` callable for Department Directors. It checks the caller's active profile and assigned department on the server, returns active department members only, and omits email/private profile fields.
 - A dedicated Department Members UI with a truthful loading, empty and error state plus refresh control.
+- A secure `listDepartmentTasks` callable and dedicated read-only Department Tasks page. It verifies the active director and department server-side, scopes task results to projects linked to that department, and returns task delivery metadata without private employee profile fields.
+- The Founder/Administrator project editor now supports department assignment and displays that assignment in the project register, allowing Directors' project and task views to be populated from properly assigned projects.
 - A Viewer Organisation Directory query that reads only published department summaries from `publicContent`.
 - Navigation assertions and Functions emulator integration tests for member/task scoping and non-director denial.
 
