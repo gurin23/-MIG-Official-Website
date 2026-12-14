@@ -138,7 +138,7 @@ The follow-up branch currently includes:
 - A Viewer Organisation Directory query that reads only published department summaries from `publicContent`.
 - Navigation assertions and Functions emulator integration tests for member/task scoping and non-director denial.
 
-No Firestore rules or existing collections were changed for these fixes. The new callable and workspace UI must be released together. Automated CI and browser QA are not yet complete.
+No Firestore rules or existing collections were changed for these fixes. The new callable and workspace UI must be released together. GitHub Actions verification passed on commit `af65af966650f2064eecf97ceb68fb246aa364e5`: 70 tests passed, zero failed; Functions syntax validation passed; Firestore rules tests passed. Browser QA remains outstanding.
 
 ## 7. Current release boundary
 
