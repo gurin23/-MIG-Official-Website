@@ -119,28 +119,28 @@ before(async () => {
     status: "active",
     role: "employee"
   });
-  await db.collection("departments").doc("engineering").set({ name: "Engineering", active: true });
+  await db.collection("departments").doc("department-directory-test").set({ name: "Directory Test Department", active: true });
   await db.collection("userProfiles").doc(director.uid).set({
     uid: director.uid, email: "director-members@example.test", displayName: "Department Director",
-    status: "active", role: "department_director", departmentId: "engineering"
+    status: "active", role: "department_director", departmentId: "department-directory-test"
   });
-  await db.collection("userProfiles").doc("engineering-member").set({
-    uid: "engineering-member", email: "private@example.test", displayName: "Engineering Member",
-    status: "active", role: "employee", departmentId: "engineering"
+  await db.collection("userProfiles").doc("directory-test-member").set({
+    uid: "directory-test-member", email: "private@example.test", displayName: "Directory Test Member",
+    status: "active", role: "employee", departmentId: "department-directory-test"
   });
   await db.collection("userProfiles").doc("other-department-member").set({
     uid: "other-department-member", email: "private2@example.test", displayName: "Other Department Member",
     status: "active", role: "employee", departmentId: "finance"
   });
-  await db.collection("projects").doc("engineering-project").set({
-    title: "Engineering Project", departmentId: "engineering", teamUids: [director.uid]
+  await db.collection("projects").doc("directory-test-project").set({
+    title: "Directory Test Project", departmentId: "department-directory-test", teamUids: [director.uid]
   });
   await db.collection("projects").doc("finance-project").set({
     title: "Finance Project", departmentId: "finance", teamUids: ["other-department-member"]
   });
-  await db.collection("tasks").doc("engineering-department-task").set({
-    title: "Engineering delivery task", description: "Scoped task", projectId: "engineering-project",
-    projectTitle: "Engineering Project", assigneeUids: ["engineering-member"], status: "in_progress", dueDate: "2026-12-20"
+  await db.collection("tasks").doc("directory-test-task").set({
+    title: "Directory delivery task", description: "Scoped task", projectId: "directory-test-project",
+    projectTitle: "Directory Test Project", assigneeUids: ["directory-test-member"], status: "in_progress", dueDate: "2026-12-20"
   });
   await db.collection("tasks").doc("finance-department-task").set({
     title: "Finance private task", description: "Out of scope", projectId: "finance-project",
@@ -159,10 +159,10 @@ after(async () => {
 test("Department Director directory returns only active members from the director's assigned department", async () => {
   const result = await callDepartmentDirectory(directorToken);
   assert.equal(result.status, 200, JSON.stringify(result.body));
-  assert.equal(result.body.result.departmentId, "engineering");
-  assert.equal(result.body.result.departmentName, "Engineering");
+  assert.equal(result.body.result.departmentId, "department-directory-test");
+  assert.equal(result.body.result.departmentName, "Directory Test Department");
   const names = result.body.result.members.map((item) => item.displayName);
-  assert.deepEqual(names, ["Department Director", "Engineering Member"]);
+  assert.deepEqual(names, ["Department Director", "Directory Test Member"]);
   assert.equal(result.body.result.members.some((item) => "email" in item), false);
   assert.equal(result.body.result.members.some((item) => item.displayName === "Other Department Member"), false);
 });
@@ -170,10 +170,10 @@ test("Department Director directory returns only active members from the directo
 test("Department Director task oversight returns only tasks linked to department projects", async () => {
   const result = await callDepartmentTasks(directorToken);
   assert.equal(result.status, 200, JSON.stringify(result.body));
-  assert.equal(result.body.result.departmentId, "engineering");
+  assert.equal(result.body.result.departmentId, "department-directory-test");
   assert.equal(result.body.result.projectCount, 1);
-  assert.deepEqual(result.body.result.tasks.map((item) => item.id), ["engineering-department-task"]);
-  assert.equal(result.body.result.tasks[0].projectTitle, "Engineering Project");
+  assert.deepEqual(result.body.result.tasks.map((item) => item.id), ["directory-test-task"]);
+  assert.equal(result.body.result.tasks[0].projectTitle, "Directory Test Project");
 });
 
 test("Non-directors cannot call department task oversight", async () => {
