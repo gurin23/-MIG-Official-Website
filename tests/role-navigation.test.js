@@ -69,3 +69,16 @@ test("page workbench distinguishes purpose, live capability and access boundary"
   assert.match(source, /ACCESS BOUNDARY/);
   assert.match(source, /pageBlueprint\.status/);
 });
+
+test("Department Director member directory uses a trusted department-scoped callable", () => {
+  assert.match(source, /currentRole === "department_director" && name === "department-members"/);
+  assert.match(source, /listDepartmentMembers/);
+  assert.match(source, /data-refresh-department-members/);
+  assert.match(source, /Personal email addresses and private profile fields are not exposed/);
+});
+
+test("Viewer organisation directory reads published department summaries, not the viewer's own department", () => {
+  assert.match(source, /currentRole === "viewer" && name === "organisation"/);
+  assert.match(source, /collection\(db,"publicContent"\),where\("published","==",true\)/);
+  assert.match(source, /item\.type === "department"/);
+});
