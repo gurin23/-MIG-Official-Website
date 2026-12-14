@@ -38,5 +38,27 @@ The role matrix must be checked against existing Firestore rules and backend end
 5. Performance and accessibility: reduce unnecessary scripts and DOM work, improve mobile navigation, keyboard use, reduced-motion support and loading feedback.
 6. Verification and release: run repository tests, inspect workflow results, test each role, and release through the existing deployment pipeline only after review.
 
-## Current change
-The redesign/mig-modern-foundation branch introduces the first shared visual layer and applies it to the public site, sign-in page, member portal, administrator console and main workspace. This is a foundation, not a claim that the full redesign or role workflow audit is complete.
+## Implementation status in PR #88
+
+The following changes are now included on `redesign/mig-modern-foundation`:
+
+- A shared midnight-navy, teal and blue visual system is loaded by the public site, sign-in, member, administrator and workspace entry points.
+- Workspace layouts now have consistent typography, surfaces, forms, data panels, page hierarchy and responsive spacing.
+- Tablet navigation retains a visible sidebar; narrow mobile navigation uses the existing menu control and off-canvas sidebar.
+- Role pages now have role-and-page-specific descriptions, workflow guidance and contextual links to related pages in the same navigation group.
+- Existing role-scoped page IDs and navigation guards are retained. The interface does not grant additional privileges or invent backend actions.
+- Existing Firebase Authentication, Firestore collections, Cloudflare gateway calls and deployment workflows are intentionally left in place.
+
+### Important capability boundaries
+
+Some menu destinations are information or workflow shells because their dedicated backend data model, trusted endpoint or matching Firestore rules do not yet exist. They are labelled as unavailable or restricted rather than displaying fake controls. In particular, HR recruitment/performance workflows, finance approvals/forecasting, project risk/milestone records and department-wide access beyond existing rules must not be represented as operational until the backend and security rules are implemented and tested.
+
+### Verification and release
+
+- PR #88 remains a draft and targets `main`.
+- The branch has not been merged and no production deployment has been initiated.
+- GitHub Actions security/syntax and Firestore-rules workflows are running against the current branch head; their final results must be checked before the work is considered verified.
+- Manual browser checks are still required for Founder, Administrator, Department Director, Project Manager, HR Manager, Finance Manager, Employee and Viewer accounts, including narrow mobile layouts and denied-access cases.
+- No Firestore rules have been loosened and no new third-party runtime dependencies have been added.
+
+The PR should remain unmerged until these checks are complete and the owner has reviewed the preview.
