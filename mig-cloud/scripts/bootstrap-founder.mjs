@@ -17,7 +17,7 @@ try {
   if (existingUser) throw new Error("That email already has an account. Do not overwrite an existing member.");
   const passwordHash = await bcrypt.hash(password, 12);
   const founder = await prisma.user.create({
-    data: { email, displayName: name, passwordHash, status: "ACTIVE", role: "FOUNDER", emailVerifiedAt: new Date() },
+    data: { email, displayName: name, passwordHash, status: "ACTIVE", role: "FOUNDER" },
     select: { id: true, email: true, displayName: true, role: true }
   });
   await prisma.auditLog.create({ data: { actorId: founder.id, action: "FOUNDER_BOOTSTRAPPED", entityType: "USER", entityId: founder.id } });
