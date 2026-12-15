@@ -151,7 +151,7 @@ test("every operational role receives the shared Work Hub destination", () => {
     const roleBlock = source.slice(source.indexOf("  " + role + ": ["), source.indexOf("  " + role + ": [") + 260);
     assert.ok(roleBlock.includes('"work-hub","My Work"'), "missing Work Hub for " + role);
   }
-  assert.match(source, /"founder","Work Hub"/);
+  assert.match(source, /\["MY WORK", \[\["work-hub","Work Hub"\]\]\]/);
   assert.match(workspaceHtml, /id="view-work-hub"/);
 });
 
