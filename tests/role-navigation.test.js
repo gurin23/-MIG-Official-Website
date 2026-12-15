@@ -60,8 +60,14 @@ test("page-specific workflow steps render as a separate section", () => {
 test("each generated operational destination receives its own page workbench identity", () => {
   assert.match(source, /const pageBlueprint = \{ key: currentRole \+ ":" \+ name/);
   assert.match(source, /data-page-blueprint=/);
-  assert.match(source, /pageBlueprintPanel \+/);
+  assert.match(source, /\(pageExperience \? "" : pageBlueprintPanel\)/);
   assert.match(source, /role-page-blueprint-grid/);
+});
+
+test("pages with dedicated experiences do not repeat generic workbench panels", () => {
+  assert.match(source, /\(pageExperience \? "" : pageBlueprintPanel\)/);
+  assert.match(source, /pageExperience \? "" : '<section class="surface role-workbench-intro"/);
+  assert.match(source, /pageExperience \? "" : '<section class="surface role-workbench-boundary"/);
 });
 
 test("page workbench distinguishes purpose, live capability and access boundary", () => {

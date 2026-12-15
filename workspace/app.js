@@ -676,8 +676,8 @@ function ensureRolePageView(name) {
   view.innerHTML =
     '<div class="page-heading"><div class="eyebrow">' + safe(section) + ' · ' + safe(roleName).toUpperCase() + '</div><h1>' + safe(label) + '</h1><p class="muted">' + safe(pagePurpose) + '</p></div>' +
     relatedLinks +
-    pageBlueprintPanel +
-    '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>' +
+    (pageExperience ? "" : pageBlueprintPanel) +
+    (pageExperience ? "" : '<section class="surface role-workbench-intro"><div><span class="eyebrow">' + safe(work[0]) + '</span><h2>' + safe(label) + '</h2><p>' + safe(work[1]) + '</p></div><div class="role-workbench-focus"><span class="eyebrow">ACCESS</span><strong>' + safe(roleName) + '</strong><p class="muted">' + safe(work[2]) + '</p></div></section>') +
     (managementDashboard ? primaryPanel : '<div class="role-workbench-grid">' + primaryPanel + leavePanel + '</div>') +
     '<div hidden aria-hidden="true">' +
       (dataKey === "tasks" && !(currentRole === "project_manager" && name === "task-centre") ? "" : '<span id="roleTaskCount-' + name + '"></span><div id="rolePageTasks-' + name + '"></div>') +
@@ -686,7 +686,7 @@ function ensureRolePageView(name) {
       (dataKey === "resources" ? "" : '<span id="roleResourceCount-' + name + '"></span><div id="rolePageResources-' + name + '"></div>') +
     '</div>' +
     (pageExperience ? '<section class="surface role-workbench-panel"><span class="eyebrow">' + safe(pageExperience.eyebrow) + ' · WORKFLOW</span><h2>How to use this page</h2><ol class="role-page-steps">' + pageExperience.steps.map(step => '<li>' + safe(step) + '</li>').join('') + '</ol></section>' : '') +
-    '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>';
+    (pageExperience ? "" : '<section class="surface role-workbench-boundary"><span class="eyebrow">WORKFLOW AVAILABILITY</span><h2>' + safe(label) + '</h2><p>' + safe(statusNote) + '</p></section>');
   host.append(view);
   return view;
 }
