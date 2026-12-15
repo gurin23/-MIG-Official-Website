@@ -260,6 +260,7 @@ async function loadFounderModuleRecords(name) {
         const change=beforeTitle && afterTitle && beforeTitle!==afterTitle
           ? "Title: "+beforeTitle+" → "+afterTitle
           : item.action==="leadership.appointment_revoked" ? "Appointment revoked: "+(item.reason||"Reason recorded")
+          : item.action==="leadership.department_director_appointed" ? "Formal appointment created and Department Director platform access activated"
           : "Appointment details or reporting scope updated";
         return '<li><strong>'+escapeHtml(item.action||"Governance event")+'</strong><p>'+escapeHtml(change)+'</p><small>'+escapeHtml(item.createdAt?.toDate?.().toLocaleString?.()||"Date unavailable")+' · Actor: '+escapeHtml(item.actorUid||"—")+'</small></li>';
       }).join("");
