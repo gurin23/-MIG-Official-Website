@@ -562,6 +562,10 @@ async function submitDepartmentReport(actor, data, env) {
 async function listDepartmentReports(actor, env) {
   const token = await getGoogleAccessToken(env);
   const profile = await directorProfile(token, actor);
+  const departmentName = docName("departments", profile.departmentId);
+  const departmentDocs = await batchGet(token, null, [departmentName]);
+  const department = foundDocument(departmentDocs, departmentName);
+  if (!department || department.fields?.active?.booleanValue === false) throw fail("department_unavailable", "Your assigned department is unavailable.", 409);
   const result = await firestoreRequest(":runQuery", token, {
     structuredQuery: {
       from: [{ collectionId: "departmentReports" }],
