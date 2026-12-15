@@ -919,6 +919,8 @@ async function manageLeadershipAppointment(actor, data, env) {
   let updateFields;
   let updateMask;
   let profileUpdate = null;
+  let profileAuditBefore = null;
+  let profileAuditAfter = null;
   const grantsDirectorAccess = readBoolean(fields, "grantsDirectorAccess");
   const memberFields = member.fields || {};
 
@@ -959,6 +961,14 @@ async function manageLeadershipAppointment(actor, data, env) {
           }
         },
         updateMask: { fieldPaths: ["role", "departmentId", "reviewedBy", "updatedAt"] }
+      };
+      profileAuditBefore = {
+        role: stringValue("department_director"),
+        departmentId: currentDepartmentId ? stringValue(currentDepartmentId) : { nullValue: null }
+      };
+      profileAuditAfter = {
+        role: stringValue(previousRole),
+        departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null }
       };
     }
   } else {
@@ -1006,6 +1016,14 @@ async function manageLeadershipAppointment(actor, data, env) {
             }
           },
           updateMask: { fieldPaths: ["departmentId", "reviewedBy", "updatedAt"] }
+        };
+        profileAuditBefore = {
+          role: stringValue("department_director"),
+          departmentId: currentDepartmentId ? stringValue(currentDepartmentId) : { nullValue: null }
+        };
+        profileAuditAfter = {
+          role: stringValue("department_director"),
+          departmentId: stringValue(departmentId)
         };
       }
     }
@@ -1070,8 +1088,8 @@ async function manageLeadershipAppointment(actor, data, env) {
           targetType: stringValue("leadership_appointment"),
           targetId: stringValue(id),
           action: stringValue(auditAction),
-          before: mapValue(before),
-          after: mapValue(after),
+          before: mapValue({ ...before, ...(profileAuditBefore ? { memberProfile: mapValue(profileAuditBefore) } : {}) }),
+          after: mapValue({ ...after, ...(profileAuditAfter ? { memberProfile: mapValue(profileAuditAfter) } : {}) }),
           ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
           createdAt: timestampValue(now)
         }
