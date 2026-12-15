@@ -253,7 +253,7 @@
           <h2>Create a task</h2><label for="taskTitle">Task title</label><input id="taskTitle" maxlength="140" required>
           <label for="taskDescription">Description</label><textarea id="taskDescription" rows="3" maxlength="2000"></textarea>
           <div class="project-team-picker"><div class="project-team-picker-heading"><label for="taskAssigneeSearch">Assign to approved members</label><span class="muted" id="taskAssigneeCount">0 selected</span></div><input id="taskAssigneeSearch" type="search" autocomplete="off" placeholder="Search members by name or email"><div id="taskAssigneeSelected" class="member-selection-chips"><span class="muted">No members selected.</span></div><div id="taskAssigneePicker" class="member-picker-list" aria-label="Select task assignees"><p class="muted">Loading approved members…</p></div><p class="muted">The Founder can assign a task to several approved members.</p></div>
-          <label for="taskDueDate">Due date</label><input id="taskDueDate" type="date">
+          <label for="taskDueDate">Due date</label><input id="taskDueDate" type="date"><label for="taskPriority">Priority</label><select id="taskPriority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select>
           <button class="primary-link" type="submit">Create task</button>
         </form>
         <div class="module-toolbar"><h2>Tasks</h2><button class="primary-link" id="refreshTasks" type="button">Refresh</button></div><div id="taskList" class="announcement-list"><div class="surface empty-state">Loading tasks…</div></div>
