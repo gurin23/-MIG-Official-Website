@@ -466,36 +466,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Department reports are private operational records. Directors can submit and
-    // read reports only for the department assigned to their active profile.
+    // Department reports are written only by the trusted callable backend.
+    // A Director can read reports for their assigned department; the Founder
+    // can read the organisation-wide register.
     match /departmentReports/{reportId} {
       allow get, list: if isFounder()
-        || (isDepartmentDirectorFor(resource.data.departmentId));
-      allow create: if isActiveMember()
-        && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.role == 'department_director'
-        && request.resource.data.keys().hasAll([
-          'departmentId', 'departmentName', 'submittedBy', 'submittedByName',
-          'title', 'reportingPeriod', 'summary', 'objectives', 'completedWork',
-          'pendingWork', 'blockers', 'supportNeeded', 'status', 'createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'departmentId', 'departmentName', 'submittedBy', 'submittedByName',
-          'title', 'reportingPeriod', 'summary', 'objectives', 'completedWork',
-          'pendingWork', 'blockers', 'supportNeeded', 'status', 'createdAt'
-        ])
-        && request.resource.data.departmentId == get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.departmentId
-        && request.resource.data.submittedBy == request.auth.uid
-        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
-        && request.resource.data.reportingPeriod is string && request.resource.data.reportingPeriod.size() > 0 && request.resource.data.reportingPeriod.size() <= 60
-        && request.resource.data.summary is string && request.resource.data.summary.size() > 0 && request.resource.data.summary.size() <= 3000
-        && request.resource.data.objectives is string && request.resource.data.objectives.size() > 0 && request.resource.data.objectives.size() <= 2000
-        && request.resource.data.completedWork is string && request.resource.data.completedWork.size() > 0 && request.resource.data.completedWork.size() <= 2000
-        && request.resource.data.pendingWork is string && request.resource.data.pendingWork.size() > 0 && request.resource.data.pendingWork.size() <= 2000
-        && request.resource.data.blockers is string && request.resource.data.blockers.size() <= 2000
-        && request.resource.data.supportNeeded is string && request.resource.data.supportNeeded.size() <= 1500
-        && request.resource.data.status == 'submitted'
-        && request.resource.data.createdAt is timestamp;
-      allow update, delete: if false;
+        || isDepartmentDirectorFor(resource.data.departmentId);
+      allow create, update, delete: if false;
     }
 
     // Subsidiary register is Founder-only until scoped manager permissions exist.
