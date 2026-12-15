@@ -3194,6 +3194,11 @@ async function publishAnnouncement(event) {
 }
 
 let activeChatRoom = null;
+let chatReadReceiptsUnsubscribe = null;
+let chatTypingUnsubscribe = null;
+let chatMessagesSnapshot = null;
+let chatReadReceiptCache = [];
+let chatTypingActive = false;
 let chatMessagesUnsubscribe = null;
 let documentsUnsubscribe = null;
 let chatRoomsCache = [];
@@ -3204,7 +3209,16 @@ let selectedGroupChatMemberUids = new Set();
 
 function stopChatListener() {
   if (chatMessagesUnsubscribe) chatMessagesUnsubscribe();
+  if (chatReadReceiptsUnsubscribe) chatReadReceiptsUnsubscribe();
+  if (chatTypingUnsubscribe) chatTypingUnsubscribe();
   chatMessagesUnsubscribe = null;
+  chatReadReceiptsUnsubscribe = null;
+  chatTypingUnsubscribe = null;
+  chatMessagesSnapshot = null;
+  chatReadReceiptCache = [];
+  const presence = $("chatPresenceStatus");
+  if (presence) presence.textContent = "";
+  clearChatTyping();
 }
 function chatTime(value) {
   const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value || Date.now());
@@ -3212,6 +3226,38 @@ function chatTime(value) {
 }
 function chatRoomIdFor(uidA,uidB) {
   return "dm_" + [uidA,uidB].sort().map(value => encodeURIComponent(value)).join("_");
+}
+function renderActiveChatMessages() {
+  const snapshot=chatMessagesSnapshot;
+  if(!snapshot || !activeChatRoom)return;
+  if(snapshot.empty){$("chatMessages").innerHTML='<div class="empty-state"><h2>Start the conversation</h2><p>Be clear, respectful and keep discussions relevant.</p></div>';return;}
+  const latestRead=chatReadReceiptCache.filter(item=>item.uid!==auth.currentUser.uid)
+    .reduce((max,item)=>Math.max(max,item.lastReadAt?.toMillis?.()||0),0);
+  $("chatMessages").innerHTML=snapshot.docs.map(item=>{
+    const m=item.data(),mine=m.senderUid===auth.currentUser.uid;
+    const seen=mine && latestRead>0 && (m.createdAt?.toMillis?.()||Infinity)<=latestRead;
+    return `<article class="chat-message ${mine?"mine":""}" data-message-id="${escapeHtml(item.id)}">
+      <div class="chat-message-meta"><strong>${escapeHtml(m.senderName||"MIG member")}</strong><time>${escapeHtml(chatTime(m.createdAt))}</time>${m.editedAt?'<span class="chat-edited">edited</span>':""}</div>
+      <p class="chat-message-text">${escapeHtml(m.text||"")}</p>
+      ${mine?'<div class="chat-message-actions"><button type="button" data-edit-message="'+escapeHtml(item.id)+'">Edit</button><button type="button" data-delete-message="'+escapeHtml(item.id)+'">Delete</button></div>':""}
+      ${seen?'<small class="chat-read-status">Seen</small>':""}
+    </article>`;
+  }).join("");
+  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+}
+async function setChatTyping(isTyping) {
+  if(!activeChatRoom || !auth?.currentUser || !db)return;
+  const uid=auth.currentUser.uid;
+  const ref=doc(db,"chatRooms",activeChatRoom.id,"typing",uid);
+  try {
+    if(isTyping) await setDoc(ref,{uid,displayName:auth.currentUser.displayName||"MIG member",typing:true,updatedAt:serverTimestamp()},{merge:true});
+    else await deleteDoc(ref);
+  } catch(error) { console.warn("MIG typing state could not be updated:",error); }
+}
+function clearChatTyping() {
+  if(!chatTypingActive || !activeChatRoom || !auth?.currentUser || !db)return;
+  chatTypingActive=false;
+  deleteDoc(doc(db,"chatRooms",activeChatRoom.id,"typing",auth.currentUser.uid)).catch(()=>{});
 }
 async function loadChat() {
   if (!db || !auth?.currentUser || (!isFounder && currentProfile?.status !== "active")) {
@@ -3302,18 +3348,24 @@ async function openChatRoom(roomId,roomData) {
   $("generalRoomButton").classList.toggle("active",roomId==="general");
   renderChatRooms();
   $("chatMessages").innerHTML='<div class="empty-state">Loading messages…</div>';
+  const receiptRef=doc(db,"chatRooms",roomId,"readReceipts",auth.currentUser.uid);
+  setDoc(receiptRef,{uid:auth.currentUser.uid,lastReadAt:serverTimestamp()},{merge:true}).catch(error=>console.warn("MIG read receipt could not be saved:",error));
+  chatReadReceiptsUnsubscribe=onSnapshot(collection(db,"chatRooms",roomId,"readReceipts"),snapshot=>{
+    chatReadReceiptCache=snapshot.docs.map(item=>({uid:item.id,...item.data()}));
+    renderActiveChatMessages();
+  },error=>console.warn("MIG read receipts unavailable:",error));
+  chatTypingUnsubscribe=onSnapshot(collection(db,"chatRooms",roomId,"typing"),snapshot=>{
+    const now=Date.now();
+    const active=snapshot.docs.map(item=>item.data()).filter(item=>item.uid!==auth.currentUser.uid && item.typing===true && item.updatedAt?.toMillis?.() && now-item.updatedAt.toMillis()<12000);
+    const names=active.map(item=>item.displayName||"A MIG member");
+    const status=$("chatPresenceStatus");
+    if(status)status.textContent=names.length?(names.length===1?names[0]+" is typing…":names.length+" members are typing…"):"";
+  },error=>console.warn("MIG typing presence unavailable:",error));
   const messagesQuery=query(collection(db,"chatRooms",roomId,"messages"),orderBy("createdAt","asc"),limit(100));
   chatMessagesUnsubscribe=onSnapshot(messagesQuery,snapshot=>{
-    if(snapshot.empty){$("chatMessages").innerHTML='<div class="empty-state"><h2>Start the conversation</h2><p>Be clear, respectful and keep discussions relevant.</p></div>';return;}
-    $("chatMessages").innerHTML=snapshot.docs.map(item=>{
-      const m=item.data(),mine=m.senderUid===auth.currentUser.uid;
-      return `<article class="chat-message ${mine?"mine":""}" data-message-id="${escapeHtml(item.id)}">
-        <div class="chat-message-meta"><strong>${escapeHtml(m.senderName||"MIG member")}</strong><time>${escapeHtml(chatTime(m.createdAt))}</time>${m.editedAt?'<span class="chat-edited">edited</span>':""}</div>
-        <p class="chat-message-text">${escapeHtml(m.text||"")}</p>
-        ${mine?'<div class="chat-message-actions"><button type="button" data-edit-message="'+escapeHtml(item.id)+'">Edit</button><button type="button" data-delete-message="'+escapeHtml(item.id)+'">Delete</button></div>':""}
-      </article>`;
-    }).join("");
-    $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+    chatMessagesSnapshot=snapshot;
+    setDoc(receiptRef,{uid:auth.currentUser.uid,lastReadAt:serverTimestamp()},{merge:true}).catch(error=>console.warn("MIG read receipt update failed:",error));
+    renderActiveChatMessages();
   },error=>{
     console.error("MIG chat message listener failed:",error);
     $("chatMessages").innerHTML=`<div class="empty-state"><h2>Messages unavailable</h2><p>Firebase error: ${escapeHtml(error.code || "unknown")}. Check chat room and message permissions.</p></div>`;
@@ -3463,6 +3515,7 @@ function createGroupChat(event) {
 }
 async function sendChatMessage(event) {
   event.preventDefault();
+  clearChatTyping();
   const textValue=$("chatMessageInput").value.trim();
   if(!textValue||!activeChatRoom)return;
   const button=$("sendChatMessage");button.disabled=true;
@@ -4091,6 +4144,13 @@ $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("chatRoomSearch")?.addEventListener("input",renderChatRooms);
 $("chatComposer").addEventListener("submit",sendChatMessage);
 $("chatMessages").addEventListener("click",handleChatMessageAction);
+$("chatMessageInput")?.addEventListener("input",()=>{
+  if(!chatTypingActive && $("chatMessageInput").value.trim()){
+    chatTypingActive=true;
+    setChatTyping(true);
+  }
+});
+$("chatMessageInput")?.addEventListener("blur",clearChatTyping);
 $("directChatForm").addEventListener("submit",startDirectChat);
 $("directChatSearch").addEventListener("input",renderChatMemberOptions);
 $("groupChatForm").addEventListener("submit",createGroupChat);
