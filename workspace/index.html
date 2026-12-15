@@ -155,6 +155,9 @@
             <div class="project-form-heading"><div><h2>Create a project</h2><p class="muted">New records are saved directly to the MIG Firestore database.</p></div><span class="role-pill">Founder and Administrator</span></div>
             <label for="projectTitle">Project name</label><input id="projectTitle" name="title" maxlength="100" required placeholder="e.g. MIG Digital School">
             <label for="projectSummary">Project summary</label><textarea id="projectSummary" name="summary" maxlength="600" rows="3" required placeholder="Purpose, intended outcome and scope"></textarea>
+            <label for="projectObjective">Delivery objective</label><textarea id="projectObjective" name="objective" maxlength="1200" rows="3" placeholder="What measurable outcome must this project deliver?"></textarea>
+            <label for="projectSuccessCriteria">Success criteria</label><textarea id="projectSuccessCriteria" name="successCriteria" maxlength="1200" rows="3" placeholder="How will MIG know the project has succeeded?"></textarea>
+            <div class="project-date-fields"><label for="projectStartDate">Planned start date</label><input id="projectStartDate" name="startDate" type="date"><label for="projectTargetDate">Target delivery date</label><input id="projectTargetDate" name="targetDate" type="date"></div>
             <label for="projectDepartment">Assigned department</label><select id="projectDepartment" name="departmentId"><option value="">No department assignment</option></select><p class="muted">Assign a department to make this project visible in that Department Director’s project and task oversight pages.</p>
             <label id="projectDisciplineLabel">Primary discipline</label>
             <div class="mig-select" id="projectDisciplineControl">
