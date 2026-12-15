@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
   ["MY WORK", [["work-hub","Work Hub"]]],
-  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["leadership-directory","Leadership Directory"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["leadership-directory","Leadership Directory"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["department-assignments","Department Assignments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
   ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
@@ -702,7 +702,7 @@ function ensureRolePageView(name) {
   view.dataset.rolePageKey = currentRole + ":" + name;
   view.setAttribute("aria-label", roleName + " — " + label);
 
-  if (currentRole === "admin" && name === "department-assignments") {
+  if ((currentRole === "admin" || isFounder) && name === "department-assignments") {
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">ORGANISATION · PEOPLE ALLOCATION</div><h1>Department Assignments</h1><p class="muted">Assign active MIG members to departments. This workflow changes department scope only; it does not grant or change roles or administrator privileges.</p></div>' +
       '<section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Active member assignments</h2><button class="primary-link" type="button" data-refresh-department-assignments>Refresh register</button></div><div id="adminDepartmentAssignments" class="role-workbench-list"><div class="empty-state">Loading authorised assignment records…</div></div></section>';
     host.append(view);
@@ -1376,14 +1376,14 @@ async function callMigCallable(name, data = {}) {
 let departmentAssignmentDirectory = [];
 
 async function loadDepartmentAssignments() {
-  if (currentRole !== "admin" || !auth?.currentUser) return;
+  if ((currentRole !== "admin" && !isFounder) || !auth?.currentUser) return;
   const target = $("adminDepartmentAssignments");
   if (!target) return;
   target.innerHTML = '<div class="empty-state">Loading active member assignments…</div>';
   try {
     const result = await callMigCallable("listDepartmentAssignments");
     const departments = Array.isArray(result.departments) ? result.departments : [];
-    departmentAssignmentDirectory = Array.isArray(result.members) ? result.members : [];
+    departmentAssignmentDirectory = Array.isArray(result.members) ? result.members.map(member => ({ ...member, departmentName: departments.find(item => item.id === member.departmentId)?.name || (member.departmentId ? "Unavailable department" : "Unassigned") })) : [];
     const optionsFor = selected => '<option value="">Unassigned</option>' + (selected && !departments.some(item => item.id === selected) ? '<option value="' + escapeHtml(selected) + '" selected>Previously assigned department (unavailable)</option>' : '') + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
     const departmentName = id => departments.find(item => item.id === id)?.name || (id ? "Unavailable department" : "Unassigned");
     target.innerHTML = '<div class="department-assignment-toolbar"><label for="departmentAssignmentSearch">Find a member</label><input id="departmentAssignmentSearch" type="search" autocomplete="off" placeholder="Search by member name, role or current department"><span class="muted" id="departmentAssignmentCount">' + departmentAssignmentDirectory.length + ' active members</span></div><div id="departmentAssignmentRows" class="department-assignment-rows">' + renderDepartmentAssignmentRows(departmentAssignmentDirectory, optionsFor, departmentName) + '</div>';
@@ -1406,7 +1406,7 @@ function renderDepartmentAssignmentRows(members, optionsFor, departmentName) {
 }
 
 async function saveDepartmentAssignment(form) {
-  if (currentRole !== "admin" || !form?.dataset.departmentAssignmentUid) return;
+  if ((currentRole !== "admin" && !isFounder) || !form?.dataset.departmentAssignmentUid) return;
   const button = form.querySelector('button[type="submit"]');
   const member = departmentAssignmentDirectory.find(item => item.uid === form.dataset.departmentAssignmentUid);
   const departmentId = String(new FormData(form).get("departmentId") || "");
@@ -1798,7 +1798,7 @@ function setView(name) {
   if (name === "sign-out") { handleSignOut(); return; }
   let target = !isFounder
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
-    : document.getElementById("view-" + name);
+    : (name === "department-assignments" ? ensureRolePageView(name) : document.getElementById("view-" + name));
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
   const canvas = document.querySelector("#workspace .content-area");
@@ -1848,7 +1848,7 @@ function setView(name) {
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
   if (currentRole === "department_director" && name === "department-tasks") loadDepartmentTasks();
   if (currentRole === "department_director" && name === "department-reports") loadDepartmentReports();
-  if (currentRole === "admin" && name === "department-assignments") loadDepartmentAssignments();
+  if ((currentRole === "admin" || isFounder) && name === "department-assignments") loadDepartmentAssignments();
   if (name === "projects") loadProjects();
   if (name === "projects" && isFounder) { setOptionalHidden("founderProjectReviewSection", false); loadFounderProjectReviews(); }
   else setOptionalHidden("founderProjectReviewSection", true);
