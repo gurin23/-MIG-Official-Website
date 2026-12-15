@@ -206,9 +206,12 @@
               <h3>Create a group room</h3>
               <label for="groupChatTitle">Room name</label>
               <input id="groupChatTitle" required maxlength="60" placeholder="e.g. Engineering Team">
-              <label for="groupChatMembers">Other member UIDs</label>
-              <textarea id="groupChatMembers" rows="2" maxlength="1000" placeholder="Separate UIDs with commas"></textarea>
-              <button class="table-action" type="submit">Create group</button>
+              <label for="groupChatMemberSearch">Find members</label>
+              <input id="groupChatMemberSearch" type="search" maxlength="120" autocomplete="off" placeholder="Search by name or role">
+              <div id="groupChatMemberSelected" class="chat-member-selected" aria-live="polite"><span class="muted chat-hint">No members selected yet.</span></div>
+              <div id="groupChatMemberPicker" class="chat-member-picker" aria-label="Select group members"><p class="muted chat-hint">Loading active members…</p></div>
+              <small>Select 1–19 active members. You will be included automatically.</small>
+              <button class="table-action" id="createGroupChatButton" type="submit" disabled>Create group</button>
             </form>
           </aside>
           <section class="surface chat-main">
