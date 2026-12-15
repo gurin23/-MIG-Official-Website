@@ -936,3 +936,8 @@ html{scroll-padding-top:24px}
 .chat-member-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid rgba(168,121,223,.35);border-radius:999px;background:rgba(151,91,205,.13);font-size:10px}
 .chat-member-chip button{border:0;background:transparent;color:var(--mig-text);font-size:14px;line-height:1;cursor:pointer}
 .chat-start-form button:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* Live chat presence and read receipts */
+.chat-presence-status{min-height:1.2em;margin:.25rem 0 0;color:var(--accent,#64748b);font-size:.78rem;font-weight:600}
+.chat-read-status{display:block;margin:.15rem .25rem 0;text-align:right;color:var(--muted,#64748b);font-size:.7rem}
