@@ -26,7 +26,7 @@ test("public department directory reads only published department summaries", ()
   assert.match(html, /collection\(db,"publicContent"\)/);
   assert.match(html, /where\("published","==",true\)/);
   assert.match(html, /filter\(x=>x\.type==="department"\)/);
-  assert.match(html, /department\.summary/);
+  assert.match(html, /item\.summary/);
   assert.match(html, /The department directory is temporarily unavailable/);
 });
 
