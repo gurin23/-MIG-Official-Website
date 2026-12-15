@@ -421,7 +421,13 @@ const ROLE_PAGE_EXPERIENCES = {
   "department_director:overview": {eyebrow:"DEPARTMENT LEADERSHIP",title:"Department operations dashboard",description:"A focused view of your assigned department, linked projects and the delivery information currently available to your account.",steps:["Confirm your department profile and objectives","Review projects linked to your department","Check task visibility and coordinate follow-up with project leads"],panelTitle:"Department delivery overview"},
   "project_manager:chat": {eyebrow:"PROJECT COLLABORATION",title:"Project team communication",description:"Coordinate delivery conversations with the people and groups available to your account.",steps:["Review project-related conversations","Share concise delivery updates and blockers","Keep decisions and assignments recorded in the approved project workflow"],panelTitle:"Project conversations"},
   "employee:chat": {eyebrow:"TEAM COLLABORATION",title:"Internal communications",description:"Use approved MIG communication channels to coordinate assigned work and ask for clarification.",steps:["Review conversations relevant to your work","Share progress updates with the appropriate team","Keep confidential information within authorised channels"],panelTitle:"Your conversations"},
-  "viewer:announcements": {eyebrow:"PUBLISHED UPDATES",title:"MIG announcements",description:"Read organisation announcements published for your read-only access level.",steps:["Review current organisation updates","Check dates and intended audiences","Contact the appropriate MIG lead if you need clarification"],panelTitle:"Published announcements"}
+  "viewer:announcements": {eyebrow:"PUBLISHED UPDATES",title:"MIG announcements",description:"Read organisation announcements published for your read-only access level.",steps:["Review current organisation updates","Check dates and intended audiences","Contact the appropriate MIG lead if you need clarification"],panelTitle:"Published announcements"},
+  "admin:announcements": {eyebrow:"ADMINISTRATIVE COMMUNICATION",title:"Organisation announcements",description:"Review the official notices available to administrators, check their audience and publication status, and route any corrections through the authorised publishing process.",steps:["Review notices and their publication dates","Check which MIG audience each notice addresses","Use only the announcement controls available to your administrator permissions"],panelTitle:"Official organisation notices"},
+  "admin:chat": {eyebrow:"ADMINISTRATIVE COORDINATION",title:"Internal communications",description:"Coordinate platform and organisation operations with conversations available to your administrator account. This page is for communication, not membership approval or privileged access changes.",steps:["Open the relevant operational conversation","Share concise updates and supporting context","Escalate privileged decisions to the Founder"],panelTitle:"Administrator conversations"},
+  "department_director:overview": {eyebrow:"DEPARTMENT LEADERSHIP",title:"Department operations dashboard",description:"Start here to review your department identity, its linked project portfolio and the delivery information available within your department permissions.",steps:["Confirm the department assigned to your profile","Review projects explicitly linked to that department","Open Department Tasks for the task records available to your account"],panelTitle:"Department operations snapshot"},
+  "project_manager:chat": {eyebrow:"PROJECT COLLABORATION",title:"Project team communication",description:"Coordinate project delivery with the conversations available to your account. Use this space for progress updates, questions and blockers; record assignments in the Task Centre.",steps:["Open a conversation relevant to an assigned project","Share progress, decisions and delivery blockers","Record actionable work in the Task Centre"],panelTitle:"Project conversations"},
+  "employee:chat": {eyebrow:"TEAM COLLABORATION",title:"Internal communications",description:"Communicate with colleagues through the conversations available to your employee account. Use this page to ask work questions and share progress without exposing confidential information.",steps:["Review conversations available to your account","Share a concise update or ask the relevant colleague for clarification","Update the assigned task itself in My Tasks"],panelTitle:"Your team conversations"},
+  "viewer:announcements": {eyebrow:"PUBLISHED UPDATES",title:"MIG announcements",description:"Read official organisation notices published for audiences that include your read-only account. You cannot edit or publish announcements from this workspace.",steps:["Review the published notice and its date","Check whether the notice applies to your audience","Contact the appropriate MIG lead if clarification is needed"],panelTitle:"Published announcements"}
 };
 
 function ensureRolePageView(name) {
@@ -454,8 +460,40 @@ function ensureRolePageView(name) {
         finance_manager:"Finance Manager", employee:"Employee", viewer:"Viewer"
       };
       const roleLabel = roleLabels[currentRole] || "MIG Member";
+      const accountPagePurposes = {
+        profile: {
+          admin:"Review and maintain your own administrator profile details. This page does not grant or change organisation roles.",
+          department_director:"Review your own member identity and department association. Ask the Founder or authorised administrator to correct an inaccurate assignment.",
+          project_manager:"Review your own member identity and project-management account details. Project membership is managed separately from your profile.",
+          hr_manager:"Review your own HR Manager account profile. Personnel records for other members belong in the restricted HR workflows.",
+          finance_manager:"Review your own Finance Manager account profile. Financial permissions are controlled separately from personal profile details.",
+          employee:"Review your own MIG member details and contact information. Your profile does not expose other employees' private records.",
+          viewer:"Review the personal account details associated with your read-only MIG access."
+        },
+        settings: {
+          admin:"Review your account security and sign-in settings. Role grants, suspensions and privileged access remain outside this page.",
+          department_director:"Manage your own account security and sign-in preferences. Department membership and permissions cannot be changed here.",
+          project_manager:"Manage your own account security and sign-in preferences. Project team assignments are managed separately.",
+          hr_manager:"Manage your own account security and sign-in preferences. This page does not expose or alter employee security settings.",
+          finance_manager:"Manage your own account security and sign-in preferences. Finance access is governed by your assigned role.",
+          employee:"Review your own account security and sign-in settings. Never share your sign-in credentials with colleagues.",
+          viewer:"Review your own account security and sign-in settings for read-only access."
+        },
+        chat: {
+          admin:"Coordinate authorised organisation operations through the conversations available to your administrator account.",
+          project_manager:"Coordinate delivery with project conversations available to your account. Record task ownership and due dates in the Task Centre.",
+          employee:"Communicate with colleagues about assigned work, questions and blockers. Update task progress in My Tasks."
+        },
+        announcements: {
+          admin:"Review organisation notices available to administrators and use only publishing controls granted to your account.",
+          viewer:"Read published organisation notices intended for your audience. This is a read-only information page."
+        }
+      };
       const heading = legacyView.querySelector(".page-heading h1");
       const eyebrow = legacyView.querySelector(".page-heading .eyebrow");
+      const purposeText = accountPagePurposes[name]?.[currentRole];
+      const purposeNode = legacyView.querySelector(".page-heading p.muted");
+      if (purposeNode && purposeText) purposeNode.textContent = purposeText;
       if (heading && name === "profile") heading.textContent = roleLabel + " Profile";
       if (heading && name === "settings") heading.textContent = roleLabel + " Security & Settings";
       if (heading && name === "chat") heading.textContent = currentRole === "project_manager" ? "Team Communication" : "Internal Communications";
