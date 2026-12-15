@@ -759,8 +759,9 @@ async function createDepartmentDirectorAppointment(actor, data, env) {
   const transaction = await beginTransaction(token);
   const adminName = docName("admins", actor.uid);
   const memberName = docName("userProfiles", memberUid);
+  const memberAdminName = docName("admins", memberUid);
   const departmentName = docName("departments", departmentId);
-  const refs = [adminName, memberName, departmentName];
+  const refs = [adminName, memberName, memberAdminName, departmentName];
   if (reportsToUid) refs.push(docName("userProfiles", reportsToUid));
   if (businessUnitId) refs.push(docName("subsidiaries", businessUnitId));
   const docs = await batchGet(token, transaction, refs);
@@ -771,6 +772,8 @@ async function createDepartmentDirectorAppointment(actor, data, env) {
   }
   const member = foundDocument(docs, memberName);
   const memberFields = member && member.fields || {};
+  const memberAdmin = foundDocument(docs, memberAdminName);
+  if (memberAdmin && readBoolean(memberAdmin.fields || {}, "active")) throw fail("protected_admin_target", "An active Administrator cannot be converted through a Department Director appointment.", 409);
   if (!member || readString(memberFields, "status") !== "active") throw fail("member_inactive", "Select an active approved member.", 409);
   const previousRole = readString(memberFields, "role");
   const eligibleRoles = ["project_manager", "employee", "hr_manager", "finance_manager", "viewer"];
@@ -786,10 +789,8 @@ async function createDepartmentDirectorAppointment(actor, data, env) {
     throw fail("invalid_business_unit", "Select a current business unit.");
   }
 
-  const [appointmentRows, directorRows] = await Promise.all([
-    queryLeadershipAppointments(token, transaction),
-    queryActiveDepartmentDirectors(token, transaction)
-  ]);
+  const appointmentRows = await queryLeadershipAppointments(token, transaction);
+  const directorRows = await queryActiveDepartmentDirectors(token, transaction);
   const activeAppointments = appointmentRows.filter(row =>
     readString(row.fields, "appointmentType") === "formal_leadership" && readString(row.fields, "status") === "active"
   );
