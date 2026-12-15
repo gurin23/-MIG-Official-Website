@@ -1088,8 +1088,9 @@ async function manageLeadershipAppointment(actor, data, env) {
           targetType: stringValue("leadership_appointment"),
           targetId: stringValue(id),
           action: stringValue(auditAction),
-          before: mapValue({ ...before, ...(profileAuditBefore ? { memberProfile: mapValue(profileAuditBefore) } : {}) }),
-          after: mapValue({ ...after, ...(profileAuditAfter ? { memberProfile: mapValue(profileAuditAfter) } : {}) }),
+          before: mapValue(before),
+          after: mapValue(after),
+          ...(profileAuditBefore && profileAuditAfter ? { profileBefore: mapValue(profileAuditBefore), profileAfter: mapValue(profileAuditAfter) } : {}),
           ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
           createdAt: timestampValue(now)
         }
