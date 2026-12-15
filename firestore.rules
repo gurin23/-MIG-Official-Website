@@ -291,12 +291,14 @@ service cloud.firestore {
       allow create: if (
           isActiveAdmin()
           && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
-          && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','projectId','projectTitle'])
+          && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','projectId','projectTitle','priority'])
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
           && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
           && request.resource.data.assigneeUids is list && request.resource.data.assigneeUids.size() <= 30
-          && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+          && request.resource.data.dueDate is string
+          && (!('priority' in request.resource.data) || request.resource.data.priority in ['low','normal','high','urgent'])
+          && request.resource.data.status == 'open'
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
           && (!('projectId' in request.resource.data)
@@ -305,14 +307,16 @@ service cloud.firestore {
               && request.resource.data.projectTitle.size() <= 140))
         ) || (
           request.resource.data.keys().hasAll(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
-          && request.resource.data.keys().hasOnly(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+          && request.resource.data.keys().hasOnly(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','priority'])
           && isProjectManagerFor(request.resource.data.projectId)
           && taskAssigneesBelongToProject(request.resource.data.projectId,request.resource.data.assigneeUids)
           && request.resource.data.projectTitle is string && request.resource.data.projectTitle.size() <= 140
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
           && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
-          && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+          && request.resource.data.dueDate is string
+          && (!('priority' in request.resource.data) || request.resource.data.priority in ['low','normal','high','urgent'])
+          && request.resource.data.status == 'open'
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
         );
@@ -322,12 +326,13 @@ service cloud.firestore {
         || (resource.data.projectId is string
           && isProjectManagerFor(resource.data.projectId)
           && request.resource.data.projectId == resource.data.projectId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','priority','status','updatedAt'])
           && taskAssigneesBelongToProject(resource.data.projectId,request.resource.data.assigneeUids)
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
           && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
           && request.resource.data.dueDate is string
+          && (!('priority' in request.resource.data) || request.resource.data.priority in ['low','normal','high','urgent'])
           && request.resource.data.status in ['open','in_progress','blocked','completed']
           && request.resource.data.updatedAt is timestamp)
         || (isActiveMember()
@@ -338,6 +343,34 @@ service cloud.firestore {
       allow delete: if isActiveAdmin()
         || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId));
     }
+    function isAssignedToTask(taskId) {
+      return isActiveMember()
+        && taskId is string
+        && exists(/databases/$(database)/documents/tasks/$(taskId))
+        && request.auth.uid in get(/databases/$(database)/documents/tasks/$(taskId)).data.assigneeUids;
+    }
+
+    match /taskUpdates/{updateId} {
+      allow get, list: if isActiveAdmin()
+        || isAssignedToTask(resource.data.taskId)
+        || (resource.data.projectId is string && isProjectManagerFor(resource.data.projectId))
+        || (resource.data.projectId is string && isProjectDepartmentDirectorFor(resource.data.projectId));
+      allow create: if request.resource.data.keys().hasAll(['taskId','status','note','createdBy','createdByName','createdAt'])
+        && request.resource.data.keys().hasOnly(['taskId','projectId','status','note','createdBy','createdByName','createdAt'])
+        && request.resource.data.taskId is string
+        && request.resource.data.status in ['open','in_progress','blocked','completed']
+        && request.resource.data.note is string && request.resource.data.note.size() > 0 && request.resource.data.note.size() <= 1200
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 120
+        && request.resource.data.createdAt is timestamp
+        && isAssignedToTask(request.resource.data.taskId)
+        && ((('projectId' in get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data)
+            && request.resource.data.projectId == get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.projectId)
+          || (!('projectId' in get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data)
+            && !('projectId' in request.resource.data)));
+      allow update, delete: if false;
+    }
+
     // Leave requests are private to the requester, HR Managers and the Founder.
     function isFinanceManager() {
       return isActiveMember()

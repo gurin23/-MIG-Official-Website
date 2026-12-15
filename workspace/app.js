@@ -894,7 +894,7 @@ function ensureRolePageView(name) {
   const primaryPanel = managementDashboard || (name === "project-details" || name === "project-team"
     ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
     : currentRole === "project_manager" && name === "task-centre"
-      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div><div class="project-delivery-registers"><section><h3>Milestones</h3><form class="module-form" data-pm-milestone-form="' + name + '" hidden><label>Milestone title<input name="title" maxlength="140" required></label><label>Deliverable / acceptance notes<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Target date<input name="dueDate" type="date"></label><button class="primary-link" type="submit">Add milestone</button></form><div id="pmMilestoneList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view milestones.</div></div></section><section><h3>Delivery risks</h3><form class="module-form" data-pm-risk-form="' + name + '" hidden><label>Risk title<input name="title" maxlength="140" required></label><label>Description<textarea name="description" maxlength="1200" rows="2" required></textarea></label><label>Impact<select name="impact"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Mitigation plan<textarea name="mitigation" maxlength="1200" rows="2"></textarea></label><button class="primary-link" type="submit">Record risk</button></form><div id="pmRiskList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view delivery risks.</div></div></section></div></section>'
+      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><label for="pmTaskPriority-' + name + '">Priority</label><select id="pmTaskPriority-' + name + '" name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div><h3>Progress updates</h3><div id="pmTaskUpdates-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view progress updates.</div></div><div class="project-delivery-registers"><section><h3>Milestones</h3><form class="module-form" data-pm-milestone-form="' + name + '" hidden><label>Milestone title<input name="title" maxlength="140" required></label><label>Deliverable / acceptance notes<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Target date<input name="dueDate" type="date"></label><button class="primary-link" type="submit">Add milestone</button></form><div id="pmMilestoneList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view milestones.</div></div></section><section><h3>Delivery risks</h3><form class="module-form" data-pm-risk-form="' + name + '" hidden><label>Risk title<input name="title" maxlength="140" required></label><label>Description<textarea name="description" maxlength="1200" rows="2" required></textarea></label><label>Impact<select name="impact"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Mitigation plan<textarea name="mitigation" maxlength="1200" rows="2"></textarea></label><button class="primary-link" type="submit">Record risk</button></form><div id="pmRiskList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view delivery risks.</div></div></section></div></section>'
       : dataKey === "tasks" ? panel("tasks","Task records",data[2],"roleTaskCount-","rolePageTasks-","Loading authorised task records…")
       : dataKey === "projects" ? panel("projects","Project records",data[2],"roleProjectCount-","rolePageProjects-","Loading authorised project records…")
       : dataKey === "department" ? panel("department","Department records",data[2],"roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…")
@@ -970,7 +970,13 @@ async function loadSelectedProjectTasks(name,project) {
   try {
     const snap = await getDocs(query(collection(db,"tasks"),where("projectId","==",project.id),limit(100)));
     const tasks = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
-    list.innerHTML = tasks.length ? tasks.map(task => '<article class="surface operation-card"><h3>' + escapeHtml(task.title || "Untitled task") + '</h3><p class="muted">' + escapeHtml(task.description || "") + '</p><div class="operation-meta"><span>Status: ' + escapeHtml(String(task.status || "open").replaceAll("_"," ")) + '</span><span>Due: ' + escapeHtml(task.dueDate || "Not set") + '</span><span>Assigned: ' + escapeHtml((task.assigneeUids || []).length) + ' member(s)</span></div><button type="button" class="table-action reject" data-pm-delete-task="' + escapeHtml(task.id) + '" data-pm-task-page="' + escapeHtml(name) + '" data-pm-project-id="' + escapeHtml(project.id) + '">Delete task</button></article>').join("") : '<div class="empty-state"><h3>No tasks for this project yet</h3><p>Create the first task using the form above.</p></div>';
+    list.innerHTML = tasks.length ? tasks.map(task => '<article class="surface operation-card"><h3>' + escapeHtml(task.title || "Untitled task") + '</h3><p class="muted">' + escapeHtml(task.description || "") + '</p><div class="operation-meta"><span>Status: ' + escapeHtml(String(task.status || "open").replaceAll("_"," ")) + '</span><span>Priority: ' + escapeHtml(task.priority || "normal") + '</span><span>Due: ' + escapeHtml(task.dueDate || "Not set") + '</span><span>Assigned: ' + escapeHtml((task.assigneeUids || []).length) + ' member(s)</span></div><button type="button" class="table-action reject" data-pm-delete-task="' + escapeHtml(task.id) + '" data-pm-task-page="' + escapeHtml(name) + '" data-pm-project-id="' + escapeHtml(project.id) + '">Delete task</button></article>').join("") : '<div class="empty-state"><h3>No tasks for this project yet</h3><p>Create the first task using the form above.</p></div>';
+    const updatesHost=$("pmTaskUpdates-"+name);
+    if(updatesHost){
+      const updatesSnap=await getDocs(query(collection(db,"taskUpdates"),where("projectId","==",project.id),limit(100)));
+      const updates=updatesSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+      updatesHost.innerHTML=updates.length?updates.map(item=>'<article class="surface operation-card"><p>'+escapeHtml(item.note||"Progress update")+'</p><div class="operation-meta"><span>Status: '+escapeHtml(String(item.status||"updated").replaceAll("_"," "))+'</span><span>By: '+escapeHtml(item.createdByName||"Project team member")+'</span><span>'+escapeHtml(formatOperationDate(item.createdAt))+'</span></div></article>').join(""):'<div class="empty-state">No progress updates have been submitted yet.</div>';
+    }
   } catch(error) {
     console.error("Project task query failed:",error);
     list.innerHTML = '<div class="empty-state"><h3>Could not load project tasks</h3><p>' + escapeHtml(error.code || error.message || "Check Firestore permissions.") + '</p></div>';
@@ -1048,6 +1054,7 @@ async function createProjectManagerTask(event) {
       assigneeUid:assigneeUids[0] || "",
       assigneeUids,
       dueDate:form.elements.dueDate.value || "",
+      priority:form.elements.priority.value || "normal",
       status:"open",
       createdBy:auth.currentUser.uid,
       createdAt:serverTimestamp(),
@@ -1853,19 +1860,41 @@ async function saveMyTaskProgress(event) {
   const form = event.target.closest("[data-my-task-status-form]");
   if (!form || !auth?.currentUser || !db) return;
   const taskId = form.dataset.myTaskStatusForm;
-  const status = String(new FormData(form).get("status") || "");
+  const data = new FormData(form);
+  const status = String(data.get("status") || "");
+  const note = String(data.get("note") || "").trim();
   if (!["open", "in_progress", "blocked", "completed"].includes(status)) {
     showMessage("Choose a valid task status.");
+    return;
+  }
+  if (!note || note.length > 1200) {
+    showMessage("Add a progress note of 1–1200 characters so the project team has a clear update.");
     return;
   }
   const button = form.querySelector('button[type="submit"]');
   if (button) button.disabled = true;
   try {
-    await updateDoc(doc(db, "tasks", taskId), {
+    const taskRef = doc(db, "tasks", taskId);
+    const taskSnap = await getDoc(taskRef);
+    if (!taskSnap.exists() || !Array.isArray(taskSnap.data().assigneeUids) || !taskSnap.data().assigneeUids.includes(auth.currentUser.uid)) {
+      throw new Error("You can update only tasks assigned to your account.");
+    }
+    const task = taskSnap.data();
+    const updateRef = doc(collection(db, "taskUpdates"));
+    const updateData = {
+      taskId,
       status,
-      updatedAt: serverTimestamp()
-    });
-    showMessage("Task progress updated.");
+      note,
+      createdBy: auth.currentUser.uid,
+      createdByName: String(auth.currentUser.displayName || "MIG member").slice(0,120),
+      createdAt: serverTimestamp()
+    };
+    if (typeof task.projectId === "string" && task.projectId) updateData.projectId = task.projectId;
+    const batch = writeBatch(db);
+    batch.set(updateRef, updateData);
+    batch.update(taskRef, { status, updatedAt: serverTimestamp() });
+    await batch.commit();
+    showMessage("Progress update submitted and task status saved.");
     await loadMyAssignedTasks();
   } catch (error) {
     console.error("MIG task progress update failed:", error);
@@ -1874,7 +1903,6 @@ async function saveMyTaskProgress(event) {
     if (button) button.disabled = false;
   }
 }
-
 async function loadMyAssignedTasks() {
   const target = $("myAssignedTaskList");
   if (!target || !db || !auth?.currentUser) return;
@@ -1886,7 +1914,7 @@ async function loadMyAssignedTasks() {
   try {
     const snap = await getDocs(query(collection(db,"tasks"),where("assigneeUids","array-contains",auth.currentUser.uid),limit(50)));
     const items = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
-    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(String(item.status || "open").replaceAll("_"," "))}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div><form class="my-task-status-form" data-my-task-status-form="${escapeHtml(item.id)}"><label for="task-status-${escapeHtml(item.id)}">Update progress</label><select id="task-status-${escapeHtml(item.id)}" name="status"><option value="open" ${item.status==="open"?"selected":""}>Not started</option><option value="in_progress" ${item.status==="in_progress"?"selected":""}>In progress</option><option value="blocked" ${item.status==="blocked"?"selected":""}>Blocked</option><option value="completed" ${item.status==="completed"?"selected":""}>Completed</option></select><button class="table-action" type="submit">Save progress</button></form></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder or an authorised manager assigns work to your account, it will appear here.</p></div>';
+    target.innerHTML = items.length ? items.map(item => `<article class="surface operation-card"><h3>${escapeHtml(item.title || "Untitled task")}</h3><p class="muted">${escapeHtml(item.description || "")}</p><div class="operation-meta"><span>Status: ${escapeHtml(String(item.status || "open").replaceAll("_"," "))}</span><span>Priority: ${escapeHtml(item.priority || "normal")}</span><span>Due: ${escapeHtml(item.dueDate || "Not set")}</span></div><form class="my-task-status-form" data-my-task-status-form="${escapeHtml(item.id)}"><label for="task-status-${escapeHtml(item.id)}">Update progress</label><select id="task-status-${escapeHtml(item.id)}" name="status"><option value="open" ${item.status==="open"?"selected":""}>Not started</option><option value="in_progress" ${item.status==="in_progress"?"selected":""}>In progress</option><option value="blocked" ${item.status==="blocked"?"selected":""}>Blocked</option><option value="completed" ${item.status==="completed"?"selected":""}>Completed</option></select><label for="task-note-\${escapeHtml(item.id)}">Progress note / blocker update</label><textarea id="task-note-\${escapeHtml(item.id)}" name="note" maxlength="1200" rows="2" required placeholder="What changed? Mention completed work or any blocker."></textarea><button class="table-action" type="submit">Submit progress update</button></form></article>`).join("") : '<div class="surface empty-state"><h3>No tasks assigned yet</h3><p>When the Founder or an authorised manager assigns work to your account, it will appear here.</p></div>';
   } catch(error) {
     console.error("MIG personal task list failed:",error);
     target.innerHTML = `<div class="surface empty-state"><h3>Your task list is unavailable</h3><p>${escapeHtml(error.code || error.message || "Check your account permissions.")}</p></div>`;
@@ -3229,7 +3257,7 @@ async function loadWorkHub() {
       const status=String(item.status||"open"),overdue=status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate<todayKey;
       const assigned=Array.isArray(item.assigneeUids)&&item.assigneeUids.includes(uid);
       const canUpdate=assigned&&!isFounder&&!isOrgAdmin;
-      return '<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status '+(status==="completed"?"completed":overdue?"overdue":"")+'">'+escapeHtml(status.replaceAll("_"," "))+'</span><span>'+(overdue?"Overdue":item.dueDate?"Due "+escapeHtml(item.dueDate):"No due date")+'</span></div><h3>'+escapeHtml(item.title||"Untitled task")+'</h3><p>'+escapeHtml(item.description||"No description provided.")+'</p><div class="workhub-item-meta">'+(item.projectTitle?"<span>Project: "+escapeHtml(item.projectTitle)+"</span>":"")+(item.assigneeUids?.length?"<span>"+item.assigneeUids.length+" assignee(s)</span>":"<span>Unassigned</span>")+'</div>'+(canUpdate?'<label class="sr-only" for="workhub-status-'+escapeHtml(item.id)+'">Update task status</label><select id="workhub-status-'+escapeHtml(item.id)+'" data-workhub-task-status="'+escapeHtml(item.id)+'"><option value="open" '+(status==="open"?"selected":"")+'>Not started</option><option value="in_progress" '+(status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(status==="completed"?"selected":"")+'>Completed</option></select>':"")+'</article>';
+      return '<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status '+(status==="completed"?"completed":overdue?"overdue":"")+'">'+escapeHtml(status.replaceAll("_"," "))+'</span><span>'+(overdue?"Overdue":item.dueDate?"Due "+escapeHtml(item.dueDate):"No due date")+'</span></div><h3>'+escapeHtml(item.title||"Untitled task")+'</h3><p>'+escapeHtml(item.description||"No description provided.")+'</p><div class="workhub-item-meta">'+"<span>Priority: "+escapeHtml(item.priority||"normal")+"</span>"+(item.projectTitle?"<span>Project: "+escapeHtml(item.projectTitle)+"</span>":"")+(item.assigneeUids?.length?"<span>"+item.assigneeUids.length+" assignee(s)</span>":"<span>Unassigned</span>")+'</div>'+(canUpdate?'<form class="workhub-progress-form" data-workhub-task-update="'+escapeHtml(item.id)+'"><label for="workhub-status-'+escapeHtml(item.id)+'">Update status</label><select id="workhub-status-'+escapeHtml(item.id)+'" name="status"><option value="open" '+(status==="open"?"selected":"")+'>Not started</option><option value="in_progress" '+(status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(status==="completed"?"selected":"")+'>Completed</option></select><label for="workhub-note-'+escapeHtml(item.id)+'">Progress note</label><textarea id="workhub-note-'+escapeHtml(item.id)+'" name="note" maxlength="1200" rows="2" required placeholder="Report completed work or blockers."></textarea><button class="table-action" type="submit">Submit update</button></form>':"")+'</article>';
     }).join(""):'<div class="surface empty-state"><h3>No tasks assigned</h3><p>Tasks assigned to your account will appear here. Ask your project lead or Founder to assign your first task.</p></div>';
     targets.projects.innerHTML=projects.length?projects.slice(0,8).map(item=>'<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status">'+escapeHtml(String(item.status||"active").replaceAll("_"," "))+'</span></div><h3>'+escapeHtml(item.title||item.name||"MIG project")+'</h3><p>'+escapeHtml(item.summary||"Project description not provided.")+'</p><div class="workhub-item-meta"><span>'+(item.departmentName?"Department: "+escapeHtml(item.departmentName):"MIG project")+'</span><span>'+(Array.isArray(item.teamUids)?item.teamUids.length:0)+' team member(s)</span></div></article>').join(""):'<div class="surface empty-state"><h3>No projects available</h3><p>Projects assigned to your account or department will appear here.</p></div>';
     const eventSnap=await getDocs(query(collection(db,"calendarEvents"),limit(40)));
@@ -3246,17 +3274,30 @@ async function loadWorkHub() {
     $("workHubUpdated").textContent="Some workspace data could not be loaded.";
   }
 }
-async function saveWorkHubTaskStatus(select){
-  const taskId=select?.dataset.workhubTaskStatus,status=String(select?.value||"");
-  if(!taskId||!["open","in_progress","blocked","completed"].includes(status)||!auth?.currentUser)return;
-  select.disabled=true;
+async function saveWorkHubTaskStatus(event){
+  event.preventDefault();
+  const form=event.target.closest("[data-workhub-task-update]");
+  const taskId=form?.dataset.workhubTaskUpdate;
+  const data=form?new FormData(form):null;
+  const status=String(data?.get("status")||"");
+  const note=String(data?.get("note")||"").trim();
+  if(!taskId||!["open","in_progress","blocked","completed"].includes(status)||!note||note.length>1200||!auth?.currentUser)return;
+  const button=form.querySelector('button[type="submit"]');
+  if(button)button.disabled=true;
   try{
-    const ref=doc(db,"tasks",taskId),snap=await getDoc(ref);
+    const taskRef=doc(db,"tasks",taskId),snap=await getDoc(taskRef);
     if(!snap.exists()||!Array.isArray(snap.data().assigneeUids)||!snap.data().assigneeUids.includes(auth.currentUser.uid))throw new Error("You can update only tasks assigned to your account.");
-    await updateDoc(ref,{status,updatedAt:serverTimestamp()});
-    showMessage("Task progress saved.");await loadWorkHub();
-  }catch(error){console.error("Work Hub task update failed:",error);showMessage(error.message||"Task progress could not be saved.");await loadWorkHub();}
-  finally{select.disabled=false;}
+    const task=snap.data(),updateRef=doc(collection(db,"taskUpdates"));
+    const updateData={taskId,status,note,createdBy:auth.currentUser.uid,createdByName:String(auth.currentUser.displayName||"MIG member").slice(0,120),createdAt:serverTimestamp()};
+    if(typeof task.projectId==="string"&&task.projectId)updateData.projectId=task.projectId;
+    const batch=writeBatch(db);
+    batch.set(updateRef,updateData);
+    batch.update(taskRef,{status,updatedAt:serverTimestamp()});
+    await batch.commit();
+    showMessage("Progress update submitted.");
+    await loadWorkHub();
+  }catch(error){console.error("Work Hub task update failed:",error);showMessage(error.message||"Task progress could not be saved.");}
+  finally{if(button)button.disabled=false;}
 }
 
 async function loadTasks() {
@@ -3327,6 +3368,7 @@ async function createTask(event) {
       assigneeUid:assigneeUids[0] || "",
       assigneeUids,
       dueDate:$("taskDueDate").value,
+      priority:$("taskPriority").value || "normal",
       status:"open",
       createdBy:auth.currentUser.uid,
       createdAt:serverTimestamp(),
@@ -3722,7 +3764,7 @@ $("eventForm")?.addEventListener("submit",createCalendarEvent);
 $("documentForm")?.addEventListener("submit",createDocumentLink);
 $("refreshTasks")?.addEventListener("click",loadTasks);
 $("refreshWorkHub")?.addEventListener("click",loadWorkHub);
-$("workHubTasks")?.addEventListener("change",event=>{const select=event.target.closest("[data-workhub-task-status]");if(select)saveWorkHubTaskStatus(select);});
+$("workHubTasks")?.addEventListener("submit",event=>{if(event.target.closest("[data-workhub-task-update]"))saveWorkHubTaskStatus(event);});
 document.addEventListener("click",event=>{const button=event.target.closest("[data-workhub-jump]");if(button?.dataset.workhubRoute)setView(button.dataset.workhubRoute);});
 $("refreshEvents")?.addEventListener("click",loadCalendarEvents);
 $("refreshDocuments")?.addEventListener("click",loadDocuments);

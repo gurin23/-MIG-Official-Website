@@ -878,3 +878,11 @@ html{scroll-padding-top:24px}
 .leadership-governance-history li{padding-left:3px}
 .leadership-governance-history li p{margin:4px 0;font-size:11px;color:var(--mig-muted)}
 .leadership-governance-history li small{font-size:10px;color:var(--mig-muted);overflow-wrap:anywhere}
+
+
+/* Task priorities and auditable progress updates */
+.my-task-status-form,.workhub-progress-form{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--mig-line)}
+.my-task-status-form label,.workhub-progress-form label{font-size:11px;font-weight:700;color:var(--mig-muted)}
+.my-task-status-form select,.my-task-status-form textarea,.workhub-progress-form select,.workhub-progress-form textarea{box-sizing:border-box;width:100%;max-width:100%;padding:9px 10px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit;font-size:12px}
+.my-task-status-form textarea,.workhub-progress-form textarea{resize:vertical;min-height:62px}
+.my-task-status-form button,.workhub-progress-form button{justify-self:start}
