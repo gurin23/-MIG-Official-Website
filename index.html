@@ -51,8 +51,13 @@ section{padding:82px 0;border-top:1px solid #ffffff10}.section-head{display:flex
 <article class="card"><div class="num">02 / EXCELLENCE</div><h3>Respect the details.</h3><p>Test carefully, document decisions and improve the quality of every release.</p></article>
 <article class="card"><div class="num">03 / SERVICE</div><h3>Solve real problems.</h3><p>Put usefulness, accessibility and the needs of people ahead of appearances.</p></article>
 </div></div></section>
+<section id="ecosystem"><div class="wrap"><div class="section-head"><div><div class="eyebrow">04 / MIG ecosystem</div><h2>One group. Multiple areas of innovation.</h2></div><p>These are developing initiatives and product concepts, presented as a roadmap rather than claims that every service is already operational.</p></div><div class="grid">
+<article class="card"><div class="num">PRODUCT CONCEPT 01</div><h3>MIG Digital School</h3><p>A learning platform concept for structured digital education and practical skills development.</p></article>
+<article class="card"><div class="num">PRODUCT CONCEPT 02</div><h3>MIG Data Sub</h3><p>A digital data-subscription and reseller platform concept for the Nigerian market.</p></article>
+<article class="card"><div class="num">PRODUCT CONCEPT 03</div><h3>MIG Life</h3><p>An interactive digital-world concept exploring simulation and community experiences.</p></article>
+</div></div></section>
 <section id="organisation"><div class="wrap"><div class="section-head"><div><div class="eyebrow">04 / Organisation</div><h2>One group. Shared standards.</h2></div><p>MIG brings people and projects together with defined responsibilities, transparent communication and accountable leadership.</p></div>
-<div class="statement"><div class="tag">Our operating principles</div><div class="pill-list"><span>Clear responsibility</span><span>Secure access</span><span>Documented decisions</span><span>Collaborative delivery</span><span>Continuous learning</span><span>Responsible innovation</span></div></div></div></section>
+<div class="statement"><div class="tag">Our operating principles</div><div class="pill-list"><span>Clear responsibility</span><span>Secure access</span><span>Documented decisions</span><span>Collaborative delivery</span><span>Continuous learning</span><span>Responsible innovation</span></div></div><div class="section-head" style="margin-top:42px"><div><div class="eyebrow">OFFICIAL DIRECTORY</div><h2>Published departments.</h2></div><p>Departments approved for public listing by MIG leadership appear here.</p></div><div id="publicDepartmentList" class="grid" aria-live="polite"><article class="card"><p>Loading published departments…</p></article></div></div></section>
 <section id="contact"><div class="wrap"><div class="contact"><div><div class="eyebrow">05 / Get involved</div><h2>Have an idea worth building?</h2><p>Connect with MIG, explore the platform or sign in to your workspace.</p></div><a class="button" href="platform/?mode=register">Connect with MIG ↗</a></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-row"><span>© <span id="year"></span> Modern Innovation Group. All rights reserved.</span><span>Built with purpose. Designed for progress.</span><a href="platform/?mode=login">Workspace access</a></div></footer>
@@ -61,5 +66,24 @@ const menu=document.getElementById("menuButton"),nav=document.getElementById("ma
 menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));menu.textContent=open?"×":"☰"});
 nav.addEventListener("click",event=>{if(event.target.closest("a")){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.textContent="☰"}});
 document.getElementById("year").textContent=new Date().getFullYear();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig, firebaseReady } from "./firebase-config.js";
+const target=document.getElementById("publicDepartmentList");
+function showDirectoryMessage(message){const card=document.createElement("article");card.className="card";const p=document.createElement("p");p.textContent=message;card.append(p);target.replaceChildren(card);}
+async function loadPublicDepartments(){
+ if(!firebaseReady){showDirectoryMessage("The public department directory is temporarily unavailable.");return;}
+ try{
+  const app=initializeApp(firebaseConfig);const db=getFirestore(app);
+  const snap=await getDocs(query(collection(db,"publicContent"),where("published","==",true),limit(100)));
+  const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.type==="department").sort((a,b)=>String(a.title||"").localeCompare(String(b.title||"")));
+  if(!items.length){showDirectoryMessage("No departments have been published yet. Please check back later.");return;}
+  const cards=items.map((item,index)=>{const article=document.createElement("article");article.className="card";const number=document.createElement("div");number.className="num";number.textContent="DEPARTMENT "+String(index+1).padStart(2,"0");const heading=document.createElement("h3");heading.textContent=item.title||"Department";const p=document.createElement("p");p.textContent=item.summary||"More information will be provided soon.";article.append(number,heading,p);return article;});
+  target.replaceChildren(...cards);
+ }catch(error){console.error("MIG public department directory failed:",error);showDirectoryMessage("The department directory is temporarily unavailable. Please try again later.");}
+}
+loadPublicDepartments();
 </script>
 </body></html>
