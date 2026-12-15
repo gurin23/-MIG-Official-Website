@@ -10,4 +10,3 @@ ALTER TABLE "users"
   ADD COLUMN "approved_by_id" UUID;
 
 CREATE INDEX "users_role_status_idx" ON "users"("role", "status");
-ALTER TABLE "sessions" ALTER COLUMN "token_hash" TYPE VARCHAR(64);
