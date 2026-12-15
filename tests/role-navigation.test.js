@@ -7,6 +7,16 @@ const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.met
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
+test("project editor captures, validates and persists a structured delivery charter", () => {
+  for (const field of ["projectObjective","projectSuccessCriteria","projectStartDate","projectTargetDate"]) {
+    assert.match(workspaceHtml, new RegExp('id="' + field + '"'));
+    assert.match(source, new RegExp(field));
+  }
+  assert.match(source, /targetDate < startDate/);
+  assert.match(source, /objective,successCriteria,startDate:startDate \|\| "",targetDate:targetDate \|\| ""/);
+  assert.match(source, /project\.successCriteria/);
+});
+
 test("operational-role sidebar destinations use role-scoped page IDs", () => {
   assert.match(source, /const roleViewId = "view-role-" \+ currentRole \+ "-" \+ name/);
   assert.match(source, /view\.dataset\.rolePageKey = currentRole \+ ":" \+ name/);

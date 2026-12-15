@@ -1462,6 +1462,7 @@ async function loadRolePageWorkbench(name) {
             ["Last updated", projectDate(item.updatedAt || item.createdAt)]
           ];
           if (item.objective) fields.splice(2, 0, ["Objective", item.objective]);
+          if (item.successCriteria) fields.push(["Success criteria", item.successCriteria]);
           if (item.departmentName || item.departmentId) fields.push(["Department", item.departmentName || item.departmentId]);
           if (item.startDate) fields.push(["Start date", item.startDate]);
           if (item.targetDate || item.dueDate) fields.push(["Target date", item.targetDate || item.dueDate]);
@@ -2249,6 +2250,9 @@ function renderProjects(projects) {
       <div class="project-card-meta"><span class="status-chip status-${status}">${status}</span><small>${escapeHtml(discipline)}</small><small>Department: ${escapeHtml(project.departmentName || "Unassigned")}</small><small>Updated ${escapeHtml(projectDate(project.updatedAt || project.createdAt))}</small></div>
       <h3>${escapeHtml(project.title || "Untitled project")}</h3>
       <p>${escapeHtml(project.summary || "No summary supplied.")}</p>
+      ${project.objective ? `<p><strong>Delivery objective:</strong> ${escapeHtml(project.objective)}</p>` : ""}
+      ${project.successCriteria ? `<p><strong>Success criteria:</strong> ${escapeHtml(project.successCriteria)}</p>` : ""}
+      ${project.startDate || project.targetDate ? `<p class="muted">Planned: ${escapeHtml(project.startDate || "Not set")} · Target: ${escapeHtml(project.targetDate || "Not set")}</p>` : ""}
       <p class="muted project-team-summary"><strong>Team (${teamUids.length}):</strong> ${escapeHtml(teamNames.join(", ") || "No members assigned")}</p>
       <div class="project-card-actions"><select aria-label="Status for ${escapeHtml(project.title)}" data-project-status>${["proposed","active","paused","completed","archived"].map(value => `<option value="${value}" ${value === status ? "selected" : ""}>${value[0].toUpperCase()+value.slice(1)}</option>`).join("")}</select><button type="button" class="table-action" data-save-project-status>Save status</button><button type="button" class="table-action" data-edit-project="${escapeHtml(project.id)}">Edit</button><button type="button" class="table-action reject" data-archive-project="${escapeHtml(project.id)}" ${status === "archived" ? "disabled" : ""}>Archive</button>${ENABLE_PROJECT_DEPARTMENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="project" data-record-id="${escapeHtml(project.id)}">Delete permanently</button>` : ""}</div>
     </article>`;
@@ -2302,6 +2306,10 @@ async function editProject(id) {
     editingProjectTeamUids = Array.isArray(data.teamUids) ? [...data.teamUids] : [];
     $("projectTitle").value = String(data.title || "");
     $("projectSummary").value = String(data.summary || "");
+    $("projectObjective").value = String(data.objective || "");
+    $("projectSuccessCriteria").value = String(data.successCriteria || "");
+    $("projectStartDate").value = String(data.startDate || "");
+    $("projectTargetDate").value = String(data.targetDate || "");
     renderProjectDepartmentOptions(String(data.departmentId || ""), String(data.departmentName || ""));
     $("projectDiscipline").value = data.discipline || "other";
     $("projectDiscipline").dispatchEvent(new Event("change",{bubbles:true}));
@@ -2337,6 +2345,10 @@ async function createProject(event) {
   if (!isOrgAdmin || !auth?.currentUser || !db) return;
   const title = $("projectTitle").value.trim();
   const summary = $("projectSummary").value.trim();
+  const objective = $("projectObjective").value.trim();
+  const successCriteria = $("projectSuccessCriteria").value.trim();
+  const startDate = $("projectStartDate").value;
+  const targetDate = $("projectTargetDate").value;
   const status = $("projectStatus").value;
   const discipline = $("projectDiscipline").value;
   const departmentId = $("projectDepartment")?.value || "";
@@ -2344,10 +2356,11 @@ async function createProject(event) {
   const teamUids = (isFounder ? [...selectedProjectTeamUids] : [...editingProjectTeamUids]).slice(0,30);
   if (isFounder && memberDirectoryState !== "ready") { showMessage("The approved member directory is still loading or unavailable. Wait for it to load before saving a project team."); return; }
   if (!title || !summary) { showMessage("Enter a project name and summary."); return; }
+  if (startDate && targetDate && targetDate < startDate) { showMessage("The target delivery date cannot be earlier than the planned start date."); return; }
   const submit = $("projectForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
-    const payload = {title,summary,status,discipline,teamUids,departmentId:departmentId || null,departmentName:assignedDepartment?.name || "",updatedAt:serverTimestamp()};
+    const payload = {title,summary,objective,successCriteria,startDate:startDate || "",targetDate:targetDate || "",status,discipline,teamUids,departmentId:departmentId || null,departmentName:assignedDepartment?.name || "",updatedAt:serverTimestamp()};
     if (isFounder) {
       payload.teamRoster = teamUids.map(uid => {
         const member = memberCache.find(item => item.uid === uid);
