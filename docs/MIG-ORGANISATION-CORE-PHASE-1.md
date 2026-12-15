@@ -135,3 +135,15 @@ Department records remain distinct from access control. This work does not appoi
 
 ### Scope boundary
 This release adds staff-to-department allocation and read-only department oversight reporting. It does not yet connect formal leadership appointment amendments/revocations to platform role changes, nor does it give Directors authority to alter project ownership, task assignments or staff roles.
+
+
+## Phase 7 — Formal Department Director appointment integration
+
+- The Founder can explicitly activate Department Director platform access while recording a formal leadership appointment.
+- The trusted Cloudflare backend validates the active member, active department, reporting manager, business-unit reference and Founder marker.
+- The member's prior role and department are stored with the appointment for safe restoration.
+- The formal appointment record, member role/department update and audit event are committed in one Firestore transaction.
+- A department can have only one active Director through this appointment workflow; active Administrator accounts are protected from conversion.
+- Amending the department on an integrated appointment updates the member's department assignment in the same transaction.
+- Revocation restores the prior role and department only if the member profile still matches the active Director appointment. If another authorised change has altered that profile, revocation is blocked for manual reconciliation rather than overwriting newer work.
+- Legacy formal leadership records remain governance-only unless the Founder creates a new integrated Director appointment. They are not silently converted into platform access.
