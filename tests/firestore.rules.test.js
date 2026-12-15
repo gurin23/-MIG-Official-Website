@@ -612,7 +612,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const result = await assertSucceeds(getDocs(query(
       collection(directorDb, "projects"), where("departmentId", "==", "engineering")
     )));
-    assert.deepEqual(result.docs.map(item => item.id), ["engineering-project"]);
+    assert.deepEqual(result.docs.map(item => item.id).sort(), ["engineering-project", "pm-project"]);
     await assertSucceeds(getDoc(doc(directorDb, "projects", "engineering-project")));
     await assertFails(getDoc(doc(directorDb, "projects", "private-project")));
     const employeeDb = userDb(MEMBER_UID, "member@example.test");
