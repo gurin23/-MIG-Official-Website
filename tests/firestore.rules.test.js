@@ -498,6 +498,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     const memberDb = userDb(MEMBER_UID, "member@example.test");
     const otherDb = userDb(OTHER_UID, "other@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", OTHER_UID), {
+        uid: OTHER_UID, email: "other@example.test", status: "active", role: "employee"
+      });
+    });
     await assertSucceeds(setDoc(doc(founderDb, "chatRooms", "general"), {
       title: "General", type: "public", createdBy: FOUNDER_UID, createdAt: new Date()
     }));
@@ -519,6 +526,27 @@ describe("MIG Firestore Stage 4 security rules", () => {
     await assertFails(updateDoc(messageRef, { senderUid: OTHER_UID, text: "Impersonated" }));
     await assertFails(deleteDoc(doc(otherDb, "chatRooms", "dm_member_other", "messages", "message-1")));
     await assertSucceeds(deleteDoc(messageRef));
+  });
+
+  it("allows verified administrators to access only chat rooms they belong to", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    const outsiderDb = userDb(OTHER_UID, "other@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "chatRooms", "admin-group"), {
+        type: "group", title: "Admin team", members: [MEMBER_UID, ADMIN_UID],
+        createdBy: MEMBER_UID, createdAt: new Date()
+      });
+    });
+    await assertSucceeds(getDoc(doc(adminDb, "chatRooms", "admin-group")));
+    await assertSucceeds(getDocs(query(collection(adminDb, "chatRooms"), where("members", "array-contains", ADMIN_UID))));
+    await assertFails(getDoc(doc(outsiderDb, "chatRooms", "admin-group")));
+    await assertSucceeds(setDoc(doc(adminDb, "chatRooms", "admin-group", "messages", "admin-message"), {
+      text: "Hello team", senderUid: ADMIN_UID, senderName: "Administrator",
+      createdAt: new Date(), updatedAt: new Date()
+    }));
   });
 
   it("denies pending members from creating or reading chat rooms", async () => {
