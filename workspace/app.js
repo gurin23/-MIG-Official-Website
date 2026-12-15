@@ -229,7 +229,8 @@ async function loadFounderModuleRecords(name) {
         getDocs(query(collection(db,"userProfiles"),limit(200))),
         getDocs(query(collection(db,"departments"),limit(100))),
         getDocs(query(collection(db,"subsidiaries"),limit(100))),
-        getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)))
+        getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200))),
+        getDocs(query(collection(db,"auditLogs"),limit(200)))
       ]);
       const activeMembers = memberSnap.docs.map(item=>({uid:item.id,...item.data()})).filter(item=>item.status==="active");
       const activeDepartments = departmentSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.active!==false);
@@ -245,7 +246,32 @@ async function loadFounderModuleRecords(name) {
       const deptNames = new Map(activeDepartments.map(item=>[item.id,item.name||item.title||item.id]));
       const unitNames = new Map(units.map(item=>[item.id,item.name||item.id]));
       const rows = appointmentSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
-      target.innerHTML = rows.length ? rows.map(row=>'<article class="surface operation-card"><div class="operation-meta"><span>'+escapeHtml(String(row.status||"active").replaceAll("_"," "))+'</span><span>'+escapeHtml(row.updatedAt?.toDate?.().toLocaleString?.()||"Date unavailable")+'</span></div><h3>'+escapeHtml(row.title||"Leadership appointment")+'</h3><p><strong>Appointee:</strong> '+escapeHtml(names.get(row.memberUid)||"Member profile unavailable")+'</p><p><strong>Scope:</strong> '+escapeHtml(row.departmentId?deptNames.get(row.departmentId)||"Department unavailable": "Group-wide")+' · '+escapeHtml(row.businessUnitId?unitNames.get(row.businessUnitId)||"Business unit unavailable":"Modern Innovation Group")+'</p><p><strong>Reports to:</strong> '+escapeHtml(row.reportsToUid?names.get(row.reportsToUid)||"Member profile unavailable":"Not recorded")+'</p><p>'+escapeHtml(row.summary||"")+'</p></article>').join("") : '<div class="surface empty-state"><h3>No leadership appointments recorded</h3><p>Use the form above to record verified appointments. No sample leadership structure is inserted.</p></div>';
+      const auditRows = auditSnap.docs.map(item=>({id:item.id,...item.data()}))
+        .filter(item=>item.targetType==="leadership_appointment")
+        .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+      const selectOptions = (items, value, label, selected, emptyLabel) =>
+        '<option value="">'+escapeHtml(emptyLabel)+'</option>' + items.map(item=>
+          '<option value="'+escapeHtml(value(item))+'"'+(value(item)===selected?' selected':'')+'>'+escapeHtml(label(item))+'</option>'
+        ).join("");
+      const historyFor = id => auditRows.filter(item=>item.targetId===id).map(item=>{
+        const beforeTitle=item.before?.title||"";
+        const afterTitle=item.after?.title||"";
+        const change=beforeTitle && afterTitle && beforeTitle!==afterTitle
+          ? "Title: "+beforeTitle+" → "+afterTitle
+          : item.action==="leadership.appointment_revoked" ? "Appointment revoked: "+(item.reason||"Reason recorded")
+          : "Appointment details or reporting scope updated";
+        return '<li><strong>'+escapeHtml(item.action||"Governance event")+'</strong><p>'+escapeHtml(change)+'</p><small>'+escapeHtml(item.createdAt?.toDate?.().toLocaleString?.()||"Date unavailable")+' · Actor: '+escapeHtml(item.actorUid||"—")+'</small></li>';
+      }).join("");
+      target.innerHTML = rows.length ? rows.map(row=>{
+        const active=row.status==="active" && row.appointmentType==="formal_leadership";
+        const history=historyFor(row.id);
+        const reportsOptions=selectOptions(activeMembers,item=>item.uid,memberLabel,row.reportsToUid||"","No reporting line recorded");
+        const departmentOptions=selectOptions(activeDepartments,item=>item.id,item=>item.name||item.title||item.id,row.departmentId||"","Group-wide / no department");
+        const unitOptions=selectOptions(units,item=>item.id,item=>item.name||item.id,row.businessUnitId||"","Modern Innovation Group");
+        const amendForm=active ? '<details class="leadership-governance-action"><summary>Amend appointment</summary><form data-leadership-amend-form="'+escapeHtml(row.id)+'"><label>Appointment title</label><input name="title" maxlength="120" required value="'+escapeHtml(row.title||"")+'"><label>Responsibilities and mandate</label><textarea name="summary" maxlength="3000" rows="4" required>'+escapeHtml(row.summary||"")+'</textarea><label>Reports to</label><select name="reportsToUid">'+reportsOptions+'</select><label>Department</label><select name="departmentId">'+departmentOptions+'</select><label>Business unit</label><select name="businessUnitId">'+unitOptions+'</select><button class="primary-link" type="submit">Save amendment</button></form></details>' : "";
+        const revokeForm=active ? '<details class="leadership-governance-action"><summary>Revoke appointment</summary><form data-leadership-revoke-form="'+escapeHtml(row.id)+'"><p class="muted">Revocation ends this appointment but preserves its record and history. It does not change the member’s platform role or administrator access.</p><label>Reason for revocation</label><textarea name="reason" minlength="10" maxlength="1000" rows="3" required></textarea><button class="primary-link" type="submit">Confirm revocation</button></form></details>' : "";
+        return '<article class="surface operation-card"><div class="operation-meta"><span>'+escapeHtml(String(row.status||"active").replaceAll("_"," "))+'</span><span>'+escapeHtml(row.updatedAt?.toDate?.().toLocaleString?.()||"Date unavailable")+'</span></div><h3>'+escapeHtml(row.title||"Leadership appointment")+'</h3><p><strong>Appointee:</strong> '+escapeHtml(names.get(row.memberUid)||"Member profile unavailable")+'</p><p><strong>Scope:</strong> '+escapeHtml(row.departmentId?deptNames.get(row.departmentId)||"Department unavailable":"Group-wide")+' · '+escapeHtml(row.businessUnitId?unitNames.get(row.businessUnitId)||"Business unit unavailable":"Modern Innovation Group")+'</p><p><strong>Reports to:</strong> '+escapeHtml(row.reportsToUid?names.get(row.reportsToUid)||"Member profile unavailable":"Not recorded")+'</p><p>'+escapeHtml(row.summary||"")+'</p>'+amendForm+revokeForm+'<details class="leadership-governance-history"><summary>Audit history ('+auditRows.filter(item=>item.targetId===row.id).length+')</summary>'+(history?'<ol>'+history+'</ol>':'<p class="muted">No amendments or revocations have been recorded for this appointment.</p>')+'</details></article>';
+      }).join("") : '<div class="surface empty-state"><h3>No leadership appointments recorded</h3><p>Use the form above to record verified appointments. No sample leadership structure is inserted.</p></div>';
       return;
     }
     if (name === "organisation-chart") {
@@ -3544,5 +3570,40 @@ document.addEventListener("click",event=>{
   const refresh=event.target.closest("[data-refresh-founder-records]");
   if(refresh)loadFounderModuleRecords(refresh.dataset.refreshFounderRecords);
 });
+
+document.addEventListener("submit",async event=>{
+  const amend=event.target.closest("[data-leadership-amend-form]");
+  const revoke=event.target.closest("[data-leadership-revoke-form]");
+  const form=amend||revoke;
+  if(!form)return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  if(button)button.disabled=true;
+  const values=new FormData(form);
+  try{
+    if(amend){
+      await callMigAdminFunction("manageLeadershipAppointment",{
+        action:"amend",id:amend.dataset.leadershipAmendForm,
+        title:String(values.get("title")||"").trim(),
+        summary:String(values.get("summary")||"").trim(),
+        reportsToUid:String(values.get("reportsToUid")||"").trim(),
+        departmentId:String(values.get("departmentId")||"").trim(),
+        businessUnitId:String(values.get("businessUnitId")||"").trim()
+      });
+      showMessage("Leadership appointment amended. The previous and updated details were recorded in audit history.");
+    }else{
+      await callMigAdminFunction("manageLeadershipAppointment",{
+        action:"revoke",id:revoke.dataset.leadershipRevokeForm,
+        reason:String(values.get("reason")||"").trim()
+      });
+      showMessage("Leadership appointment revoked. The record and audit history were preserved.");
+    }
+    await loadFounderModuleRecords("leadership-directory");
+  }catch(error){
+    console.error("Leadership governance action failed:",error);
+    showMessage(error.message||"The leadership change could not be completed.");
+  }finally{if(button)button.disabled=false;}
+});
+
 setupMigDisciplineSelect();
 start();
