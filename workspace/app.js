@@ -2815,9 +2815,32 @@ function formatOperationDate(value) {
   return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleString();
 }
 
+
+function workHubRouteFor(key) {
+  const routes = {
+    founder:{operations:"all-tasks",projects:"projects",resources:"resources",chat:"chat",announcements:"announcements",documents:"documents"},
+    admin:{projects:"projects",resources:"resources",chat:"chat",announcements:"announcements"},
+    department_director:{operations:"department-tasks",projects:"department-projects",resources:"resources"},
+    project_manager:{operations:"task-centre",projects:"my-projects",chat:"chat"},
+    hr_manager:{operations:"overview"},
+    finance_manager:{operations:"overview"},
+    employee:{operations:"my-tasks",projects:"my-projects",resources:"resources",chat:"chat"},
+    viewer:{projects:"organisation",resources:"resources",announcements:"announcements"}
+  };
+  return (routes[isFounder?"founder":currentRole]||{})[key]||"";
+}
+function configureWorkHubLinks() {
+  document.querySelectorAll("#view-work-hub [data-workhub-jump]").forEach(button=>{
+    const route=workHubRouteFor(button.dataset.workhubJump);
+    button.hidden=!route;
+    if(route)button.dataset.workhubRoute=route;
+  });
+}
+
 async function loadWorkHub() {
   const targets={tasks:$("workHubTasks"),projects:$("workHubProjects"),events:$("workHubEvents"),resources:$("workHubResources")};
   if (!auth?.currentUser || !db) return;
+  configureWorkHubLinks();
   for (const target of Object.values(targets)) if(target) target.innerHTML='<div class="surface empty-state">Loading…</div>';
   const uid=auth.currentUser.uid;
   const today=new Date();today.setHours(0,0,0,0);
@@ -3353,7 +3376,7 @@ $("documentForm")?.addEventListener("submit",createDocumentLink);
 $("refreshTasks")?.addEventListener("click",loadTasks);
 $("refreshWorkHub")?.addEventListener("click",loadWorkHub);
 $("workHubTasks")?.addEventListener("change",event=>{const select=event.target.closest("[data-workhub-task-status]");if(select)saveWorkHubTaskStatus(select);});
-document.addEventListener("click",event=>{const button=event.target.closest("[data-workhub-jump]");if(button)setView(button.dataset.workhubJump);});
+document.addEventListener("click",event=>{const button=event.target.closest("[data-workhub-jump]");if(button?.dataset.workhubRoute)setView(button.dataset.workhubRoute);});
 $("refreshEvents")?.addEventListener("click",loadCalendarEvents);
 $("refreshDocuments")?.addEventListener("click",loadDocuments);
 $("taskList")?.addEventListener("click",event=>{const b=event.target.closest("[data-delete-task]");if(b)deleteOperationRecord("tasks",b.dataset.deleteTask);});
