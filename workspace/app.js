@@ -2822,15 +2822,15 @@ function workHubRouteFor(key) {
     admin:{projects:"projects",resources:"resources",chat:"chat",announcements:"announcements"},
     department_director:{operations:"department-tasks",projects:"department-projects",resources:"resources"},
     project_manager:{operations:"task-centre",projects:"my-projects",chat:"chat"},
-    hr_manager:{operations:"overview"},
-    finance_manager:{operations:"overview"},
+    hr_manager:{},
+    finance_manager:{},
     employee:{operations:"my-tasks",projects:"my-projects",resources:"resources",chat:"chat"},
     viewer:{projects:"organisation",resources:"resources",announcements:"announcements"}
   };
   return (routes[isFounder?"founder":currentRole]||{})[key]||"";
 }
 function configureWorkHubLinks() {
-  document.querySelectorAll("#view-work-hub [data-workhub-jump]").forEach(button=>{
+  document.querySelectorAll('#view-work-hub [data-workhub-jump], [data-role-view="work-hub"] [data-workhub-jump]').forEach(button=>{
     const route=workHubRouteFor(button.dataset.workhubJump);
     button.hidden=!route;
     if(route)button.dataset.workhubRoute=route;
