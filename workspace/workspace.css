@@ -893,3 +893,15 @@ html{scroll-padding-top:24px}
 .project-review-decision-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--mig-muted)}
 .project-review-decision-form textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit;font-size:12px;resize:vertical}
 .project-review-decision-form .operation-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+
+/* Project Manager delivery dashboard */
+.project-overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.project-overview-metrics article{padding:13px;border:1px solid var(--mig-line);border-radius:11px;background:var(--mig-surface);min-width:0}
+.project-overview-metrics article span{display:block;font-size:10px;color:var(--mig-muted);margin-bottom:6px}
+.project-overview-metrics article strong{display:block;font-size:23px;line-height:1.2;overflow-wrap:anywhere}
+.project-overview-timeline{margin-top:20px}
+.project-overview-timeline h3{font-size:14px;margin:0 0 10px}
+.project-timeline-date{font-size:11px;font-weight:700;color:var(--mig-text);white-space:nowrap}
+@media(max-width:850px){.project-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.project-overview-metrics article{padding:10px}.project-overview-metrics article strong{font-size:20px}}

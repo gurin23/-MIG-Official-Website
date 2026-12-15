@@ -7,6 +7,17 @@ const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.met
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
+test("Project Manager overview renders live delivery metrics and upcoming dates", () => {
+  assert.match(source, /loadProjectManagerOverviewMetrics/);
+  assert.match(source, /pmOverviewOpenTasks/);
+  assert.match(source, /pmOverviewCompletedTasks/);
+  assert.match(source, /pmOverviewBlockedTasks/);
+  assert.match(source, /pmOverviewOverdueTasks/);
+  assert.match(source, /pmOverviewTimeline/);
+  assert.match(source, /projectMilestones/);
+  assert.match(source, /projectRisks/);
+});
+
 test("project review workflows connect Project Managers, Directors and Founder governance", () => {
   assert.match(source, /createProjectReview/);
   assert.match(source, /loadDepartmentProjectReviews/);

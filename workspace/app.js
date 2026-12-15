@@ -897,6 +897,8 @@ function ensureRolePageView(name) {
     ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
     : currentRole === "department_director" && name === "department-reviews"
       ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">MILESTONE APPROVALS</span><h2>Department project reviews</h2><p class="muted">Review requests for projects assigned to your department. Decisions are recorded permanently.</p></div></div><div id="departmentProjectReviews" class="role-workbench-list"><div class="empty-state">Loading project reviews…</div></div></section>'
+    : currentRole === "project_manager" && name === "overview"
+      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">DELIVERY PERFORMANCE</span><h2>Project delivery snapshot</h2><p class="muted">Live totals from the tasks, milestones, risks and review requests in your assigned projects.</p></div><span class="role-workbench-count" id="pmOverviewProgress">—</span></div><div class="project-overview-metrics"><article><span>Projects</span><strong id="pmOverviewProjects">—</strong></article><article><span>Open tasks</span><strong id="pmOverviewOpenTasks">—</strong></article><article><span>Completed tasks</span><strong id="pmOverviewCompletedTasks">—</strong></article><article><span>Blocked tasks</span><strong id="pmOverviewBlockedTasks">—</strong></article><article><span>Overdue tasks</span><strong id="pmOverviewOverdueTasks">—</strong></article><article><span>Completed milestones</span><strong id="pmOverviewMilestones">—</strong></article><article><span>Open risks</span><strong id="pmOverviewRisks">—</strong></article><article><span>Pending reviews</span><strong id="pmOverviewReviews">—</strong></article></div><div class="project-overview-timeline"><h3>Upcoming delivery dates</h3><div id="pmOverviewTimeline" class="role-workbench-list"><div class="empty-state">Loading project deadlines…</div></div></div><div class="project-register-heading"><div><h2>Assigned project portfolio</h2><p class="muted">Projects where your account is an approved team member.</p></div><span id="roleProjectCount-overview" class="role-workbench-count">—</span></div><div id="rolePageProjects-overview" class="role-workbench-list"><div class="empty-state">Loading assigned projects…</div></div></section>'
     : currentRole === "project_manager" && name === "task-centre"
       ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><label for="pmTaskPriority-' + name + '">Priority</label><select id="pmTaskPriority-' + name + '" name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div><h3>Progress updates</h3><div id="pmTaskUpdates-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view progress updates.</div></div><div class="project-delivery-registers"><section><h3>Milestones</h3><form class="module-form" data-pm-milestone-form="' + name + '" hidden><label>Milestone title<input name="title" maxlength="140" required></label><label>Deliverable / acceptance notes<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Target date<input name="dueDate" type="date"></label><button class="primary-link" type="submit">Add milestone</button></form><div id="pmMilestoneList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view milestones.</div></div></section><section><h3>Delivery risks</h3><form class="module-form" data-pm-risk-form="' + name + '" hidden><label>Risk title<input name="title" maxlength="140" required></label><label>Description<textarea name="description" maxlength="1200" rows="2" required></textarea></label><label>Impact<select name="impact"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Mitigation plan<textarea name="mitigation" maxlength="1200" rows="2"></textarea></label><button class="primary-link" type="submit">Record risk</button></form><div id="pmRiskList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view delivery risks.</div></div></section></div></section>'
       : dataKey === "tasks" ? panel("tasks","Task records",data[2],"roleTaskCount-","rolePageTasks-","Loading authorised task records…")
@@ -1512,6 +1514,60 @@ async function loadDepartmentTasks() {
   }
 }
 
+async function loadProjectManagerOverviewMetrics(projects) {
+  const ids=projects.slice(0,30).map(project=>project.id);
+  const targets={
+    projects:$("pmOverviewProjects"),open:$("pmOverviewOpenTasks"),completed:$("pmOverviewCompletedTasks"),
+    blocked:$("pmOverviewBlockedTasks"),overdue:$("pmOverviewOverdueTasks"),milestones:$("pmOverviewMilestones"),
+    risks:$("pmOverviewRisks"),reviews:$("pmOverviewReviews"),progress:$("pmOverviewProgress"),timeline:$("pmOverviewTimeline")
+  };
+  if(!targets.timeline)return;
+  if(!ids.length){
+    for(const target of Object.values(targets))if(target&&target!==targets.timeline)target.textContent="0";
+    targets.timeline.innerHTML='<div class="empty-state">No assigned projects yet. Your delivery timeline will appear when you join a project.</div>';
+    return;
+  }
+  targets.timeline.innerHTML='<div class="empty-state">Calculating project delivery status…</div>';
+  try{
+    const projectNames=new Map(projects.map(project=>[project.id,project.title||"MIG project"]));
+    const [taskSnap,milestoneSnap,riskSnap,reviewSnap]=await Promise.all([
+      getDocs(query(collection(db,"tasks"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectMilestones"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectRisks"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectReviews"),where("projectId","in",ids),limit(250)))
+    ]);
+    const tasks=taskSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const reviews=reviewSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const today=new Date().toISOString().slice(0,10);
+    const openTasks=tasks.filter(item=>item.status!=="completed");
+    const completedTasks=tasks.filter(item=>item.status==="completed");
+    const blockedTasks=tasks.filter(item=>item.status==="blocked");
+    const overdueTasks=tasks.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate<today);
+    const completedMilestones=milestones.filter(item=>item.status==="completed");
+    const openRisks=risks.filter(item=>item.status!=="resolved");
+    const pendingReviews=reviews.filter(item=>item.status==="pending");
+    const values={
+      projects:projects.length>30?"30+":String(projects.length),
+      open:String(openTasks.length),completed:String(completedTasks.length),blocked:String(blockedTasks.length),
+      overdue:String(overdueTasks.length),milestones:String(completedMilestones.length)+"/"+String(milestones.length),
+      risks:String(openRisks.length),reviews:String(pendingReviews.length),
+      progress:(tasks.length?Math.round(completedTasks.length/tasks.length*100):0)+"% task completion"
+    };
+    for(const [key,value] of Object.entries(values))if(targets[key])targets[key].textContent=value;
+    const timeline=[
+      ...tasks.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))).map(item=>({title:item.title||"Task",date:item.dueDate,status:item.status||"open",kind:"Task",project:projectNames.get(item.projectId)||item.projectTitle||"MIG project"})),
+      ...milestones.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))).map(item=>({title:item.title||"Milestone",date:item.dueDate,status:item.status||"planned",kind:"Milestone",project:projectNames.get(item.projectId)||item.projectTitle||"MIG project"}))
+    ].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
+    targets.timeline.innerHTML=timeline.length?timeline.map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title)+'</h3><p>'+escapeHtml(item.project)+'</p><small>'+escapeHtml(item.kind)+' · '+escapeHtml(item.status.replaceAll("_"," "))+'</small></div><span class="project-timeline-date">'+escapeHtml(item.date)+'</span></article>').join(""):'<div class="empty-state"><h3>No upcoming delivery dates</h3><p>Open task and milestone deadlines will appear here.</p></div>';
+  }catch(error){
+    console.error("Project Manager delivery dashboard failed:",error);
+    for(const target of Object.values(targets))if(target&&target!==targets.timeline)target.textContent="—";
+    targets.timeline.innerHTML='<div class="empty-state">Delivery metrics unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
@@ -1569,6 +1625,7 @@ async function loadRolePageWorkbench(name) {
         : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
+    if (currentRole === "project_manager" && name === "overview") await loadProjectManagerOverviewMetrics(projects);
     const projectCount = $("roleProjectCount-" + name);
     if (projectCount) projectCount.textContent = String(projects.length);
     if (name === "overview" && currentRole === "admin" && $("adminProjectTotal")) $("adminProjectTotal").textContent = String(projects.length);
