@@ -262,3 +262,21 @@ test("leadership revocation preserves the appointment and requires a reason", ()
   assert.match(workerSource, /revocationReason: stringValue\(reason\)/);
   assert.doesNotMatch(workerSource, /delete:\s*recordName/);
 });
+
+test("department register captures and displays structured operating information", () => {
+  for (const field of ["departmentCode","departmentMandate","departmentResponsibilities","departmentObjectives"]) {
+    assert.match(workspaceHtml, new RegExp('id="' + field + '"'));
+    assert.match(source, new RegExp(field));
+  }
+  assert.match(source, /departmentCode,mandate,responsibilities,objectives/);
+  assert.match(source, /item\.responsibilities/);
+  assert.match(source, /item\.objectives/);
+  assert.match(source, /departmentSnapshot\.exists\(\) \? departmentSnapshot\.data\(\)/);
+});
+
+test("department operating metadata survives archive and restoration", () => {
+  assert.match(source, /responsibilities:String\(department\.responsibilities \|\| ""\)/);
+  assert.match(source, /objectives:String\(department\.objectives \|\| ""\)/);
+  assert.match(source, /published:false/);
+  assert.match(source, /published:true/);
+});
