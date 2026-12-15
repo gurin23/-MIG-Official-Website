@@ -404,6 +404,47 @@ async function requireOrganisationAdminMarker(token, actor, transaction = null) 
   return { founder, administrator };
 }
 
+async function listChatMembers(actor, env) {
+  const token = await getGoogleAccessToken(env);
+  const profileName = docName("userProfiles", actor.uid);
+  const adminName = docName("admins", actor.uid);
+  const identityDocs = await batchGet(token, null, [profileName, adminName]);
+  const profileDoc = foundDocument(identityDocs, profileName);
+  const adminDoc = foundDocument(identityDocs, adminName);
+  const profile = profileDoc && profileDoc.fields || {};
+  const admin = adminDoc && adminDoc.fields || {};
+  const markerActive = readBoolean(admin, "active") && readString(admin, "email").toLowerCase() === actor.email;
+  const founder = markerActive && actor.email === FOUNDER_EMAIL;
+  const administrator = markerActive && actor.email !== FOUNDER_EMAIL && readString(admin, "accessLevel") === "administrator";
+  const activeMember = readString(profile, "status") === "active"
+    && ["department_director", "project_manager", "employee", "hr_manager", "finance_manager", "viewer"].includes(readString(profile, "role"));
+  if (!founder && !administrator && !activeMember) {
+    throw fail("permission_denied", "Active MIG membership is required to browse the member directory.", 403);
+  }
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: "userProfiles" }],
+      where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: stringValue("active") } },
+      limit: 200,
+      select: { fields: [{ fieldPath: "displayName" }, { fieldPath: "role" }, { fieldPath: "departmentId" }, { fieldPath: "status" }] }
+    }
+  });
+  const members = (Array.isArray(result) ? result : [])
+    .filter(row => row.document)
+    .map(row => {
+      const fields = row.document.fields || {};
+      return {
+        uid: row.document.name.split("/").pop(),
+        displayName: readString(fields, "displayName") || "MIG member",
+        role: readString(fields, "role") || "member",
+        departmentId: readNullableString(fields, "departmentId")
+      };
+    })
+    .filter(member => member.uid)
+    .sort((left,right) => left.displayName.localeCompare(right.displayName));
+  return { members };
+}
+
 async function listDepartmentAssignments(actor, env) {
   const token = await getGoogleAccessToken(env);
   await requireOrganisationAdminMarker(token, actor);
@@ -1121,7 +1162,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -1136,9 +1177,11 @@ export default {
     }
     try {
       const actor = await verifyFirebaseUser(request, env);
-      const result = url.pathname === "/api/admin/deleteOrganisationRecord"
-        ? await deleteOrganisationRecord(actor, payload.data, env)
-        : url.pathname === "/api/admin/listAdministrators"
+      const result = url.pathname === "/api/admin/listChatMembers"
+        ? await listChatMembers(actor, env)
+        : url.pathname === "/api/admin/deleteOrganisationRecord"
+          ? await deleteOrganisationRecord(actor, payload.data, env)
+          : url.pathname === "/api/admin/listAdministrators"
           ? await listAdministrators(actor, env)
           : url.pathname === "/api/admin/setAdministratorAccess"
             ? await setAdministratorAccess(actor, payload.data, env)
