@@ -3174,6 +3174,8 @@ let activeChatRoom = null;
 let chatMessagesUnsubscribe = null;
 let documentsUnsubscribe = null;
 let chatRoomsCache = [];
+let chatMemberCache = [];
+let chatMemberDirectoryLoaded = false;
 
 function stopChatListener() {
   if (chatMessagesUnsubscribe) chatMessagesUnsubscribe();
@@ -3204,6 +3206,7 @@ async function loadChat() {
       $("chatMessages").innerHTML = '<div class="empty-state"><h2>General chat is being prepared</h2><p>The Founder needs to initialise the General room.</p></div>';
       return;
     }
+    await loadChatMemberDirectory();
     $("generalRoomButton").onclick = () => openChatRoom("general",generalSnap.data());
     const roomsQuery = query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
     if (chatRoomsUnsubscribe) chatRoomsUnsubscribe();
@@ -3258,23 +3261,66 @@ async function openChatRoom(roomId,roomData) {
     $("chatMessages").innerHTML=`<div class="empty-state"><h2>Messages unavailable</h2><p>Firebase error: ${escapeHtml(error.code || "unknown")}. Check chat room and message permissions.</p></div>`;
   });
 }
+async function loadChatMemberDirectory() {
+  const select = $("directChatMember");
+  const button = $("startDirectChatButton");
+  if (!select || !button) return;
+  select.disabled = true;
+  button.disabled = true;
+  select.innerHTML = '<option value="">Loading active members…</option>';
+  try {
+    const result = await callMigAdminFunction("listChatMembers", {});
+    chatMemberCache = Array.isArray(result.members) ? result.members : [];
+    chatMemberDirectoryLoaded = true;
+    const options = chatMemberCache
+      .filter(member => member.uid && member.uid !== auth.currentUser.uid)
+      .sort((left,right) => String(left.displayName || "").localeCompare(String(right.displayName || "")));
+    select.innerHTML = '<option value="">Select a member…</option>' + options.map(member => {
+      const role = String(member.role || "member").replaceAll("_"," ");
+      const label = String(member.displayName || "MIG member") + " · " + role;
+      return '<option value="' + escapeHtml(member.uid) + '">' + escapeHtml(label) + '</option>';
+    }).join("");
+    if (!options.length) select.innerHTML = '<option value="">No other active members available</option>';
+    select.disabled = options.length === 0;
+    button.disabled = options.length === 0;
+  } catch (error) {
+    chatMemberDirectoryLoaded = false;
+    select.innerHTML = '<option value="">Member directory unavailable</option>';
+    select.disabled = true;
+    button.disabled = true;
+    console.error("MIG chat member directory failed:", error);
+    showMessage(error.message || "The member directory could not be loaded.");
+  }
+}
 async function startDirectChat(event) {
   event.preventDefault();
-  const otherUid=$("directChatUid").value.trim();
-  const myUid=auth.currentUser.uid;
-  if(!otherUid||otherUid===myUid){showMessage("Enter another approved member's UID.");return;}
-  const id=chatRoomIdFor(myUid,otherUid);
-  const ref=doc(db,"chatRooms",id);
+  const otherUid = $("directChatMember").value.trim();
+  const myUid = auth.currentUser.uid;
+  const recipient = chatMemberCache.find(member => member.uid === otherUid);
+  if (!chatMemberDirectoryLoaded || !recipient || !otherUid || otherUid === myUid) {
+    showMessage("Choose an active MIG member from the directory.");
+    return;
+  }
+  const id = chatRoomIdFor(myUid, otherUid);
+  const ref = doc(db,"chatRooms",id);
+  const button = $("startDirectChatButton");
+  button.disabled = true;
   try {
-    const existing=await getDoc(ref);
-    if(!existing.exists()){
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
       await setDoc(ref,{type:"direct",title:"Private conversation",members:[myUid,otherUid].sort(),createdBy:myUid,createdAt:serverTimestamp()});
     }
-    const room=await getDoc(ref);
+    const room = await getDoc(ref);
+    if (!room.exists()) throw new Error("The private conversation could not be opened.");
     await openChatRoom(id,room.data());
     $("directChatForm").reset();
     await loadChatRoomList();
-  }catch(error){console.error("MIG private chat could not open:",error);showMessage("Private chat could not be opened. Confirm the UID belongs to an approved member.");}
+  } catch(error) {
+    console.error("MIG private chat could not open:",error);
+    showMessage("Private chat could not be opened. The selected member may no longer be active.");
+  } finally {
+    button.disabled = false;
+  }
 }
 async function loadChatRoomList(){
   const snap=await getDocs(query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50)));
