@@ -130,3 +130,11 @@ test("shared account pages receive role-specific purpose text", () => {
   }
   assert.match(source, /purposeNode\.textContent = purposeText/);
 });
+
+test("navigation rejects stale role-page content instead of only changing the topbar", () => {
+  assert.match(source, /const expectedLabel = \(ROLE_NAVIGATION\[currentRole\] \|\| \[\]\)/);
+  assert.match(source, /actualHeading\.toLocaleLowerCase\(\) !== expectedLabel\.toLocaleLowerCase\(\)/);
+  assert.match(source, /target\.remove\(\);\s*target = ensureRolePageView\(name\)/);
+  assert.match(source, /target\.classList\.add\("view","active"\)/);
+  assert.match(source, /data-current-view/);
+});
