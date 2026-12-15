@@ -921,3 +921,17 @@ html{scroll-padding-top:24px}
 .department-assignment-form select{width:100%;min-width:0;padding:9px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit}
 .department-assignment-form button{white-space:nowrap}
 @media(max-width:680px){.department-assignment-toolbar{grid-template-columns:1fr}.department-assignment-toolbar>span{white-space:normal}.department-assignment-form{grid-template-columns:1fr}.department-assignment-form button{justify-self:start}}
+
+
+/* Group chat member directory picker */
+.chat-member-picker{display:grid;gap:5px;max-height:220px;overflow:auto;padding:7px;border:1px solid var(--mig-line);border-radius:11px;background:rgba(5,10,20,.35)}
+.chat-member-option{display:flex;align-items:center;gap:9px;padding:8px;border-radius:8px;cursor:pointer}
+.chat-member-option:hover{background:rgba(151,91,205,.12)}
+.chat-member-option input{width:16px;height:16px;accent-color:#a879df;flex:0 0 auto}
+.chat-member-option>span{display:grid;gap:2px;min-width:0}
+.chat-member-option strong{font-size:11px;color:var(--mig-text)}
+.chat-member-option small{font-size:10px;color:var(--mig-muted);text-transform:capitalize}
+.chat-member-selected{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}
+.chat-member-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid rgba(168,121,223,.35);border-radius:999px;background:rgba(151,91,205,.13);font-size:10px}
+.chat-member-chip button{border:0;background:transparent;color:var(--mig-text);font-size:14px;line-height:1;cursor:pointer}
+.chat-start-form button:disabled{opacity:.55;cursor:not-allowed}

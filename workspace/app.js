@@ -3199,6 +3199,7 @@ let documentsUnsubscribe = null;
 let chatRoomsCache = [];
 let chatMemberCache = [];
 let chatMemberDirectoryLoaded = false;
+let selectedGroupChatMemberUids = new Set();
 
 function stopChatListener() {
   if (chatMessagesUnsubscribe) chatMessagesUnsubscribe();
@@ -3314,6 +3315,7 @@ async function loadChatMemberDirectory() {
     chatMemberCache = Array.isArray(result.members) ? result.members : [];
     chatMemberDirectoryLoaded = true;
     renderChatMemberOptions();
+    renderGroupChatMemberPicker();
     if (!chatMemberCache.some(member => member.uid && member.uid !== auth.currentUser.uid)) {
       select.innerHTML = '<option value="">No other active members available</option>';
       select.disabled = true;
@@ -3363,19 +3365,54 @@ async function loadChatRoomList(){
   chatRoomsCache=snap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
   renderChatRooms();
 }
-async function createGroupChat(event) {
+function renderGroupChatMemberPicker() {
+  const search = String($("groupChatMemberSearch")?.value || "").trim().toLowerCase();
+  const list = $("groupChatMemberPicker");
+  const selected = $("groupChatMemberSelected");
+  const createButton = $("createGroupChatButton");
+  if (!list || !selected || !createButton) return;
+  const options = chatMemberCache
+    .filter(member => member.uid && member.uid !== auth.currentUser.uid)
+    .filter(member => !search || (String(member.displayName || "") + " " + String(member.role || "")).toLowerCase().includes(search))
+    .sort((a,b) => String(a.displayName || "").localeCompare(String(b.displayName || "")));
+  list.innerHTML = options.length ? options.map(member => {
+    const role = String(member.role || "member").replaceAll("_"," ");
+    const name = String(member.displayName || "MIG member");
+    const checked = selectedGroupChatMemberUids.has(member.uid);
+    return '<label class="chat-member-option"><input type="checkbox" data-group-chat-member="' + escapeHtml(member.uid) + '"' + (checked ? ' checked' : '') + '><span><strong>' + escapeHtml(name) + '</strong><small>' + escapeHtml(role) + '</small></span></label>';
+  }).join("") : '<p class="muted chat-hint">No matching active members.</p>';
+  selected.innerHTML = [...selectedGroupChatMemberUids].map(uid => {
+    const member = chatMemberCache.find(item => item.uid === uid);
+    if (!member) return "";
+    return '<span class="chat-member-chip">' + escapeHtml(member.displayName || "MIG member") + '<button type="button" data-remove-group-chat-member="' + escapeHtml(uid) + '" aria-label="Remove ' + escapeHtml(member.displayName || "member") + '">×</button></span>';
+  }).join("") || '<span class="muted chat-hint">No members selected yet.</span>';
+  createButton.disabled = !chatMemberDirectoryLoaded || selectedGroupChatMemberUids.size < 1 || selectedGroupChatMemberUids.size > 19;
+}
+function createGroupChat(event) {
   event.preventDefault();
-  const title=$("groupChatTitle").value.trim();
-  const others=$("groupChatMembers").value.split(",").map(x=>x.trim()).filter(Boolean);
-  const members=[...new Set([auth.currentUser.uid,...others])];
-  if(!title||members.length<2||members.length>20){showMessage("A group needs a name and 2–20 members.");return;}
-  try{
-    const ref=await addDoc(collection(db,"chatRooms"),{type:"group",title,members,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});
-    const room=await getDoc(ref);
-    await openChatRoom(ref.id,room.data());
-    $("groupChatForm").reset();
-    await loadChatRoomList();
-  }catch(error){console.error("MIG group room creation failed:",error);showMessage("Group room could not be created. Check that every participant is an approved member.");}
+  const title = $("groupChatTitle").value.trim();
+  const others = [...selectedGroupChatMemberUids].filter(uid => chatMemberCache.some(member => member.uid === uid));
+  const members = [...new Set([auth.currentUser.uid, ...others])];
+  if (!chatMemberDirectoryLoaded || !title || members.length < 2 || members.length > 20) {
+    showMessage("Choose 1–19 active members and enter a group name.");
+    return;
+  }
+  const button = $("createGroupChatButton");
+  button.disabled = true;
+  addDoc(collection(db,"chatRooms"),{type:"group",title,members,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()})
+    .then(async ref => {
+      const room = await getDoc(ref);
+      await openChatRoom(ref.id,room.data());
+      $("groupChatForm").reset();
+      selectedGroupChatMemberUids.clear();
+      renderGroupChatMemberPicker();
+      await loadChatRoomList();
+    })
+    .catch(error => {
+      console.error("MIG group room creation failed:",error);
+      showMessage("Group room could not be created. Check that every participant is still an approved member.");
+    })
+    .finally(() => { button.disabled = false; renderGroupChatMemberPicker(); });
 }
 async function sendChatMessage(event) {
   event.preventDefault();
@@ -4009,6 +4046,22 @@ $("chatMessages").addEventListener("click",handleChatMessageAction);
 $("directChatForm").addEventListener("submit",startDirectChat);
 $("directChatSearch").addEventListener("input",renderChatMemberOptions);
 $("groupChatForm").addEventListener("submit",createGroupChat);
+$("groupChatMemberSearch")?.addEventListener("input",renderGroupChatMemberPicker);
+$("groupChatMemberPicker")?.addEventListener("change",event=>{
+  const input=event.target.closest("[data-group-chat-member]");
+  if(!input)return;
+  if(input.checked){
+    if(selectedGroupChatMemberUids.size>=19){input.checked=false;showMessage("A group can include up to 19 other members.");return;}
+    selectedGroupChatMemberUids.add(input.dataset.groupChatMember);
+  }else selectedGroupChatMemberUids.delete(input.dataset.groupChatMember);
+  renderGroupChatMemberPicker();
+});
+$("groupChatMemberSelected")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-remove-group-chat-member]");
+  if(!button)return;
+  selectedGroupChatMemberUids.delete(button.dataset.removeGroupChatMember);
+  renderGroupChatMemberPicker();
+});
 $("refreshChat").addEventListener("click",loadChatRoomList);
 
 async function handleSignOut() {
