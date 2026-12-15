@@ -905,3 +905,19 @@ html{scroll-padding-top:24px}
 .project-timeline-date{font-size:11px;font-weight:700;color:var(--mig-text);white-space:nowrap}
 @media(max-width:850px){.project-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.project-overview-metrics article{padding:10px}.project-overview-metrics article strong{font-size:20px}}
+
+
+/* Searchable member allocation register */
+.department-assignment-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:8px 14px;align-items:end;margin:8px 0 14px}
+.department-assignment-toolbar label{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mig-muted)}
+.department-assignment-toolbar input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--mig-line);border-radius:9px;background:#0e0b16;color:var(--mig-text);font:inherit}
+.department-assignment-toolbar>span{font-size:11px;white-space:nowrap}
+.department-assignment-rows{display:grid;gap:10px}
+.department-assignment-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.7fr) auto;gap:12px;align-items:center}
+.department-assignment-member{min-width:0}
+.department-assignment-member h3{margin:0 0 4px}
+.department-assignment-member small{display:block;color:var(--mig-muted);font-size:10px;line-height:1.5}
+.department-assignment-form label{display:grid;gap:5px;font-size:11px;color:var(--mig-muted)}
+.department-assignment-form select{width:100%;min-width:0;padding:9px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit}
+.department-assignment-form button{white-space:nowrap}
+@media(max-width:680px){.department-assignment-toolbar{grid-template-columns:1fr}.department-assignment-toolbar>span{white-space:normal}.department-assignment-form{grid-template-columns:1fr}.department-assignment-form button{justify-self:start}}
