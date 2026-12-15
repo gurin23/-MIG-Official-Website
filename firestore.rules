@@ -176,6 +176,41 @@ service cloud.firestore {
         );
       allow update, delete: if isFounder();
       
+      match /readReceipts/{uid} {
+        function receiptRoomMember() {
+          return isChatEligibleMember()
+            && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+            && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
+        }
+        allow get, list: if receiptRoomMember();
+        allow create, update: if receiptRoomMember()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid','lastReadAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.lastReadAt is timestamp;
+        allow delete: if false;
+      }
+
+      match /typing/{uid} {
+        function typingRoomMember() {
+          return isChatEligibleMember()
+            && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+            && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
+        }
+        allow get, list: if typingRoomMember();
+        allow create, update: if typingRoomMember()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid','displayName','typing','updatedAt'])
+          && request.resource.data.uid == uid
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 120
+          && request.resource.data.typing == true
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if typingRoomMember() && request.auth.uid == uid;
+      }
+
       match /messages/{messageId} {
         function canAccessRoom() {
           return isChatEligibleMember()
