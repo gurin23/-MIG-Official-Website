@@ -45,4 +45,4 @@ jobs:
       - name: Validate workspace module syntax
         run: node --input-type=module --check < workspace/app.js
       - name: Test role-specific workspace navigation and page purposes
-        run: node --test tests/role-navigation.test.js
+        run: node --test tests/role-navigation.test.js tests/public-homepage.test.js

@@ -131,10 +131,17 @@ test("shared account pages receive role-specific purpose text", () => {
   assert.match(source, /purposeNode\.textContent = purposeText/);
 });
 
-test("navigation rejects stale role-page content instead of only changing the topbar", () => {
-  assert.match(source, /const expectedLabel = \(ROLE_NAVIGATION\[currentRole\] \|\| \[\]\)/);
-  assert.match(source, /actualHeading\.toLocaleLowerCase\(\) !== expectedLabel\.toLocaleLowerCase\(\)/);
-  assert.match(source, /target\.remove\(\);\s*target = ensureRolePageView\(name\)/);
-  assert.match(source, /target\.classList\.add\("view","active"\)/);
+test("workspace navigation isolates the selected page inside the content canvas", () => {
+  assert.match(source, /const canvas = document\.querySelector\("#workspace \.content-area"\)/);
+  assert.match(source, /canvas\.querySelectorAll\(":scope > \.view"\)/);
+  assert.match(source, /view\.hidden = !selected/);
+  assert.match(source, /view\.setAttribute\("aria-hidden", String\(!selected\)\)/);
+  assert.match(source, /target\.dataset\.routeKey =/);
   assert.match(source, /data-current-view/);
+});
+
+test("workspace navigation validates role and route identity before activation", () => {
+  assert.match(source, /target\.dataset\.role && target\.dataset\.role !== currentRole/);
+  assert.match(source, /target\.dataset\.roleView && target\.dataset\.roleView !== name/);
+  assert.doesNotMatch(source, /actualHeading\.toLocaleLowerCase\(\) !== expectedLabel\.toLocaleLowerCase\(\)/);
 });
