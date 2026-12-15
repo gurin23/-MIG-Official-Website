@@ -411,7 +411,8 @@ async function listDepartmentAssignments(actor, env) {
     firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "userProfiles" }], limit: 200 } }),
     firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "departments" }], limit: 100 } })
   ]);
-  const members = (Array.isArray(profileResult) ? profileResult : []).filter(row => row.document).map(row => {
+  const profileRows = (Array.isArray(profileResult) ? profileResult : []).filter(row => row.document);
+  const members = profileRows.filter(row => readString(row.document.fields || {}, "status") === "active").map(row => {
     const fields = row.document.fields || {};
     return {
       uid: row.document.name.split("/").pop(),
@@ -419,9 +420,6 @@ async function listDepartmentAssignments(actor, env) {
       role: readString(fields, "role") || "unassigned",
       departmentId: readNullableString(fields, "departmentId")
     };
-  }).filter((member, index) => {
-    const row = profileResult.filter(item => item.document)[index];
-    return readString(row.document.fields || {}, "status") === "active";
   }).sort((a, b) => a.displayName.localeCompare(b.displayName));
   const departments = (Array.isArray(departmentResult) ? departmentResult : []).filter(row => row.document).map(row => {
     const fields = row.document.fields || {};
