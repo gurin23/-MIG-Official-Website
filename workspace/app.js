@@ -169,10 +169,11 @@ function ensureFounderModuleView(name) {
       '<button class="primary-link" type="submit">Register business unit</button></form>'
     : name === "leadership-directory"
       ? '<form class="surface module-form founder-record-form" data-founder-record-form="leadership-directory">' +
-        '<h2>Record a leadership appointment</h2><p class="muted">This is the formal governance register. It records title, scope and reporting line; it does not grant platform permissions or change a member’s security role.</p>' +
+        '<h2>Record a leadership appointment</h2><p class="muted">Formal appointments are governance records. For a Department Director appointment, you can optionally activate the matching platform role and department access in the same trusted transaction.</p>' +
         '<label for="leadershipMember">Appointed member</label><select id="leadershipMember" name="memberUid" required><option value="">Loading active members…</option></select>' +
         '<label for="leadershipTitle">Appointment title</label><input id="leadershipTitle" name="title" maxlength="120" placeholder="e.g. Director of Operations" required>' +
         '<label for="leadershipDepartment">Department (optional)</label><select id="leadershipDepartment" name="departmentId"><option value="">Group-wide / no department</option></select>' +
+         '<label class="checkbox-row"><input id="leadershipGrantDirectorAccess" name="grantDirectorAccess" type="checkbox"> Activate Department Director platform access for this member</label><p class="muted">When selected, the appointment, Director role, department assignment and audit event are saved together. The member’s previous role and department are retained for safe revocation.</p>' +
         '<label for="leadershipBusinessUnit">Business unit (optional)</label><select id="leadershipBusinessUnit" name="businessUnitId"><option value="">Modern Innovation Group</option></select>' +
         '<label for="leadershipReportsTo">Reports to (optional)</label><select id="leadershipReportsTo" name="reportsToUid"><option value="">No reporting line recorded</option></select>' +
         '<label for="leadershipSummary">Responsibilities and mandate</label><textarea id="leadershipSummary" name="summary" maxlength="3000" rows="4" required></textarea>' +
@@ -380,6 +381,14 @@ async function saveFounderModuleRecord(form) {
     const existing = await getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)));
     const existingRows = existing.docs.map(item=>item.data()).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
     if (existingRows.some(row=>row.memberUid===memberUid && row.status==="active")) throw new Error("This member already has an active leadership appointment. A formal change or revocation workflow is required first.");
+    if (data.get("grantDirectorAccess") === "on") {
+      if (!departmentId) throw new Error("A Department Director appointment must be assigned to a department.");
+      await callMigAdminFunction("createDepartmentDirectorAppointment", { memberUid, title, summary, reportsToUid, departmentId, businessUnitId });
+      form.reset();
+      showMessage("Department Director appointed. The formal appointment, platform role, department access and audit event were saved together.");
+      await loadFounderModuleRecords(name);
+      return;
+    }
     const chain = new Map();
     existingRows.forEach(row=>{if(row.memberUid && !chain.has(row.memberUid))chain.set(row.memberUid,row.reportsToUid||"");});
     chain.set(memberUid,reportsToUid);
