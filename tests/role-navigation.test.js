@@ -228,7 +228,7 @@ test("Founder Leadership Directory exposes amendment, revocation and per-appoint
   assert.match(source, /callMigAdminFunction\("manageLeadershipAppointment"/);
   assert.match(source, /action:"amend"/);
   assert.match(source, /action:"revoke"/);
-  assert.match(source, /leadership\.appointment_amended/);
+  assert.match(workerSource, /leadership\.appointment_amended/);
 });
 
 test("leadership governance actions use a Founder-verified transactional backend", () => {
