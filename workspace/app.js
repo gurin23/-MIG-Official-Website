@@ -287,7 +287,7 @@ async function loadFounderModuleRecords(name) {
       };
       const roots = appointmentRows.filter(row=>!row.reportsToUid || !appointmentByUid.has(row.reportsToUid));
       const treeMarkup = roots.map(row=>renderAppointmentNode(row)).join("");
-      const unvisited = appointmentRows.filter(row=>!renderedAppointments.has(row.id)).map(row=>'<li class="reporting-tree-orphan"><p class="muted">This record is part of a legacy or incomplete reporting cycle. It is shown separately so it is not mistaken for a verified reporting branch.</p>'+renderAppointmentNode(row)+'</li>').join("");
+      const unvisited = []; appointmentRows.forEach(row=>{if(!renderedAppointments.has(row.id)) unvisited.push('<li class="reporting-tree-orphan"><p class="muted">This record is part of a legacy or incomplete reporting cycle. It is shown separately so it is not mistaken for a verified reporting branch.</p>'+renderAppointmentNode(row)+'</li>');});
       $("orgChartReportingTree").innerHTML = appointmentRows.length ? '<ul class="reporting-tree">'+treeMarkup+unvisited+'</ul>' : '<div class="empty-state">No active formal appointments are available for the reporting tree. Record appointments in the Leadership Directory first.</div>';
       return;
     }
