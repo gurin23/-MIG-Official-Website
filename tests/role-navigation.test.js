@@ -15,8 +15,8 @@ test("Project Manager workbench exposes project-scoped milestones and delivery r
   assert.match(source, /projectRisks/);
   assert.match(source, /data-pm-milestone-status/);
   assert.match(source, /data-pm-risk-status/);
-  assert.match(workspaceHtml, /Milestones/);
-  assert.match(workspaceHtml, /Delivery risks/);
+  assert.match(source, /Milestones/);
+  assert.match(source, /Delivery risks/);
 });
 
 test("project editor captures, validates and persists a structured delivery charter", () => {
