@@ -382,3 +382,33 @@ test("Director appointment amendment and revocation keep profile scope synchroni
   assert.match(workerSource, /profileUpdate \? \[profileUpdate\] : \[\]/);
   assert.match(source, /Revocation restores the member’s previous role and department/);
 });
+
+
+test("department assignment provides a searchable member picker for Founder and Administrators", () => {
+  assert.match(source, /departmentAssignmentSearch/);
+  assert.match(source, /departmentAssignmentDirectory\.filter/);
+  assert.match(source, /member\.displayName, member\.role, departmentName\(member\.departmentId\)/);
+  assert.match(source, /window\.confirm\(prompt\)/);
+  assert.match(source, /member\.uid !== auth\.currentUser\.uid/);
+  assert.match(source, /\[\["organisation-chart","Organisation Chart"\].*\["department-assignments","Department Assignments"\]/);
+  assert.match(source, /currentRole === "admin" \|\| isFounder/);
+  assert.match(source, /currentRole !== "admin" && !isFounder/);
+});
+
+test("department assignment directory excludes inactive, self, administrator and unpermitted Director targets", () => {
+  assert.match(workerSource, /requireOrganisationAdminMarker\(token, actor\)/);
+  assert.match(workerSource, /activeAdministratorUids/);
+  assert.match(workerSource, /uid !== actor\.uid/);
+  assert.match(workerSource, /!activeAdministratorUids\.has\(uid\)/);
+  assert.match(workerSource, /access\.founder \|\| role !== "department_director"/);
+  assert.match(workerSource, /readString\(fields, "status"\) === "active"/);
+  assert.match(workerSource, /member\.department_changed/);
+  assert.match(workerSource, /before: mapValue\(/);
+  assert.match(workerSource, /after: mapValue\(/);
+});
+
+test("Founder can build the department assignment page from Founder navigation", () => {
+  assert.match(source, /const groups = isFounder \? FOUNDER_NAVIGATION : \(ROLE_NAVIGATION\[currentRole\] \|\| \[\]\)/);
+  assert.match(source, /founder:"Founder", admin:"Administrator"/);
+  assert.match(source, /name === "department-assignments" \? ensureRolePageView\(name\)/);
+});

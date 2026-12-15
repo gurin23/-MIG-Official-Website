@@ -447,19 +447,40 @@ async function listChatMembers(actor, env) {
 
 async function listDepartmentAssignments(actor, env) {
   const token = await getGoogleAccessToken(env);
-  await requireOrganisationAdminMarker(token, actor);
-  const [profileResult, departmentResult] = await Promise.all([
+  const access = await requireOrganisationAdminMarker(token, actor);
+  const [profileResult, departmentResult, administratorResult] = await Promise.all([
     firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "userProfiles" }], limit: 200 } }),
-    firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "departments" }], limit: 100 } })
+    firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "departments" }], limit: 100 } }),
+    firestoreRequest(":runQuery", token, {
+      structuredQuery: {
+        from: [{ collectionId: "admins" }],
+        where: { fieldFilter: { field: { fieldPath: "active" }, op: "EQUAL", value: { booleanValue: true } } },
+        limit: 200
+      }
+    })
   ]);
   const profileRows = (Array.isArray(profileResult) ? profileResult : []).filter(row => row.document);
-  const members = profileRows.filter(row => readString(row.document.fields || {}, "status") === "active").map(row => {
+  const activeAdministratorUids = new Set(
+    (Array.isArray(administratorResult) ? administratorResult : [])
+      .filter(row => row.document && readBoolean(row.document.fields || {}, "active"))
+      .map(row => row.document.name.split("/").pop())
+  );
+  const members = profileRows.filter(row => {
+    const fields = row.document.fields || {};
+    const uid = row.document.name.split("/").pop();
+    const role = readString(fields, "role");
+    return readString(fields, "status") === "active"
+      && uid !== actor.uid
+      && !activeAdministratorUids.has(uid)
+      && (access.founder || role !== "department_director");
+  }).map(row => {
     const fields = row.document.fields || {};
     return {
       uid: row.document.name.split("/").pop(),
       displayName: readString(fields, "displayName") || "MIG member",
       role: readString(fields, "role") || "unassigned",
-      departmentId: readNullableString(fields, "departmentId")
+      departmentId: readNullableString(fields, "departmentId"),
+      status: "active"
     };
   }).sort((a, b) => a.displayName.localeCompare(b.displayName));
   const departments = (Array.isArray(departmentResult) ? departmentResult : []).filter(row => row.document).map(row => {
