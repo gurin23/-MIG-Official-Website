@@ -195,13 +195,13 @@ test("Founder Leadership Directory is a dedicated governance workspace", () => {
 });
 
 test("Leadership register validates active members, reporting loops and current organisational scope", () => {
-  assert.match(source, /getDoc\\(doc\\(db,"userProfiles",memberUid\\)\\)/);
-  assert.match(source, /getDoc\\(doc\\(db,"userProfiles",reportsToUid\\)\\)/);
+  assert.match(source, /getDoc\(doc\(db,"userProfiles",memberUid\)\)/);
+  assert.match(source, /getDoc\(doc\(db,"userProfiles",reportsToUid\)\)/);
   assert.match(source, /already has an active leadership appointment/);
-  assert.match(source, /const existingRows = existing\\.docs/);
+  assert.match(source, /const existingRows = existing\.docs/);
   assert.match(source, /reportsToUid===memberUid/);
   assert.match(source, /This reporting line would create a management cycle/);
-  assert.match(source, /getDoc\\(doc\\(db,"departments",departmentId\\)\\)/);
-  assert.match(source, /getDoc\\(doc\\(db,"subsidiaries",businessUnitId\\)\\)/);
+  assert.match(source, /getDoc\(doc\(db,"departments",departmentId\)\)/);
+  assert.match(source, /getDoc\(doc\(db,"subsidiaries",businessUnitId\)\)/);
   assert.match(source, /Platform permissions were not changed/);
 });
