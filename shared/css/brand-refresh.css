@@ -198,3 +198,138 @@ body:has(.card) input:focus,body:has(.card) select:focus,body:has(.card) textare
 @media(prefers-reduced-motion:reduce){
   .sidebar,.role-page-shortcut,body:has(.hero) .focus,body:has(.hero) .panel{transition:none!important}
 }
+
+
+/* MIG platform redesign — light work surface, focused navigation, consistent interaction */
+body:has(.app-layout){
+  color-scheme:light;
+  --mig-bg:#f4f7fa;--mig-surface:#fff;--mig-surface-raised:#fff;--mig-surface-soft:#f7f9fc;
+  --mig-border:#e2e8f0;--mig-text:#172536;--mig-muted:#68788b;
+  --mig-accent:#0f9b8e;--mig-accent-strong:#087e75;--mig-focus:0 0 0 3px #0f9b8e2e;
+  background:#f4f7fa!important;color:#172536!important;
+  font-family:Inter,"DM Sans",system-ui,sans-serif;
+}
+body:has(.app-layout) .app-layout{background:#f4f7fa;grid-template-columns:264px minmax(0,1fr)}
+body:has(.app-layout) .sidebar,body:has(.app-layout) .sidebar.founder-sidebar{
+  background:#102336;border:0;border-right:1px solid #20384b;color:#eaf2f8;
+  box-shadow:8px 0 28px #132c3d0b;padding:24px 16px 18px;
+}
+body:has(.app-layout) .brand{padding:0 9px 30px;color:#fff}
+body:has(.app-layout) .brand-symbol{background:#13a394;color:#062b2b;border-radius:11px}
+body:has(.app-layout) .brand small{color:#9eb3c3}
+body:has(.app-layout) .workspace-label{color:#7f9aab}
+body:has(.app-layout) .eyebrow{color:#0b8f83}
+body:has(.app-layout) .sidebar .eyebrow{color:#8eb3b9}
+body:has(.app-layout) .nav-section-label{color:#7893a7}
+body:has(.app-layout) .nav-list{gap:4px}
+body:has(.app-layout) .nav-item{
+  min-height:43px;padding:10px 12px;border:1px solid transparent;border-radius:9px;
+  color:#c0d0dc;font-size:12px;font-weight:600;transition:background .16s,border-color .16s,color .16s;
+}
+body:has(.app-layout) .nav-item:hover{background:#1a3b4c;color:#fff}
+body:has(.app-layout) .nav-item.active{background:#164b50;border-color:#246a69;color:#fff}
+body:has(.app-layout) .nav-item span{color:#9eb9c4}
+body:has(.app-layout) .nav-item.active span{color:#79e0d1}
+body:has(.app-layout) .security-note{background:#142e40;border:1px solid #28485a;color:#eaf2f8}
+body:has(.app-layout) .security-note span{color:#a9bfcc}
+body:has(.app-layout) .signout{border-color:#345367;color:#d7e4ec}
+body:has(.app-layout) .signout:hover{background:#1b3c4e}
+body:has(.app-layout) .main-panel{background:#f4f7fa}
+body:has(.app-layout) .topbar{
+  min-height:76px;padding-inline:clamp(18px,3vw,42px);background:#ffffffed;
+  border-bottom:1px solid #e2e8f0;box-shadow:0 3px 14px #1b334408;
+  backdrop-filter:blur(16px);
+}
+body:has(.app-layout) .topbar .eyebrow{color:#718397}
+body:has(.app-layout) .top-title{color:#172536;font-size:17px;font-weight:750}
+body:has(.app-layout) .account-copy strong{color:#172536}
+body:has(.app-layout) .account-copy small{color:#718397}
+body:has(.app-layout) .avatar,body:has(.app-layout) .profile-avatar{background:#d8f2ee;color:#087e75}
+body:has(.app-layout) .sign-out-button{border:1px solid #dce5ec;border-radius:9px;background:#fff;color:#465a6d;padding:8px 11px}
+body:has(.app-layout) .content-area{width:min(1480px,100%);padding:clamp(22px,3.2vw,46px)}
+body:has(.app-layout) .welcome{
+  padding:clamp(22px,3vw,34px);border:1px solid #d9e8e7;border-radius:17px;
+  background:linear-gradient(115deg,#fff 0%,#f0faf8 100%);box-shadow:0 8px 28px #193c3a08;
+}
+body:has(.app-layout) .welcome h1{color:#172d3b;letter-spacing:-.045em}
+body:has(.app-layout) .welcome p,body:has(.app-layout) .muted{color:#68788b}
+body:has(.app-layout) .role-pill{background:#e7f7f4;border:1px solid #c7eae3;color:#087e75}
+body:has(.app-layout) .section-heading h2,body:has(.app-layout) .page-heading h1,
+body:has(.app-layout) .page-heading h2,body:has(.app-layout) .surface h2{color:#172d3b}
+body:has(.app-layout) .workspace-grid{gap:15px}
+body:has(.app-layout) .workspace-card,body:has(.app-layout) .surface,
+body:has(.app-layout) .notice,body:has(.app-layout) .role-workbench-panel,
+body:has(.app-layout) .role-page-blueprint,body:has(.app-layout) .role-workbench-intro{
+  background:#fff;border:1px solid #e1e8ee;border-radius:14px;
+  box-shadow:0 5px 18px #18324708;color:#172536;
+}
+body:has(.app-layout) .workspace-card{min-height:164px;padding:20px;transition:transform .16s,border-color .16s,box-shadow .16s}
+body:has(.app-layout) .workspace-card:hover{transform:translateY(-2px);border-color:#9ed9cf;box-shadow:0 10px 24px #18324710}
+body:has(.app-layout) .workspace-card strong{color:#1a3345}
+body:has(.app-layout) .workspace-card small{color:#718397}
+body:has(.app-layout) .card-icon{background:#e8f6f3;color:#0a8c80}
+body:has(.app-layout) .card-arrow{color:#07877c}
+body:has(.app-layout) .notice{background:#f0f8f7;border-color:#d5eae6;box-shadow:none}
+body:has(.app-layout) .notice strong{color:#1a4650}
+body:has(.app-layout) .notice p{color:#5e7481}
+body:has(.app-layout) .role-page-shortcuts{background:#fff;border-color:#e1e8ee;box-shadow:0 4px 16px #18324706}
+body:has(.app-layout) .role-page-shortcut{background:#f7fafc;border-color:#e1e8ee;color:#40576a}
+body:has(.app-layout) .role-page-shortcut:hover{background:#eaf7f4;border-color:#a8dcd3;color:#087e75}
+body:has(.app-layout) .role-page-shortcut span{color:#0b8f83}
+body:has(.app-layout) .role-page-blueprint-card,body:has(.app-layout) .role-workbench-focus{background:#f7fafc;border-color:#e5edf1}
+body:has(.app-layout) .role-page-blueprint-card h3,body:has(.app-layout) .role-workbench-panel h2{color:#1c3547}
+body:has(.app-layout) .role-page-blueprint-card p,body:has(.app-layout) .role-work-item small{color:#6d8090}
+body:has(.app-layout) .role-work-item{border-color:#edf1f4}
+body:has(.app-layout) .role-work-item h3{color:#1b3547}
+body:has(.app-layout) .role-work-item strong{color:#087e75}
+body:has(.app-layout) .role-workbench-count{background:#e7f7f4;border-color:#c7eae3;color:#087e75}
+body:has(.app-layout) .role-workbench-boundary{background:#f7fafc}
+body:has(.app-layout) .module-form{background:#fff;border:1px solid #e1e8ee;border-radius:14px}
+body:has(.app-layout) input,body:has(.app-layout) select,body:has(.app-layout) textarea{
+  min-height:42px;background:#fff!important;border:1px solid #d7e1e8!important;
+  border-radius:9px!important;color:#1c3345!important;
+}
+body:has(.app-layout) input::placeholder,body:has(.app-layout) textarea::placeholder{color:#91a0ad}
+body:has(.app-layout) input:focus,body:has(.app-layout) select:focus,body:has(.app-layout) textarea:focus{
+  border-color:#39aa9d!important;box-shadow:0 0 0 3px #0f9b8e20!important;
+}
+body:has(.app-layout) label{color:#42596b}
+body:has(.app-layout) .primary-link{background:#0c9488;color:#fff;border-radius:9px;box-shadow:none}
+body:has(.app-layout) .primary-link:hover{background:#087e75}
+body:has(.app-layout) .table-action{border:1px solid #dce6ec;background:#fff;color:#365064;border-radius:8px}
+body:has(.app-layout) .table-action:hover{background:#eff8f6;border-color:#b7dfd8;color:#087e75}
+body:has(.app-layout) table{background:#fff}
+body:has(.app-layout) th{background:#f7fafc;color:#718397;border-color:#e8eef2}
+body:has(.app-layout) td{color:#344c5e;border-color:#edf1f4}
+body:has(.app-layout) .empty-state{color:#718397;background:#fff}
+body:has(.app-layout) .toast{background:#102b3a;color:#fff;border-color:#2a766e}
+body:has(.app-layout) .sidebar-backdrop{background:#0d2035a8;backdrop-filter:blur(2px)}
+body:has(.app-layout) button:focus-visible,body:has(.app-layout) a:focus-visible{outline:3px solid #19a99b;outline-offset:2px;box-shadow:none}
+@media(max-width:900px){
+  body:has(.app-layout) .app-layout{display:block}
+  body:has(.app-layout) .sidebar,body:has(.app-layout) .sidebar.founder-sidebar{
+    position:fixed;inset:0 auto 0 0;z-index:35;width:min(300px,88vw);height:100dvh;
+    transform:translateX(-105%);transition:transform .2s ease;box-shadow:20px 0 55px #07172540;
+  }
+  body:has(.app-layout) .sidebar.open{transform:translateX(0)}
+  body:has(.app-layout) .topbar{position:sticky;top:0;z-index:20;min-height:68px}
+  body:has(.app-layout) .mobile-menu{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #dce6ec;border-radius:9px;background:#fff;color:#29465a}
+}
+@media(max-width:640px){
+  body:has(.app-layout) .content-area{padding:18px 14px 30px}
+  body:has(.app-layout) .topbar{padding:10px 13px;gap:9px}
+  body:has(.app-layout) .account-copy strong{max-width:115px}
+  body:has(.app-layout) .account-chip{gap:7px}
+  body:has(.app-layout) .sign-out-button{padding:7px 8px}
+  body:has(.app-layout) .sign-out-button span:last-child{display:none}
+  body:has(.app-layout) .welcome{gap:12px;padding:19px}
+  body:has(.app-layout) .workspace-grid{grid-template-columns:1fr}
+  body:has(.app-layout) .workspace-card{min-height:142px}
+}
+@media(min-width:901px) and (max-width:1180px){
+  body:has(.app-layout) .app-layout{grid-template-columns:232px minmax(0,1fr)}
+  body:has(.app-layout) .content-area{padding:26px 22px}
+}
+@media(prefers-reduced-motion:reduce){
+  body:has(.app-layout) .sidebar,body:has(.app-layout) .workspace-card{transition:none!important}
+}
