@@ -1311,27 +1311,47 @@ function setView(name) {
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
   if (!target) { showMessage("This workspace section is not available for this account."); return; }
-  // Guard against stale role-view nodes left by an earlier navigation render.
-  // A sidebar destination must never activate a page whose heading belongs to
-  // another destination (the header changing alone is not a successful route).
-  if (!isFounder && !["profile","settings","chat","announcements"].includes(name)) {
-    const expectedLabel = (ROLE_NAVIGATION[currentRole] || []).flatMap(([,items]) => items)
-      .find(([viewId]) => viewId === name)?.[1];
-    const actualHeading = target.querySelector(".page-heading h1")?.textContent?.trim();
-    if (expectedLabel && actualHeading && actualHeading.toLocaleLowerCase() !== expectedLabel.toLocaleLowerCase()) {
-      target.remove();
-      target = ensureRolePageView(name);
+  if (!target) { showMessage("This workspace page could not be built. Please refresh and try again."); return; }
+  // A route is valid only when its page belongs to the current content canvas
+  // and carries the exact role + destination identity. Never infer identity
+  // from the visible heading: headings are editorial copy, not route keys.
+  const contentCanvas = document.querySelector("#workspace .content-area");
+  if (!contentCanvas || !contentCanvas.contains(target)) {
+    showMessage("This workspace page is outside the active content area. Please refresh and try again.");
+    return;
+  }
+  if (!isFounder && (target.dataset.role !== currentRole || target.dataset.roleView !== name)) {
+    target = ensureRolePageView(name);
+    if (!target || !contentCanvas.contains(target) || target.dataset.role !== currentRole || target.dataset.roleView !== name) {
+      showMessage("The requested role page could not be resolved safely.");
+      return;
     }
   }
-  if (!target) { showMessage("This workspace page could not be built. Please refresh and try again."); return; }
   currentView = name;
-  document.querySelectorAll(".view").forEach((view) => view.classList.remove("active"));
+  // Use both the active class and the native hidden state. This prevents old
+  // static or dynamically-created sections from remaining visible when CSS
+  // loads late, and guarantees exactly one page is exposed at a time.
+  document.querySelectorAll("#workspace .content-area > .view").forEach((view) => {
+    const active = view === target;
+    view.classList.toggle("active", active);
+    view.hidden = !active;
+    view.setAttribute("aria-hidden", String(!active));
+  });
   target.classList.add("view","active");
+  target.hidden = false;
+  target.setAttribute("aria-hidden","false");
   target.dataset.activeRoute = name;
+  target.dataset.routeKey = (isFounder ? "founder" : currentRole) + ":" + name;
   $("workspace")?.setAttribute("data-current-view", name);
-  document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
+  $("workspace")?.setAttribute("data-current-role", isFounder ? "founder" : currentRole);
+  document.querySelectorAll("#workspace [data-view]").forEach((item) => {
+    const active = item.dataset.view === name;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-current", active ? "page" : "false");
+  });
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
-  $("pageTitle").textContent = target.querySelector(".page-heading h1")?.textContent || labels[name] || "Workspace";
+  const heading = target.querySelector(".page-heading h1");
+  $("pageTitle").textContent = heading?.textContent?.trim() || labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
