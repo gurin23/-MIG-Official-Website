@@ -303,3 +303,23 @@ test("Department Directors can submit and read only their own department reports
   assert.match(rulesSource, /isDepartmentDirectorFor\(resource\.data\.departmentId\)/);
   assert.match(rulesSource, /allow create, update, delete: if false/);
 });
+
+
+test("Founder can activate Director platform access through the formal appointment transaction", () => {
+  assert.match(source, /leadershipGrantDirectorAccess/);
+  assert.match(source, /callMigAdminFunction\("createDepartmentDirectorAppointment"/);
+  assert.match(workerSource, /async function createDepartmentDirectorAppointment\(actor, data, env\)/);
+  assert.match(workerSource, /grantsDirectorAccess: \{ booleanValue: true \}/);
+  assert.match(workerSource, /previousRole: stringValue\(previousRole\)/);
+  assert.match(workerSource, /previousDepartmentId/);
+  assert.match(workerSource, /leadership\.department_director_appointed/);
+  assert.match(workerSource, /Only the verified Founder can appoint a Department Director/);
+});
+
+test("Director appointment amendment and revocation keep profile scope synchronised safely", () => {
+  assert.match(workerSource, /const grantsDirectorAccess = readBoolean\(fields, "grantsDirectorAccess"\)/);
+  assert.match(workerSource, /director_profile_changed/);
+  assert.match(workerSource, /previous_role_unavailable/);
+  assert.match(workerSource, /profileUpdate \? \[profileUpdate\] : \[\]/);
+  assert.match(source, /Revocation restores the member’s previous role and department/);
+});
