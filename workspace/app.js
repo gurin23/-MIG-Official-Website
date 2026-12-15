@@ -1860,19 +1860,41 @@ async function saveMyTaskProgress(event) {
   const form = event.target.closest("[data-my-task-status-form]");
   if (!form || !auth?.currentUser || !db) return;
   const taskId = form.dataset.myTaskStatusForm;
-  const status = String(new FormData(form).get("status") || "");
+  const data = new FormData(form);
+  const status = String(data.get("status") || "");
+  const note = String(data.get("note") || "").trim();
   if (!["open", "in_progress", "blocked", "completed"].includes(status)) {
     showMessage("Choose a valid task status.");
+    return;
+  }
+  if (!note || note.length > 1200) {
+    showMessage("Add a progress note of 1–1200 characters so the project team has a clear update.");
     return;
   }
   const button = form.querySelector('button[type="submit"]');
   if (button) button.disabled = true;
   try {
-    await updateDoc(doc(db, "tasks", taskId), {
+    const taskRef = doc(db, "tasks", taskId);
+    const taskSnap = await getDoc(taskRef);
+    if (!taskSnap.exists() || !Array.isArray(taskSnap.data().assigneeUids) || !taskSnap.data().assigneeUids.includes(auth.currentUser.uid)) {
+      throw new Error("You can update only tasks assigned to your account.");
+    }
+    const task = taskSnap.data();
+    const updateRef = doc(collection(db, "taskUpdates"));
+    const updateData = {
+      taskId,
       status,
-      updatedAt: serverTimestamp()
-    });
-    showMessage("Task progress updated.");
+      note,
+      createdBy: auth.currentUser.uid,
+      createdByName: auth.currentUser.displayName || "MIG member",
+      createdAt: serverTimestamp()
+    };
+    if (typeof task.projectId === "string" && task.projectId) updateData.projectId = task.projectId;
+    const batch = writeBatch(db);
+    batch.set(updateRef, updateData);
+    batch.update(taskRef, { status, updatedAt: serverTimestamp() });
+    await batch.commit();
+    showMessage("Progress update submitted and task status saved.");
     await loadMyAssignedTasks();
   } catch (error) {
     console.error("MIG task progress update failed:", error);
@@ -1881,7 +1903,6 @@ async function saveMyTaskProgress(event) {
     if (button) button.disabled = false;
   }
 }
-
 async function loadMyAssignedTasks() {
   const target = $("myAssignedTaskList");
   if (!target || !db || !auth?.currentUser) return;
