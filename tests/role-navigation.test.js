@@ -200,7 +200,7 @@ test("Work Hub uses role-scoped project and task queries", () => {
   assert.match(source, /where\("assigneeUids","array-contains",uid\)/);
   assert.match(source, /where\("teamUids","array-contains",uid\)/);
   assert.match(source, /where\("departmentId","==",currentProfile\.departmentId\)/);
-  assert.match(source, /data-workhub-task-status/);
+  assert.match(source, /data-workhub-task-update/);
   assert.match(source, /You can update only tasks assigned to your account/);
 });
 
