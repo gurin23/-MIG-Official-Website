@@ -419,7 +419,8 @@ test("private and group chat room list entries reopen the selected conversation"
   assert.match(source, /event\.target\.closest\("\[data-chat-room\]"\)/);
   assert.match(source, /await openChatRoom\(roomId, resolvedRoom\)/);
   assert.match(source, /resolvedRoom\.type !== "public"/);
-  assert.match(source, /resolvedRoom\.members\)\.includes\(auth\.currentUser\.uid\)/);
+  assert.match(source, /Array\\.isArray\\(resolvedRoom\\.members\\)/);
+  assert.match(source, /resolvedRoom\\.members\\.includes\\(auth\\.currentUser\\.uid\\)/);
 });
 
 test("the last private or group conversation is restored after workspace refresh", () => {
