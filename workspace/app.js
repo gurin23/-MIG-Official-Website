@@ -894,7 +894,7 @@ function ensureRolePageView(name) {
   const primaryPanel = managementDashboard || (name === "project-details" || name === "project-team"
     ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
     : currentRole === "project_manager" && name === "task-centre"
-      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div></section>'
+      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div><div class="project-delivery-registers"><section><h3>Milestones</h3><form class="module-form" data-pm-milestone-form="' + name + '" hidden><label>Milestone title<input name="title" maxlength="140" required></label><label>Deliverable / acceptance notes<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Target date<input name="dueDate" type="date"></label><button class="primary-link" type="submit">Add milestone</button></form><div id="pmMilestoneList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view milestones.</div></div></section><section><h3>Delivery risks</h3><form class="module-form" data-pm-risk-form="' + name + '" hidden><label>Risk title<input name="title" maxlength="140" required></label><label>Description<textarea name="description" maxlength="1200" rows="2" required></textarea></label><label>Impact<select name="impact"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Mitigation plan<textarea name="mitigation" maxlength="1200" rows="2"></textarea></label><button class="primary-link" type="submit">Record risk</button></form><div id="pmRiskList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view delivery risks.</div></div></section></div></section>'
       : dataKey === "tasks" ? panel("tasks","Task records",data[2],"roleTaskCount-","rolePageTasks-","Loading authorised task records…")
       : dataKey === "projects" ? panel("projects","Project records",data[2],"roleProjectCount-","rolePageProjects-","Loading authorised project records…")
       : dataKey === "department" ? panel("department","Department records",data[2],"roleDepartmentCount-","rolePageDepartment-","Loading authorised department records…")
@@ -925,7 +925,9 @@ async function loadProjectManagerTaskWorkbench(name) {
   const form = $("pmTaskForm-" + name);
   const membersHost = $("pmTaskMembers-" + name);
   const list = $("pmTaskList-" + name);
-  if (!select || !form || !membersHost || !list) return;
+  const milestoneForm = document.querySelector('[data-pm-milestone-form="' + name + '"]');
+  const riskForm = document.querySelector('[data-pm-risk-form="' + name + '"]');
+  if (!select || !form || !membersHost || !list || !milestoneForm || !riskForm) return;
   list.innerHTML = '<div class="empty-state">Loading your assigned projects…</div>';
   try {
     const projectSnap = await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",auth.currentUser.uid),limit(50)));
@@ -938,7 +940,11 @@ async function loadProjectManagerTaskWorkbench(name) {
     const renderMembers = () => {
       const project = projectManagerTaskProjects.find(item => item.id === select.value);
       form.hidden = !project;
+      milestoneForm.hidden = !project;
+      riskForm.hidden = !project;
       if (!project) {
+        $("pmMilestoneList-" + name).innerHTML = '<div class="empty-state">Select a project to view milestones.</div>';
+        $("pmRiskList-" + name).innerHTML = '<div class="empty-state">Select a project to view delivery risks.</div>';
         membersHost.innerHTML = '<p class="muted">Choose a project to load its approved team.</p>';
         list.innerHTML = '<div class="empty-state">Select an assigned project to view its tasks.</div>';
         return;
@@ -948,6 +954,7 @@ async function loadProjectManagerTaskWorkbench(name) {
       const names = new Map(roster.filter(member => member && typeof member.uid === "string").map(member => [member.uid,member.displayName || "MIG member"]));
       membersHost.innerHTML = team.length ? team.map(uid => '<label class="member-picker-option"><input type="checkbox" name="assigneeUids" value="' + escapeHtml(uid) + '"><span><strong>' + escapeHtml(names.get(uid) || "MIG member") + '</strong><small>Project team member · ' + escapeHtml(uid.slice(0,8)) + '…</small></span></label>').join("") : '<p class="muted">This project has no assigned team members.</p>';
       loadSelectedProjectTasks(name,project);
+      loadProjectDeliveryRegisters(name,project);
     };
     select.onchange = renderMembers;
     renderMembers();
@@ -969,6 +976,59 @@ async function loadSelectedProjectTasks(name,project) {
     list.innerHTML = '<div class="empty-state"><h3>Could not load project tasks</h3><p>' + escapeHtml(error.code || error.message || "Check Firestore permissions.") + '</p></div>';
   }
 }
+async function loadProjectDeliveryRegisters(name,project) {
+  const milestoneHost=$("pmMilestoneList-"+name),riskHost=$("pmRiskList-"+name);
+  if(!milestoneHost||!riskHost)return;
+  milestoneHost.innerHTML='<div class="empty-state">Loading milestones…</div>';
+  riskHost.innerHTML='<div class="empty-state">Loading delivery risks…</div>';
+  try{
+    const [milestoneSnap,riskSnap]=await Promise.all([
+      getDocs(query(collection(db,"projectMilestones"),where("projectId","==",project.id),limit(100))),
+      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100)))
+    ]);
+    const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(b.createdAt?.seconds||0)-String(a.createdAt?.seconds||0));
+    milestoneHost.innerHTML=milestones.length?milestones.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div><label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label></article>').join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
+    riskHost.innerHTML=risks.length?risks.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Delivery risk")+'</h4><p class="muted">'+escapeHtml(item.description||"")+'</p><p><strong>Mitigation:</strong> '+escapeHtml(item.mitigation||"Not yet recorded")+'</p><div class="operation-meta"><span>Impact: '+escapeHtml(item.impact||"medium")+'</span><span>Status: '+escapeHtml(item.status||"open")+'</span></div><label>Update risk status<select data-pm-risk-status="'+escapeHtml(item.id)+'"><option value="open" '+(item.status==="open"?"selected":"")+'>Open</option><option value="mitigating" '+(item.status==="mitigating"?"selected":"")+'>Mitigating</option><option value="resolved" '+(item.status==="resolved"?"selected":"")+'>Resolved</option></select></label></article>').join(""):'<div class="empty-state">No delivery risks recorded for this project.</div>';
+  }catch(error){
+    console.error("Project delivery registers unavailable:",error);
+    milestoneHost.innerHTML='<div class="empty-state">Milestones unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+    riskHost.innerHTML='<div class="empty-state">Risks unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+  }
+}
+async function createProjectMilestone(event) {
+  event.preventDefault();
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const form=event.target,name=form.dataset.pmMilestoneForm,projectId=$("pmTaskProjectSelect-"+name)?.value;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const title=form.elements.title.value.trim();
+  if(!project||!title){showMessage("Choose a project and enter a milestone title.");return;}
+  try{
+    await addDoc(collection(db,"projectMilestones"),{projectId:project.id,projectTitle:String(project.title||"MIG project").slice(0,140),title,description:form.elements.description.value.trim(),dueDate:form.elements.dueDate.value||"",status:"planned",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    form.reset();await loadProjectDeliveryRegisters(name,project);showMessage("Project milestone recorded.");
+  }catch(error){console.error("Milestone creation failed:",error);showMessage(error.message||"Milestone could not be saved.");}
+}
+async function createProjectRisk(event) {
+  event.preventDefault();
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const form=event.target,name=form.dataset.pmRiskForm,projectId=$("pmTaskProjectSelect-"+name)?.value;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const title=form.elements.title.value.trim(),description=form.elements.description.value.trim();
+  if(!project||!title||!description){showMessage("Choose a project and complete the risk title and description.");return;}
+  try{
+    await addDoc(collection(db,"projectRisks"),{projectId:project.id,projectTitle:String(project.title||"MIG project").slice(0,140),title,description,impact:form.elements.impact.value,mitigation:form.elements.mitigation.value.trim(),status:"open",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    form.reset();await loadProjectDeliveryRegisters(name,project);showMessage("Delivery risk recorded.");
+  }catch(error){console.error("Project risk creation failed:",error);showMessage(error.message||"Risk could not be saved.");}
+}
+async function updateProjectDeliveryStatus(select,kind) {
+  if(currentRole!=="project_manager"||!select)return;
+  const collectionName=kind==="milestone"?"projectMilestones":"projectRisks";
+  const allowed=kind==="milestone"?["planned","in_progress","blocked","completed"]:["open","mitigating","resolved"];
+  if(!allowed.includes(select.value))return;
+  try{await updateDoc(doc(db,collectionName,select.dataset["pm"+(kind==="milestone"?"Milestone":"Risk")+"Status"]),{status:select.value,updatedAt:serverTimestamp()});showMessage("Delivery record updated.");}
+  catch(error){console.error("Delivery status update failed:",error);showMessage(error.message||"Status could not be updated.");}
+}
+
 async function createProjectManagerTask(event) {
   event.preventDefault();
   const form = event.target;
@@ -3751,6 +3811,19 @@ document.addEventListener("submit",async event=>{
     console.error("Leadership governance action failed:",error);
     showMessage(error.message||"The leadership change could not be completed.");
   }finally{if(button)button.disabled=false;}
+});
+
+document.addEventListener("submit",event=>{
+  const milestone=event.target.closest("[data-pm-milestone-form]");
+  const risk=event.target.closest("[data-pm-risk-form]");
+  if(milestone){createProjectMilestone(event);return;}
+  if(risk){createProjectRisk(event);return;}
+});
+document.addEventListener("change",event=>{
+  const milestone=event.target.closest("[data-pm-milestone-status]");
+  const risk=event.target.closest("[data-pm-risk-status]");
+  if(milestone)updateProjectDeliveryStatus(milestone,"milestone");
+  if(risk)updateProjectDeliveryStatus(risk,"risk");
 });
 
 setupMigDisciplineSelect();

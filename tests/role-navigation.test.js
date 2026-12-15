@@ -7,6 +7,18 @@ const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.met
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
+test("Project Manager workbench exposes project-scoped milestones and delivery risks", () => {
+  assert.match(source, /loadProjectDeliveryRegisters/);
+  assert.match(source, /createProjectMilestone/);
+  assert.match(source, /createProjectRisk/);
+  assert.match(source, /projectMilestones/);
+  assert.match(source, /projectRisks/);
+  assert.match(source, /data-pm-milestone-status/);
+  assert.match(source, /data-pm-risk-status/);
+  assert.match(source, /Milestones/);
+  assert.match(source, /Delivery risks/);
+});
+
 test("project editor captures, validates and persists a structured delivery charter", () => {
   for (const field of ["projectObjective","projectSuccessCriteria","projectStartDate","projectTargetDate"]) {
     assert.match(workspaceHtml, new RegExp('id="' + field + '"'));
