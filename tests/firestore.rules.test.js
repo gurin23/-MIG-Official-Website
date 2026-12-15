@@ -514,6 +514,14 @@ describe("MIG Firestore Stage 4 security rules", () => {
       members: [MEMBER_UID, OTHER_UID], createdBy: MEMBER_UID, createdAt: new Date()
     }));
     await assertSucceeds(getDoc(doc(otherDb, "chatRooms", "dm_member_other")));
+    const memberReceipt = doc(memberDb, "chatRooms", "dm_member_other", "readReceipts", MEMBER_UID);
+    await assertSucceeds(setDoc(memberReceipt, {uid:MEMBER_UID,lastReadAt:new Date()}));
+    await assertSucceeds(getDoc(memberReceipt));
+    await assertFails(setDoc(doc(otherDb, "chatRooms", "dm_member_other", "readReceipts", MEMBER_UID), {uid:MEMBER_UID,lastReadAt:new Date()}));
+    const memberTyping = doc(memberDb, "chatRooms", "dm_member_other", "typing", MEMBER_UID);
+    await assertSucceeds(setDoc(memberTyping, {uid:MEMBER_UID,displayName:"Member",typing:true,updatedAt:new Date()}));
+    await assertSucceeds(deleteDoc(memberTyping));
+    await assertFails(setDoc(doc(otherDb, "chatRooms", "dm_member_other", "typing", MEMBER_UID), {uid:MEMBER_UID,displayName:"Member",typing:true,updatedAt:new Date()}));
     await assertFails(getDoc(doc(userDb("outsider-uid", "outsider@example.test"), "chatRooms", "dm_member_other")));
     const messageRef = doc(memberDb, "chatRooms", "dm_member_other", "messages", "message-1");
     await assertSucceeds(setDoc(messageRef, {
