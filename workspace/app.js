@@ -3257,7 +3257,7 @@ async function loadWorkHub() {
       const status=String(item.status||"open"),overdue=status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate<todayKey;
       const assigned=Array.isArray(item.assigneeUids)&&item.assigneeUids.includes(uid);
       const canUpdate=assigned&&!isFounder&&!isOrgAdmin;
-      return '<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status '+(status==="completed"?"completed":overdue?"overdue":"")+'">'+escapeHtml(status.replaceAll("_"," "))+'</span><span>'+(overdue?"Overdue":item.dueDate?"Due "+escapeHtml(item.dueDate):"No due date")+'</span></div><h3>'+escapeHtml(item.title||"Untitled task")+'</h3><p>'+escapeHtml(item.description||"No description provided.")+'</p><div class="workhub-item-meta">'+(item.projectTitle?"<span>Project: "+escapeHtml(item.projectTitle)+"</span>":"")+(item.assigneeUids?.length?"<span>"+item.assigneeUids.length+" assignee(s)</span>":"<span>Unassigned</span>")+'</div>'+(canUpdate?'<label class="sr-only" for="workhub-status-'+escapeHtml(item.id)+'">Update task status</label><select id="workhub-status-'+escapeHtml(item.id)+'" data-workhub-task-status="'+escapeHtml(item.id)+'"><option value="open" '+(status==="open"?"selected":"")+'>Not started</option><option value="in_progress" '+(status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(status==="completed"?"selected":"")+'>Completed</option></select>':"")+'</article>';
+      return '<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status '+(status==="completed"?"completed":overdue?"overdue":"")+'">'+escapeHtml(status.replaceAll("_"," "))+'</span><span>'+(overdue?"Overdue":item.dueDate?"Due "+escapeHtml(item.dueDate):"No due date")+'</span></div><h3>'+escapeHtml(item.title||"Untitled task")+'</h3><p>'+escapeHtml(item.description||"No description provided.")+'</p><div class="workhub-item-meta">'+(item.projectTitle?"<span>Project: "+escapeHtml(item.projectTitle)+"</span>":"")+(item.assigneeUids?.length?"<span>"+item.assigneeUids.length+" assignee(s)</span>":"<span>Unassigned</span>")+'</div>'+(canUpdate?'<form class="workhub-progress-form" data-workhub-task-update="'+escapeHtml(item.id)+'"><label for="workhub-status-'+escapeHtml(item.id)+'">Update status</label><select id="workhub-status-'+escapeHtml(item.id)+'" name="status"><option value="open" '+(status==="open"?"selected":"")+'>Not started</option><option value="in_progress" '+(status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(status==="completed"?"selected":"")+'>Completed</option></select><label for="workhub-note-'+escapeHtml(item.id)+'">Progress note</label><textarea id="workhub-note-'+escapeHtml(item.id)+'" name="note" maxlength="1200" rows="2" required placeholder="Report completed work or blockers."></textarea><button class="table-action" type="submit">Submit update</button></form>':"")+'</article>';
     }).join(""):'<div class="surface empty-state"><h3>No tasks assigned</h3><p>Tasks assigned to your account will appear here. Ask your project lead or Founder to assign your first task.</p></div>';
     targets.projects.innerHTML=projects.length?projects.slice(0,8).map(item=>'<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status">'+escapeHtml(String(item.status||"active").replaceAll("_"," "))+'</span></div><h3>'+escapeHtml(item.title||item.name||"MIG project")+'</h3><p>'+escapeHtml(item.summary||"Project description not provided.")+'</p><div class="workhub-item-meta"><span>'+(item.departmentName?"Department: "+escapeHtml(item.departmentName):"MIG project")+'</span><span>'+(Array.isArray(item.teamUids)?item.teamUids.length:0)+' team member(s)</span></div></article>').join(""):'<div class="surface empty-state"><h3>No projects available</h3><p>Projects assigned to your account or department will appear here.</p></div>';
     const eventSnap=await getDocs(query(collection(db,"calendarEvents"),limit(40)));
@@ -3274,17 +3274,30 @@ async function loadWorkHub() {
     $("workHubUpdated").textContent="Some workspace data could not be loaded.";
   }
 }
-async function saveWorkHubTaskStatus(select){
-  const taskId=select?.dataset.workhubTaskStatus,status=String(select?.value||"");
-  if(!taskId||!["open","in_progress","blocked","completed"].includes(status)||!auth?.currentUser)return;
-  select.disabled=true;
+async function saveWorkHubTaskStatus(event){
+  event.preventDefault();
+  const form=event.target.closest("[data-workhub-task-update]");
+  const taskId=form?.dataset.workhubTaskUpdate;
+  const data=form?new FormData(form):null;
+  const status=String(data?.get("status")||"");
+  const note=String(data?.get("note")||"").trim();
+  if(!taskId||!["open","in_progress","blocked","completed"].includes(status)||!note||note.length>1200||!auth?.currentUser)return;
+  const button=form.querySelector('button[type="submit"]');
+  if(button)button.disabled=true;
   try{
-    const ref=doc(db,"tasks",taskId),snap=await getDoc(ref);
+    const taskRef=doc(db,"tasks",taskId),snap=await getDoc(taskRef);
     if(!snap.exists()||!Array.isArray(snap.data().assigneeUids)||!snap.data().assigneeUids.includes(auth.currentUser.uid))throw new Error("You can update only tasks assigned to your account.");
-    await updateDoc(ref,{status,updatedAt:serverTimestamp()});
-    showMessage("Task progress saved.");await loadWorkHub();
-  }catch(error){console.error("Work Hub task update failed:",error);showMessage(error.message||"Task progress could not be saved.");await loadWorkHub();}
-  finally{select.disabled=false;}
+    const task=snap.data(),updateRef=doc(collection(db,"taskUpdates"));
+    const updateData={taskId,status,note,createdBy:auth.currentUser.uid,createdByName:String(auth.currentUser.displayName||"MIG member").slice(0,120),createdAt:serverTimestamp()};
+    if(typeof task.projectId==="string"&&task.projectId)updateData.projectId=task.projectId;
+    const batch=writeBatch(db);
+    batch.set(updateRef,updateData);
+    batch.update(taskRef,{status,updatedAt:serverTimestamp()});
+    await batch.commit();
+    showMessage("Progress update submitted.");
+    await loadWorkHub();
+  }catch(error){console.error("Work Hub task update failed:",error);showMessage(error.message||"Task progress could not be saved.");}
+  finally{if(button)button.disabled=false;}
 }
 
 async function loadTasks() {
@@ -3751,7 +3764,7 @@ $("eventForm")?.addEventListener("submit",createCalendarEvent);
 $("documentForm")?.addEventListener("submit",createDocumentLink);
 $("refreshTasks")?.addEventListener("click",loadTasks);
 $("refreshWorkHub")?.addEventListener("click",loadWorkHub);
-$("workHubTasks")?.addEventListener("change",event=>{const select=event.target.closest("[data-workhub-task-status]");if(select)saveWorkHubTaskStatus(select);});
+$("workHubTasks")?.addEventListener("submit",event=>{if(event.target.closest("[data-workhub-task-update]"))saveWorkHubTaskStatus(event);});
 document.addEventListener("click",event=>{const button=event.target.closest("[data-workhub-jump]");if(button?.dataset.workhubRoute)setView(button.dataset.workhubRoute);});
 $("refreshEvents")?.addEventListener("click",loadCalendarEvents);
 $("refreshDocuments")?.addEventListener("click",loadDocuments);
