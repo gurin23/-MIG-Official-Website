@@ -312,10 +312,14 @@ async function saveFounderModuleRecord(form) {
     const reportsToUid = String(data.get("reportsToUid") || "").trim();
     const departmentId = String(data.get("departmentId") || "").trim();
     const businessUnitId = String(data.get("businessUnitId") || "").trim();
-    const member = memberCache.find(item=>item.uid===memberUid && item.status==="active");
-    if (!member) throw new Error("Select an active member from the verified member directory.");
+    if (!memberUid) throw new Error("Select an active member from the verified member directory.");
+    const memberSnap = await getDoc(doc(db,"userProfiles",memberUid));
+    if (!memberSnap.exists() || memberSnap.data().status!=="active") throw new Error("Select an active member from the verified member directory.");
     if (reportsToUid && reportsToUid===memberUid) throw new Error("A member cannot report to themselves.");
-    if (reportsToUid && !memberCache.some(item=>item.uid===reportsToUid && item.status==="active")) throw new Error("The selected reporting manager is not an active member.");
+    if (reportsToUid) {
+      const managerSnap = await getDoc(doc(db,"userProfiles",reportsToUid));
+      if (!managerSnap.exists() || managerSnap.data().status!=="active") throw new Error("The selected reporting manager is not an active member.");
+    }
     if (departmentId) {
       const departmentSnap = await getDoc(doc(db,"departments",departmentId));
       if (!departmentSnap.exists() || departmentSnap.data().active===false) throw new Error("Select an active department.");
@@ -325,7 +329,10 @@ async function saveFounderModuleRecord(form) {
       if (!businessUnitSnap.exists() || businessUnitSnap.data().status==="closed") throw new Error("Select a current business unit.");
     }
     const existing = await getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)));
-    const chain = new Map(existing.docs.map(item=>{const row=item.data();return [row.memberUid,row.reportsToUid||""];}));
+    const existingRows = existing.docs.map(item=>item.data()).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
+    if (existingRows.some(row=>row.memberUid===memberUid && row.status==="active")) throw new Error("This member already has an active leadership appointment. A formal change or revocation workflow is required first.");
+    const chain = new Map();
+    existingRows.forEach(row=>{if(row.memberUid && !chain.has(row.memberUid))chain.set(row.memberUid,row.reportsToUid||"");});
     chain.set(memberUid,reportsToUid);
     let cursor=reportsToUid, depth=0;
     while(cursor && depth++<100){if(cursor===memberUid)throw new Error("This reporting line would create a management cycle.");cursor=chain.get(cursor)||"";}
