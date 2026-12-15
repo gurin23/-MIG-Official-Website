@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
   ["MY WORK", [["work-hub","Work Hub"]]],
-  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["leadership-directory","Leadership Directory"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
   ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
@@ -167,7 +167,17 @@ function ensureFounderModuleView(name) {
       '<label for="subsidiaryWebsite">Official website (optional)</label><input id="subsidiaryWebsite" name="website" type="url" maxlength="500" placeholder="https://…">' +
       '<label for="subsidiaryStatus">Operating status</label><select id="subsidiaryStatus" name="status"><option value="planning">Planning</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option></select>' +
       '<button class="primary-link" type="submit">Register business unit</button></form>'
-    : ["audit-logs","all-tasks"].includes(name) ? "" :
+    : name === "leadership-directory"
+      ? '<form class="surface module-form founder-record-form" data-founder-record-form="leadership-directory">' +
+        '<h2>Record a leadership appointment</h2><p class="muted">This is the formal governance register. It records title, scope and reporting line; it does not grant platform permissions or change a member’s security role.</p>' +
+        '<label for="leadershipMember">Appointed member</label><select id="leadershipMember" name="memberUid" required><option value="">Loading active members…</option></select>' +
+        '<label for="leadershipTitle">Appointment title</label><input id="leadershipTitle" name="title" maxlength="120" placeholder="e.g. Director of Operations" required>' +
+        '<label for="leadershipDepartment">Department (optional)</label><select id="leadershipDepartment" name="departmentId"><option value="">Group-wide / no department</option></select>' +
+        '<label for="leadershipBusinessUnit">Business unit (optional)</label><select id="leadershipBusinessUnit" name="businessUnitId"><option value="">Modern Innovation Group</option></select>' +
+        '<label for="leadershipReportsTo">Reports to (optional)</label><select id="leadershipReportsTo" name="reportsToUid"><option value="">No reporting line recorded</option></select>' +
+        '<label for="leadershipSummary">Responsibilities and mandate</label><textarea id="leadershipSummary" name="summary" maxlength="3000" rows="4" required></textarea>' +
+        '<button class="primary-link" type="submit">Save leadership appointment</button></form>'
+      : ["audit-logs","all-tasks"].includes(name) ? "" :
       '<form class="surface module-form founder-record-form" data-founder-record-form="' + escapeHtml(name) + '">' +
       '<h2>Add a record</h2><label>Title</label><input name="title" maxlength="140" required><label>Details / summary</label><textarea name="summary" maxlength="3000" rows="4" required></textarea>' +
       '<label>Status</label><select name="status"><option value="active">Active</option><option value="draft">Draft</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="completed">Completed</option></select>' +
@@ -214,6 +224,30 @@ async function loadFounderModuleRecords(name) {
   if (!target) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
+    if (name === "leadership-directory") {
+      const [memberSnap, departmentSnap, unitSnap, appointmentSnap] = await Promise.all([
+        getDocs(query(collection(db,"userProfiles"),limit(200))),
+        getDocs(query(collection(db,"departments"),limit(100))),
+        getDocs(query(collection(db,"subsidiaries"),limit(100))),
+        getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)))
+      ]);
+      const activeMembers = memberSnap.docs.map(item=>({uid:item.id,...item.data()})).filter(item=>item.status==="active");
+      const activeDepartments = departmentSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.active!==false);
+      const units = unitSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.status!=="closed");
+      const memberLabel = item => (item.displayName || item.email || item.uid) + " · " + String(item.role || "member").replaceAll("_"," ");
+      const memberOptions = '<option value="">Select an active member</option>' + activeMembers.map(item=>'<option value="'+escapeHtml(item.uid)+'">'+escapeHtml(memberLabel(item))+'</option>').join("");
+      const reportsOptions = '<option value="">No reporting line recorded</option>' + activeMembers.map(item=>'<option value="'+escapeHtml(item.uid)+'">'+escapeHtml(memberLabel(item))+'</option>').join("");
+      $("leadershipMember").innerHTML = memberOptions;
+      $("leadershipReportsTo").innerHTML = reportsOptions;
+      $("leadershipDepartment").innerHTML = '<option value="">Group-wide / no department</option>' + activeDepartments.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name||item.title||item.id)+'</option>').join("");
+      $("leadershipBusinessUnit").innerHTML = '<option value="">Modern Innovation Group</option>' + units.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name||item.id)+'</option>').join("");
+      const names = new Map(activeMembers.map(item=>[item.uid,memberLabel(item)]));
+      const deptNames = new Map(activeDepartments.map(item=>[item.id,item.name||item.title||item.id]));
+      const unitNames = new Map(units.map(item=>[item.id,item.name||item.id]));
+      const rows = appointmentSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
+      target.innerHTML = rows.length ? rows.map(row=>'<article class="surface operation-card"><div class="operation-meta"><span>'+escapeHtml(String(row.status||"active").replaceAll("_"," "))+'</span><span>'+escapeHtml(row.updatedAt?.toDate?.().toLocaleString?.()||"Date unavailable")+'</span></div><h3>'+escapeHtml(row.title||"Leadership appointment")+'</h3><p><strong>Appointee:</strong> '+escapeHtml(names.get(row.memberUid)||"Member profile unavailable")+'</p><p><strong>Scope:</strong> '+escapeHtml(row.departmentId?deptNames.get(row.departmentId)||"Department unavailable": "Group-wide")+' · '+escapeHtml(row.businessUnitId?unitNames.get(row.businessUnitId)||"Business unit unavailable":"Modern Innovation Group")+'</p><p><strong>Reports to:</strong> '+escapeHtml(row.reportsToUid?names.get(row.reportsToUid)||"Member profile unavailable":"Not recorded")+'</p><p>'+escapeHtml(row.summary||"")+'</p></article>').join("") : '<div class="surface empty-state"><h3>No leadership appointments recorded</h3><p>Use the form above to record verified appointments. No sample leadership structure is inserted.</p></div>';
+      return;
+    }
     if (name === "organisation-chart") {
       const [businessSnap,departmentSnap,profileSnap] = await Promise.all([
         getDocs(query(collection(db,"subsidiaries"),limit(100))),
@@ -273,6 +307,45 @@ async function saveFounderModuleRecord(form) {
   const title = String(data.get("title") || "").trim();
   const summary = String(data.get("summary") || "").trim();
   if (!title || !summary) throw new Error("Enter a title and details before saving.");
+  if (name === "leadership-directory") {
+    const memberUid = String(data.get("memberUid") || "").trim();
+    const reportsToUid = String(data.get("reportsToUid") || "").trim();
+    const departmentId = String(data.get("departmentId") || "").trim();
+    const businessUnitId = String(data.get("businessUnitId") || "").trim();
+    if (!memberUid) throw new Error("Select an active member from the verified member directory.");
+    const memberSnap = await getDoc(doc(db,"userProfiles",memberUid));
+    if (!memberSnap.exists() || memberSnap.data().status!=="active") throw new Error("Select an active member from the verified member directory.");
+    if (reportsToUid && reportsToUid===memberUid) throw new Error("A member cannot report to themselves.");
+    if (reportsToUid) {
+      const managerSnap = await getDoc(doc(db,"userProfiles",reportsToUid));
+      if (!managerSnap.exists() || managerSnap.data().status!=="active") throw new Error("The selected reporting manager is not an active member.");
+    }
+    if (departmentId) {
+      const departmentSnap = await getDoc(doc(db,"departments",departmentId));
+      if (!departmentSnap.exists() || departmentSnap.data().active===false) throw new Error("Select an active department.");
+    }
+    if (businessUnitId) {
+      const businessUnitSnap = await getDoc(doc(db,"subsidiaries",businessUnitId));
+      if (!businessUnitSnap.exists() || businessUnitSnap.data().status==="closed") throw new Error("Select a current business unit.");
+    }
+    const existing = await getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)));
+    const existingRows = existing.docs.map(item=>item.data()).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
+    if (existingRows.some(row=>row.memberUid===memberUid && row.status==="active")) throw new Error("This member already has an active leadership appointment. A formal change or revocation workflow is required first.");
+    const chain = new Map();
+    existingRows.forEach(row=>{if(row.memberUid && !chain.has(row.memberUid))chain.set(row.memberUid,row.reportsToUid||"");});
+    chain.set(memberUid,reportsToUid);
+    let cursor=reportsToUid, depth=0;
+    while(cursor && depth++<100){if(cursor===memberUid)throw new Error("This reporting line would create a management cycle.");cursor=chain.get(cursor)||"";}
+    if(depth>=100) throw new Error("The reporting chain is too deep to validate safely.");
+    await addDoc(collection(db,"records"),{
+      section:config.section,title,summary,status:"active",memberUid,reportsToUid:reportsToUid||null,
+      departmentId:departmentId||null,businessUnitId:businessUnitId||null,
+      appointmentType:"formal_leadership",createdBy:auth.currentUser.uid,updatedBy:auth.currentUser.uid,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    form.reset(); showMessage("Leadership appointment and reporting relationship recorded. Platform permissions were not changed.");
+    await loadFounderModuleRecords(name); return;
+  }
   if (name === "subsidiaries") {
     const rawWebsite = String(data.get("website") || "").trim();
     let website = "";

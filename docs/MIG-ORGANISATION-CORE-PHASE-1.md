@@ -30,3 +30,29 @@ The Founder workspace now includes an Organisation Chart that reads live MIG rec
 
 ## Scope boundary
 This phase provides a live organisational overview and connects it to existing management workflows. It does not add new reporting-line fields, manager appointment types, subsidiaries, or new privileged backend operations. Those require a separately reviewed data model and trusted server-side enforcement.
+
+
+## Phase 2 — Leadership and reporting register
+
+The Founder workspace now includes a dedicated Leadership Directory.
+
+### Appointment records
+- The Founder can select an active member from the verified member directory.
+- Each appointment records a formal title, responsibilities, optional department, optional business unit, and optional reporting manager.
+- The app validates that the selected member and reporting manager are active.
+- Department and business-unit references are checked against current Firestore records.
+- Self-reporting and reporting cycles are rejected before saving.
+- The register is backed by the existing Founder-only `records` collection using the `leadership_directory` section; no new public collection or broad Firestore rule is introduced.
+
+### Security and scope
+- These records are governance metadata, not authentication roles.
+- Recording a title does not grant administrator access, change a member's application role, or expand their Firestore permissions.
+- Platform access remains governed by the existing Founder-controlled membership and administrator appointment workflows.
+- No sample appointments or reporting lines are inserted.
+- Historical appointment records are retained; the current UI is append-only and does not yet provide end-date, amendment, or revocation controls.
+
+### Next governance work
+1. Add trusted backend controls for appointment changes and revocation.
+2. Add a first-class department-to-business-unit ownership field with migration and validation.
+3. Add approval requests with explicit submitter, reviewer, decision, timestamps and audit history.
+4. Add a visual reporting tree based only on verified, current appointment records.
