@@ -679,12 +679,12 @@ function ensureRolePageView(name) {
       return legacyView;
     }
   }
-  const groups = ROLE_NAVIGATION[currentRole] || [];
+  const groups = isFounder ? FOUNDER_NAVIGATION : (ROLE_NAVIGATION[currentRole] || []);
   const entry = groups.flatMap(([,items]) => items).find(([view]) => view === name);
   if (!entry) return null;
   const [, label] = entry;
   const roleNames = {
-    admin:"Administrator", department_director:"Department Director",
+    founder:"Founder", admin:"Administrator", department_director:"Department Director",
     project_manager:"Project Manager", hr_manager:"HR Manager",
     finance_manager:"Finance Manager", employee:"Employee"
   };
