@@ -169,3 +169,16 @@ test("Work Hub quick links resolve to destinations allowed by each role", () => 
   assert.match(source, /button\.hidden=!route/);
   assert.match(source, /button\?\.dataset\.workhubRoute\)setView\(button\.dataset\.workhubRoute\)/);
 });
+
+
+test("Founder Organisation Chart is a dedicated live-data page", () => {
+  assert.match(source, /\[\["organisation-chart","Organisation Chart"\]/);
+  assert.match(source, /"organisation-chart": \{title:"Organisation Chart"/);
+  assert.match(source, /data-view="organisation">Manage departments/);
+  assert.match(source, /data-view="founder">Manage membership/);
+  assert.match(source, /collection\(db,"subsidiaries"\)/);
+  assert.match(source, /collection\(db,"departments"\)/);
+  assert.match(source, /collection\(db,"userProfiles"\)/);
+  assert.match(source, /item\.role==="department_director" && item\.departmentId===departmentId/);
+  assert.match(source, /does not assume that a business unit owns a department/);
+});
