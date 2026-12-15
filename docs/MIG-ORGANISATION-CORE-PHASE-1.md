@@ -120,7 +120,7 @@ Department records remain distinct from access control. This work does not appoi
 ## Phase 6 — Department staff allocation and reporting
 
 ### Staff allocation
-- Active Administrators can assign ordinary active members to an active department through a trusted callable workflow.
+- Active Administrators can assign ordinary active members to an active department through the trusted Cloudflare backend.
 - The assignment operation changes only the member's department reference; it does not grant a role or administrator access.
 - Only the Founder can change the department scope of an existing Department Director.
 - The callable returns a limited member directory and does not expose personal email addresses or private profile fields.
@@ -128,7 +128,7 @@ Department records remain distinct from access control. This work does not appoi
 
 ### Department reporting
 - Department Directors can submit periodic reports covering objectives, completed work, pending work, blockers and support required.
-- Reports are stamped with the Director's verified profile and department by the trusted backend; the browser cannot choose another department or submit as another member.
+- Reports are stamped with the Director's verified profile and department by the trusted Cloudflare backend; the browser cannot choose another department or submit as another member.
 - Directors can read reports only for their assigned department. The Founder can read reports across the organisation.
 - Reports are append-only in this phase; edits and deletion are not exposed.
 - Firestore rules enforce the same department boundary independently of the user interface.
