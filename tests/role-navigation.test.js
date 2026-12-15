@@ -301,5 +301,5 @@ test("Department Directors can submit and read only their own department reports
   assert.match(workerSource, /async function directorProfile\(token, actor\)/);
   assert.match(rulesSource, /match \/departmentReports\/\{reportId\}/);
   assert.match(rulesSource, /isDepartmentDirectorFor\(resource\.data\.departmentId\)/);
-  assert.match(rulesSource, /allow update, delete: if false/);
+  assert.match(rulesSource, /allow create, update, delete: if false/);
 });
