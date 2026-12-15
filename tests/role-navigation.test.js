@@ -282,7 +282,7 @@ test("department operating metadata survives archive and restoration", () => {
   assert.match(source, /published:true/);
 });
 
-test("Administrators can manage ordinary department assignments through trusted callable services", () => {
+test("Administrators can manage ordinary department assignments through the trusted Cloudflare backend", () => {
   assert.match(source, /"department-assignments","Department Assignments"/);
   assert.match(source, /callMigCallable\("listDepartmentAssignments"\)/);
   assert.match(source, /callMigCallable\("updateMemberDepartment"/);
