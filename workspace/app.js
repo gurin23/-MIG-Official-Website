@@ -3261,6 +3261,24 @@ async function openChatRoom(roomId,roomData) {
     $("chatMessages").innerHTML=`<div class="empty-state"><h2>Messages unavailable</h2><p>Firebase error: ${escapeHtml(error.code || "unknown")}. Check chat room and message permissions.</p></div>`;
   });
 }
+function renderChatMemberOptions() {
+  const select = $("directChatMember");
+  const search = String($("directChatSearch")?.value || "").trim().toLowerCase();
+  const options = chatMemberCache
+    .filter(member => member.uid && member.uid !== auth.currentUser.uid)
+    .filter(member => !search || (String(member.displayName || "") + " " + String(member.role || "")).toLowerCase().includes(search))
+    .sort((left,right) => String(left.displayName || "").localeCompare(String(right.displayName || "")));
+  const selected = select.value;
+  select.innerHTML = '<option value="">Select a member…</option>' + options.map(member => {
+    const role = String(member.role || "member").replaceAll("_"," ");
+    const label = String(member.displayName || "MIG member") + " · " + role;
+    return '<option value="' + escapeHtml(member.uid) + '">' + escapeHtml(label) + '</option>';
+  }).join("");
+  if (!options.length) select.innerHTML = '<option value="">No matching active members</option>';
+  if (options.some(member => member.uid === selected)) select.value = selected;
+  select.disabled = options.length === 0;
+  $("startDirectChatButton").disabled = options.length === 0;
+}
 async function loadChatMemberDirectory() {
   const select = $("directChatMember");
   const button = $("startDirectChatButton");
@@ -3272,17 +3290,12 @@ async function loadChatMemberDirectory() {
     const result = await callMigAdminFunction("listChatMembers", {});
     chatMemberCache = Array.isArray(result.members) ? result.members : [];
     chatMemberDirectoryLoaded = true;
-    const options = chatMemberCache
-      .filter(member => member.uid && member.uid !== auth.currentUser.uid)
-      .sort((left,right) => String(left.displayName || "").localeCompare(String(right.displayName || "")));
-    select.innerHTML = '<option value="">Select a member…</option>' + options.map(member => {
-      const role = String(member.role || "member").replaceAll("_"," ");
-      const label = String(member.displayName || "MIG member") + " · " + role;
-      return '<option value="' + escapeHtml(member.uid) + '">' + escapeHtml(label) + '</option>';
-    }).join("");
-    if (!options.length) select.innerHTML = '<option value="">No other active members available</option>';
-    select.disabled = options.length === 0;
-    button.disabled = options.length === 0;
+    renderChatMemberOptions();
+    if (!chatMemberCache.some(member => member.uid && member.uid !== auth.currentUser.uid)) {
+      select.innerHTML = '<option value="">No other active members available</option>';
+      select.disabled = true;
+      button.disabled = true;
+    }
   } catch (error) {
     chatMemberDirectoryLoaded = false;
     select.innerHTML = '<option value="">Member directory unavailable</option>';
@@ -3971,6 +3984,7 @@ $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("chatComposer").addEventListener("submit",sendChatMessage);
 $("chatMessages").addEventListener("click",handleChatMessageAction);
 $("directChatForm").addEventListener("submit",startDirectChat);
+$("directChatSearch").addEventListener("input",renderChatMemberOptions);
 $("groupChatForm").addEventListener("submit",createGroupChat);
 $("refreshChat").addEventListener("click",loadChatRoomList);
 
