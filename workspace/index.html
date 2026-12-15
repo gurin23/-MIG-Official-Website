@@ -193,10 +193,12 @@
             <div class="chat-room-list" id="chatRoomList"><p class="muted chat-hint">Your private and group conversations will appear here.</p></div>
             <form id="directChatForm" class="chat-start-form">
               <h3>Start a private chat</h3>
-              <label for="directChatUid">Member UID</label>
-              <input id="directChatUid" required maxlength="128" autocomplete="off" placeholder="Paste an approved member UID">
-              <button class="primary-link" type="submit">Open private chat</button>
-              <small>Ask the member or Founder for their account UID. Only approved members can participate.</small>
+              <label for="directChatMember">Choose a MIG member</label>
+              <select id="directChatMember" required>
+                <option value="">Loading active members…</option>
+              </select>
+              <button class="primary-link" id="startDirectChatButton" type="submit" disabled>Open private chat</button>
+              <small>Search the active member directory by name or role. Account IDs are handled securely in the background.</small>
             </form>
             <form id="groupChatForm" class="chat-start-form">
               <h3>Create a group room</h3>
