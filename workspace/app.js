@@ -225,7 +225,7 @@ async function loadFounderModuleRecords(name) {
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
     if (name === "leadership-directory") {
-      const [memberSnap, departmentSnap, unitSnap, appointmentSnap] = await Promise.all([
+      const [memberSnap, departmentSnap, unitSnap, appointmentSnap, auditSnap] = await Promise.all([
         getDocs(query(collection(db,"userProfiles"),limit(200))),
         getDocs(query(collection(db,"departments"),limit(100))),
         getDocs(query(collection(db,"subsidiaries"),limit(100))),
