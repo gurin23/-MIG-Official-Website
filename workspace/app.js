@@ -3813,5 +3813,18 @@ document.addEventListener("submit",async event=>{
   }finally{if(button)button.disabled=false;}
 });
 
+document.addEventListener("submit",event=>{
+  const milestone=event.target.closest("[data-pm-milestone-form]");
+  const risk=event.target.closest("[data-pm-risk-form]");
+  if(milestone){createProjectMilestone(event);return;}
+  if(risk){createProjectRisk(event);return;}
+});
+document.addEventListener("change",event=>{
+  const milestone=event.target.closest("[data-pm-milestone-status]");
+  const risk=event.target.closest("[data-pm-risk-status]");
+  if(milestone)updateProjectDeliveryStatus(milestone,"milestone");
+  if(risk)updateProjectDeliveryStatus(risk,"risk");
+});
+
 setupMigDisciplineSelect();
 start();
