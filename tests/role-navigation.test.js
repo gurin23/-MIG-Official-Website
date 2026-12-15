@@ -145,3 +145,27 @@ test("workspace navigation validates role and route identity before activation",
   assert.match(source, /target\.dataset\.roleView && target\.dataset\.roleView !== name/);
   assert.doesNotMatch(source, /actualHeading\.toLocaleLowerCase\(\) !== expectedLabel\.toLocaleLowerCase\(\)/);
 });
+
+test("every operational role receives the shared Work Hub destination", () => {
+  for (const role of ["admin","department_director","project_manager","hr_manager","finance_manager","employee","viewer"]) {
+    const roleBlock = source.slice(source.indexOf("  " + role + ": ["), source.indexOf("  " + role + ": [") + 260);
+    assert.ok(roleBlock.includes('"work-hub","My Work"'), "missing Work Hub for " + role);
+  }
+  assert.match(source, /"founder","Work Hub"/);
+  assert.match(workspaceHtml, /id="view-work-hub"/);
+});
+
+test("Work Hub uses role-scoped project and task queries", () => {
+  assert.match(source, /function workHubRouteFor\(key\)/);
+  assert.match(source, /where\("assigneeUids","array-contains",uid\)/);
+  assert.match(source, /where\("teamUids","array-contains",uid\)/);
+  assert.match(source, /where\("departmentId","==",currentProfile\.departmentId\)/);
+  assert.match(source, /data-workhub-task-status/);
+  assert.match(source, /You can update only tasks assigned to your account/);
+});
+
+test("Work Hub quick links resolve to destinations allowed by each role", () => {
+  assert.match(source, /function configureWorkHubLinks\(\)/);
+  assert.match(source, /button\.hidden=!route/);
+  assert.match(source, /button\?\.dataset\.workhubRoute\)setView\(button\.dataset\.workhubRoute\)/);
+});
