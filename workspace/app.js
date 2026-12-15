@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
   ["MY WORK", [["work-hub","Work Hub"]]],
-  ["ORGANISATION", [["founder","People & Membership"],["subsidiaries","Subsidiaries & Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
   ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
@@ -102,7 +102,8 @@ const FOUNDER_MODULES = {
   "organisation-performance": {title:"Organisation Performance",description:"Founder Office register for organisation-wide performance reviews and decisions.",section:"organisation_performance"},
   "strategic-objectives": {title:"Strategic Objectives",description:"Record MIG strategic objectives, owners, measures and progress.",section:"strategic_objectives"},
   "leadership-directory": {title:"Leadership Directory",description:"Maintain leadership appointments and responsibilities.",section:"leadership_directory"},
-  "subsidiaries": {title:"Subsidiaries & Business Units",description:"Create and maintain MIG group business units. This register is Founder-controlled until scoped subsidiary management permissions are implemented.",section:"subsidiaries"},
+  "subsidiaries": {title:"Business Units",description:"Create and maintain MIG group business units. This register is Founder-controlled until scoped subsidiary management permissions are implemented.",section:"subsidiaries"},
+  "organisation-chart": {title:"Organisation Chart",description:"Live overview of MIG business units, departments and verified leadership assignments. This page reads existing records and does not invent reporting relationships.",section:"organisation_chart"},
   "all-tasks": {title:"All Tasks",description:"Organisation task oversight. Operational task assignments remain in the Tasks & Calendar module.",section:"founder_task_register"},
   "reports-analytics": {title:"Reports & Analytics",description:"Register formal reports and analytical findings for the Founder Office.",section:"reports_analytics"},
   "policies-constitution": {title:"Policies & Constitution",description:"Maintain official policy and constitutional document records and their approved links.",section:"policies_constitution"},
@@ -149,6 +150,11 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
+  if (name === "organisation-chart") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Organisation Chart</h1><p class="muted">A live view of the MIG group, its registered business units, departments and current leadership assignments. Reporting lines appear only where the underlying records support them.</p></div>' + founderRelatedNavigation(name) + '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">BUSINESS UNITS</span><h2 id="orgChartBusinessCount">—</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">DEPARTMENTS</span><h2 id="orgChartDepartmentCount">—</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE LEADERS</span><h2 id="orgChartLeaderCount">—</h2></article></div><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>MIG Group</h2><span class="muted">Parent organisation</span></div><div id="orgChartBusinessUnits" class="role-workbench-list"><div class="empty-state">Loading business units…</div></div></section><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Corporate Departments</h2><button class="primary-link" type="button" data-view="organisation">Manage departments</button></div><div id="orgChartDepartments" class="role-workbench-list"><div class="empty-state">Loading departments…</div></div></section><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Leadership Directory</h2><button class="primary-link" type="button" data-view="founder">Manage membership</button></div><div id="orgChartLeaders" class="role-workbench-list"><div class="empty-state">Loading leadership assignments…</div></div></section><p class="muted">This chart reflects saved MIG records. A department director is identified by an active member profile with the Department Director role and matching department assignment. It does not assume that a business unit owns a department unless that relationship is explicitly recorded.</p>';
+    host.append(view);
+    return view;
+  }
   if (name === "financial-overview") {
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Financial Overview</h1><p class="muted">Live totals from MIG Finance Manager transaction and budget registers. These are recorded entries, not bank balances or audited accounts.</p></div>' + founderRelatedNavigation(name) + '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED INCOME</span><h2 id="founderFinanceIncome">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED EXPENDITURE</span><h2 id="founderFinanceExpenditure">Loading…</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">RECORDED BUDGETS</span><h2 id="founderFinanceBudgets">Loading…</h2></article></div><section class="surface role-workbench-panel"><h2>Recent transactions</h2><div id="founderFinanceRecent" class="role-workbench-list"><div class="empty-state">Loading finance records…</div></div></section><section class="surface role-workbench-panel"><h2>Budget allocations</h2><div id="founderFinanceBudgetList" class="role-workbench-list"><div class="empty-state">Loading budget records…</div></div></section>';
     host.append(view);
@@ -208,6 +214,26 @@ async function loadFounderModuleRecords(name) {
   if (!target) return;
   target.innerHTML = '<div class="surface empty-state">Loading live MIG records…</div>';
   try {
+    if (name === "organisation-chart") {
+      const [businessSnap,departmentSnap,profileSnap] = await Promise.all([
+        getDocs(query(collection(db,"subsidiaries"),limit(100))),
+        getDocs(query(collection(db,"departments"),limit(100))),
+        getDocs(query(collection(db,"userProfiles"),limit(200)))
+      ]);
+      const businessUnits = businessSnap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+      const departmentRows = departmentSnap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b)=>String(a.name||a.title||"").localeCompare(String(b.name||b.title||"")));
+      const activeProfiles = profileSnap.docs.map(item => ({uid:item.id,...item.data()})).filter(item=>item.status==="active");
+      const leaders = activeProfiles.filter(item=>["department_director","project_manager","hr_manager","finance_manager"].includes(item.role));
+      const directorFor = departmentId => activeProfiles.filter(item=>item.role==="department_director" && item.departmentId===departmentId);
+      $("orgChartBusinessCount").textContent = String(businessUnits.filter(item=>item.status!=="closed").length);
+      $("orgChartDepartmentCount").textContent = String(departmentRows.filter(item=>item.active!==false).length);
+      $("orgChartLeaderCount").textContent = String(leaders.length);
+      $("orgChartBusinessUnits").innerHTML = businessUnits.length ? businessUnits.map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.name||"Unnamed business unit")+'</h3><small>'+escapeHtml(item.status||"planning")+' · MIG Group</small><p>'+escapeHtml(item.summary||"")+'</p></div></article>').join("") : '<div class="empty-state">No business units are registered yet. Use Business Units to register one.</div>';
+      $("orgChartDepartments").innerHTML = departmentRows.length ? departmentRows.map(item=>{const directors=directorFor(item.id);return '<article class="role-work-item"><div><h3>'+escapeHtml(item.name||item.title||"Unnamed department")+'</h3><small>'+(item.active===false?"Archived":"Active")+' · '+directors.length+' assigned director'+(directors.length===1?"":"s")+'</small><p>'+escapeHtml(item.summary||"")+'</p>'+(directors.length?directors.map(person=>'<p class="muted">Director: '+escapeHtml(person.displayName||person.email||"MIG member")+'</p>').join(""):'<p class="muted">No active Department Director is assigned.</p>')+'</div></article>';}).join("") : '<div class="empty-state">No departments are registered yet. Create departments from the Departments page.</div>';
+      const roleLabels={department_director:"Department Director",project_manager:"Project Manager",hr_manager:"HR Manager",finance_manager:"Finance Manager"};
+      $("orgChartLeaders").innerHTML = leaders.length ? leaders.sort((a,b)=>String(a.displayName||"").localeCompare(String(b.displayName||""))).map(person=>{const dept=departmentRows.find(item=>item.id===person.departmentId);return '<article class="role-work-item"><div><h3>'+escapeHtml(person.displayName||"MIG member")+'</h3><small>'+escapeHtml(roleLabels[person.role]||person.role)+' · '+escapeHtml(person.status)+'</small><p class="muted">'+escapeHtml(dept?(dept.name||dept.title):person.departmentId?"Assigned department unavailable":"No department assignment")+'</p></div></article>';}).join("") : '<div class="empty-state">No active leadership assignments are recorded yet.</div>';
+      return;
+    }
     if (name === "subsidiaries") {
       const snap = await getDocs(query(collection(db,"subsidiaries"),limit(100)));
       const rows = snap.docs.map(item => ({id:item.id,...item.data()})).sort((a,b) => String(a.name || "").localeCompare(String(b.name || "")));
