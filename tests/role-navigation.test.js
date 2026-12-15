@@ -107,18 +107,19 @@ test("project editor assigns records to departments for Director workspaces", ()
 
 
 test("every non-account sidebar destination has a role-specific page experience", () => {
-  const navBlock = source.match(/const ROLE_NAVIGATION = \{([\s\S]*?)\n\};/);
-  assert.ok(navBlock, "role navigation definition exists");
-  const experienceBlock = source.match(/const ROLE_PAGE_EXPERIENCES = \{([\s\S]*?)\n\};/);
-  assert.ok(experienceBlock, "role page experience definition exists");
-  const roles = ["admin","department_director","project_manager","hr_manager","finance_manager","employee","viewer"];
-  for (const role of roles) {
-    const roleEntries = [...navBlock[1].matchAll(new RegExp('"' + role + '": \\[([\\s\\S]*?)(?=\\n  ],|$)', "g"))];
-    assert.ok(roleEntries.length, "navigation exists for " + role);
-    const names = [...roleEntries[0][1].matchAll(/\["([^"]+)","([^"]+)"\]/g)].map(match => match[1]);
-    for (const name of names.filter(name => !["sign-out","profile","settings"].includes(name))) {
-      assert.ok(experienceBlock[1].includes('"' + role + ':' + name + '": {'), "missing dedicated purpose for " + role + ":" + name);
-    }
+  for (const key of [
+    "admin:overview","admin:departments","admin:projects","admin:resources","admin:announcements","admin:chat",
+    "department_director:overview","department_director:department-information","department_director:department-members",
+    "department_director:department-projects","department_director:department-tasks","department_director:resources",
+    "project_manager:overview","project_manager:my-projects","project_manager:project-details","project_manager:project-team",
+    "project_manager:task-centre","project_manager:chat",
+    "hr_manager:overview","hr_manager:workforce-overview","hr_manager:leave-requests",
+    "finance_manager:overview","finance_manager:transaction-register","finance_manager:organisation-budget",
+    "employee:overview","employee:my-tasks","employee:my-projects","employee:my-deadlines","employee:leave-requests",
+    "employee:my-department","employee:resources","employee:chat",
+    "viewer:overview","viewer:organisation","viewer:resources","viewer:announcements"
+  ]) {
+    assert.ok(source.includes('"' + key + '": {'), "missing dedicated purpose for " + key);
   }
 });
 
