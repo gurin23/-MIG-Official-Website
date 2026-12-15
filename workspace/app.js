@@ -3946,8 +3946,12 @@ document.addEventListener("submit",async event=>{
 document.addEventListener("submit",event=>{
   const milestone=event.target.closest("[data-pm-milestone-form]");
   const risk=event.target.closest("[data-pm-risk-form]");
+  const reviewRequest=event.target.closest("[data-pm-review-request]");
+  const reviewDecision=event.target.closest("[data-project-review-decision]");
   if(milestone){createProjectMilestone(event);return;}
   if(risk){createProjectRisk(event);return;}
+  if(reviewRequest){createProjectReview(event);return;}
+  if(reviewDecision){submitProjectReviewDecision(event);return;}
 });
 document.addEventListener("change",event=>{
   const milestone=event.target.closest("[data-pm-milestone-status]");
