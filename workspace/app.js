@@ -1300,42 +1300,51 @@ function setView(name) {
     if (!allowedViews.has(name)) { showMessage("This section is not available for your role."); return; }
   }
   if (name === "sign-out") { handleSignOut(); return; }
-  // Every non-Founder sidebar destination resolves to its own role-owned page.
-  // Existing account and communication sections are adopted by ensureRolePageView,
-  // preserving their existing controls and handlers.
-  // Every operational-role destination resolves to a role-scoped DOM section.
-  // Never reuse another role's page just because its navigation key matches.
   let target = !isFounder
     ? (document.getElementById("view-role-" + currentRole + "-" + name) || ensureRolePageView(name))
     : document.getElementById("view-" + name);
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
-  if (!target) { showMessage("This workspace section is not available for this account."); return; }
-  // Guard against stale role-view nodes left by an earlier navigation render.
-  // A sidebar destination must never activate a page whose heading belongs to
-  // another destination (the header changing alone is not a successful route).
-  if (!isFounder && !["profile","settings","chat","announcements"].includes(name)) {
-    const expectedLabel = (ROLE_NAVIGATION[currentRole] || []).flatMap(([,items]) => items)
-      .find(([viewId]) => viewId === name)?.[1];
-    const actualHeading = target.querySelector(".page-heading h1")?.textContent?.trim();
-    if (expectedLabel && actualHeading && actualHeading.toLocaleLowerCase() !== expectedLabel.toLocaleLowerCase()) {
-      target.remove();
-      target = ensureRolePageView(name);
-    }
+  const canvas = document.querySelector("#workspace .content-area");
+  if (!target || !canvas?.contains(target)) {
+    showMessage("This workspace section is not available for this account.");
+    return;
   }
-  if (!target) { showMessage("This workspace page could not be built. Please refresh and try again."); return; }
+  if (!isFounder && target.dataset.role && target.dataset.role !== currentRole) {
+    showMessage("This page belongs to a different workspace role.");
+    return;
+  }
+  if (!isFounder && target.dataset.roleView && target.dataset.roleView !== name) {
+    showMessage("This page does not match the selected section.");
+    return;
+  }
   currentView = name;
-  document.querySelectorAll(".view").forEach((view) => view.classList.remove("active"));
+  canvas.querySelectorAll(":scope > .view").forEach((view) => {
+    const selected = view === target;
+    view.hidden = !selected;
+    view.setAttribute("aria-hidden", String(!selected));
+    view.classList.toggle("active", selected);
+  });
+  target.hidden = false;
+  target.setAttribute("aria-hidden", "false");
   target.classList.add("view","active");
   target.dataset.activeRoute = name;
+  target.dataset.routeKey = (isFounder ? "founder" : currentRole) + ":" + name;
+  $("workspace")?.setAttribute("data-current-role", isFounder ? "founder" : currentRole);
   $("workspace")?.setAttribute("data-current-view", name);
-  document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
+  const activeSidebar = getActiveSidebar();
+  activeSidebar?.querySelectorAll(".nav-item").forEach((item) => {
+    const selected = item.dataset.view === name;
+    item.classList.toggle("active", selected);
+    if (selected) item.setAttribute("aria-current","page");
+    else item.removeAttribute("aria-current");
+  });
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = target.querySelector(".page-heading h1")?.textContent || labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
-  if (name === "all-tasks") { loadTasks(); }
+  if (name === "all-tasks") loadTasks();
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
