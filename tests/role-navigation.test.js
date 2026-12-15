@@ -182,3 +182,23 @@ test("Founder Organisation Chart is a dedicated live-data page", () => {
   assert.match(source, /item\.role==="department_director" && item\.departmentId===departmentId/);
   assert.match(source, /does not assume that a business unit owns a department/);
 });
+
+test("Founder Leadership Directory is a dedicated governance workspace", () => {
+  assert.match(source, /\["leadership-directory","Leadership Directory"\]/);
+  assert.match(source, /"leadership-directory": \{title:"Leadership Directory"/);
+  assert.match(source, /data-founder-record-form="leadership-directory"/);
+  assert.match(source, /name="memberUid"/);
+  assert.match(source, /name="reportsToUid"/);
+  assert.match(source, /name="departmentId"/);
+  assert.match(source, /name="businessUnitId"/);
+  assert.match(source, /appointmentType:"formal_leadership"/);
+});
+
+test("Leadership register validates active members, reporting loops and current organisational scope", () => {
+  assert.match(source, /memberCache\.find\(item=>item\.uid===memberUid && item\.status==="active"\)/);
+  assert.match(source, /reportsToUid===memberUid/);
+  assert.match(source, /This reporting line would create a management cycle/);
+  assert.match(source, /getDoc\(doc\(db,"departments",departmentId\)\)/);
+  assert.match(source, /getDoc\(doc\(db,"subsidiaries",businessUnitId\)\)/);
+  assert.match(source, /Platform permissions were not changed/);
+});
