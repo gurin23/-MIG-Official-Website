@@ -498,6 +498,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     const memberDb = userDb(MEMBER_UID, "member@example.test");
     const otherDb = userDb(OTHER_UID, "other@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", OTHER_UID), {
+        uid: OTHER_UID, email: "other@example.test", status: "active", role: "employee"
+      });
+    });
     await assertSucceeds(setDoc(doc(founderDb, "chatRooms", "general"), {
       title: "General", type: "public", createdBy: FOUNDER_UID, createdAt: new Date()
     }));
