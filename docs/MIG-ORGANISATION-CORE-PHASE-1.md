@@ -73,3 +73,31 @@ The Founder Organisation Chart now includes a visual reporting tree built from t
 - The reporting tree is read-only and Founder-only, using the same records and profile access already used by the Founder Organisation Chart.
 - It does not create or modify appointments, profiles, application roles, administrator markers or Firestore permissions.
 - The tree is a visual view of recorded governance metadata, not an access-control hierarchy.
+
+
+## Phase 4 — Leadership appointment amendment and revocation
+
+The Founder Leadership Directory now supports controlled amendment and revocation of formal appointments.
+
+### Amendment
+- The Founder can amend the appointment title, responsibilities, reporting manager, department and business unit.
+- The backend verifies the signed-in Firebase identity, verified email, active Founder administrator marker and appointment type/status.
+- The appointed member and any selected reporting manager must have active membership profiles.
+- Department and business-unit references are checked against current records.
+- Duplicate active appointments, self-reporting and reporting cycles are rejected by the backend.
+
+### Revocation
+- Revocation requires a recorded reason.
+- The appointment is marked as revoked; it is not deleted.
+- The original appointment identity and details remain available for historical review.
+- Revocation does not suspend the member, change their application role or alter administrator access.
+
+### Audit integrity
+- Each amendment or revocation and its audit event are committed together in one Firestore transaction.
+- Audit events include the actor, target member, appointment ID, action, timestamp, reason where applicable, and before/after snapshots.
+- The client cannot write audit events directly. The operation uses the existing authenticated Cloudflare backend and service-account Firestore access.
+- Only the verified Founder with an active Founder marker can use this endpoint.
+- Audit history is displayed within each appointment card and remains available in the Founder Audit Logs.
+
+### Scope boundary
+These governance records do not grant platform permissions and do not replace membership role management. No Firestore rules were broadened and no member profile, application role or administrator marker is changed by appointment amendment or revocation.

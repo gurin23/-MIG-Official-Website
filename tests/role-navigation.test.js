@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../workspace/app.js", import.meta.url), "utf8");
 const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.meta.url), "utf8");
+const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 
 test("operational-role sidebar destinations use role-scoped page IDs", () => {
   assert.match(source, /const roleViewId = "view-role-" \+ currentRole \+ "-" \+ name/);
@@ -217,4 +218,47 @@ test("Founder Organisation Chart renders a reporting tree from current verified 
   assert.match(source, /Reporting cycle detected/);
   assert.match(source, /legacy or incomplete reporting cycle/);
   assert.match(source, /No active formal appointments are available for the reporting tree/);
+});
+
+
+test("Founder Leadership Directory exposes amendment, revocation and per-appointment history", () => {
+  assert.match(source, /data-leadership-amend-form/);
+  assert.match(source, /data-leadership-revoke-form/);
+  assert.match(source, /Audit history \(/);
+  assert.match(source, /callMigAdminFunction\("manageLeadershipAppointment"/);
+  assert.match(source, /action:"amend"/);
+  assert.match(source, /action:"revoke"/);
+  assert.match(source, /leadership\.appointment_amended/);
+});
+
+test("leadership governance actions use a Founder-verified transactional backend", () => {
+  assert.match(workerSource, /"\/api\/admin\/manageLeadershipAppointment"/);
+  assert.match(workerSource, /async function manageLeadershipAppointment/);
+  assert.match(workerSource, /actor\.email !== FOUNDER_EMAIL/);
+  assert.match(workerSource, /readBoolean\(markerFields, "active"\)/);
+  assert.match(workerSource, /readString\(markerFields, "email"\)\.toLowerCase\(\) !== actor\.email/);
+  assert.match(workerSource, /appointmentType"\) !== "formal_leadership"/);
+  assert.match(workerSource, /status"\) !== "active"/);
+  assert.match(workerSource, /"leadership\.appointment_amended"/);
+  assert.match(workerSource, /"leadership\.appointment_revoked"/);
+  assert.match(workerSource, /transaction,\s*writes:\s*\[/);
+  assert.match(workerSource, /before: mapValue\(before\)/);
+  assert.match(workerSource, /after: mapValue\(after\)/);
+});
+
+test("leadership amendments validate current members, organisation scope and reporting cycles", () => {
+  assert.match(workerSource, /"userProfiles", memberUid/);
+  assert.match(workerSource, /"userProfiles", reportsToUid/);
+  assert.match(workerSource, /"departments", departmentId/);
+  assert.match(workerSource, /"subsidiaries", businessUnitId/);
+  assert.match(workerSource, /duplicate_active_appointment/);
+  assert.match(workerSource, /reporting_cycle/);
+  assert.match(workerSource, /reportsToUid === memberUid/);
+});
+
+test("leadership revocation preserves the appointment and requires a reason", () => {
+  assert.match(workerSource, /reason\.length < 10 \|\| reason\.length > 1000/);
+  assert.match(workerSource, /status: stringValue\("revoked"\)/);
+  assert.match(workerSource, /revocationReason: stringValue\(reason\)/);
+  assert.doesNotMatch(workerSource, /delete:\s*recordName/);
 });
