@@ -505,26 +505,36 @@ describe("MIG Firestore Stage 4 security rules", () => {
         uid: OTHER_UID, email: "other@example.test", status: "active", role: "employee"
       });
     });
+    console.log("CHAT_DEBUG founder-create-public");
     await assertSucceeds(setDoc(doc(founderDb, "chatRooms", "general"), {
       title: "General", type: "public", createdBy: FOUNDER_UID, createdAt: new Date()
     }));
+    console.log("CHAT_DEBUG member-read-public");
     await assertSucceeds(getDoc(doc(memberDb, "chatRooms", "general")));
+    console.log("CHAT_DEBUG member-create-direct");
     await assertSucceeds(setDoc(doc(memberDb, "chatRooms", "dm_member_other"), {
       type: "direct", title: "Private conversation",
       members: [MEMBER_UID, OTHER_UID], createdBy: MEMBER_UID, createdAt: new Date()
     }));
+    console.log("CHAT_DEBUG other-read-direct");
     await assertSucceeds(getDoc(doc(otherDb, "chatRooms", "dm_member_other")));
+    console.log("CHAT_DEBUG outsider-denied");
     await assertFails(getDoc(doc(userDb("outsider-uid", "outsider@example.test"), "chatRooms", "dm_member_other")));
     const messageRef = doc(memberDb, "chatRooms", "dm_member_other", "messages", "message-1");
+    console.log("CHAT_DEBUG member-create-message");
     await assertSucceeds(setDoc(messageRef, {
       text: "Hello", senderUid: MEMBER_UID, senderName: "Member",
       createdAt: new Date(), updatedAt: new Date()
     }));
+    console.log("CHAT_DEBUG member-edit-message");
     await assertSucceeds(updateDoc(messageRef, {
       text: "Edited message", updatedAt: new Date(), editedAt: new Date()
     }));
+    console.log("CHAT_DEBUG deny-impersonation");
     await assertFails(updateDoc(messageRef, { senderUid: OTHER_UID, text: "Impersonated" }));
+    console.log("CHAT_DEBUG deny-other-delete");
     await assertFails(deleteDoc(doc(otherDb, "chatRooms", "dm_member_other", "messages", "message-1")));
+    console.log("CHAT_DEBUG member-delete-message");
     await assertSucceeds(deleteDoc(messageRef));
   });
 
