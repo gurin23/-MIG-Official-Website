@@ -401,11 +401,14 @@ exports.updateMemberDepartment = onCall({ region: REGION, cors: ["https://modern
     await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator accounts are managed separately.");
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can be assigned to a department.");
+    const before = snap.data();
+    if (before.role === "department_director" && actor.email !== FOUNDER_EMAIL) {
+      throw new HttpsError("permission-denied", "Only the Founder can change a Department Director's department assignment.");
+    }
     if (departmentId) {
       const deptSnap = await tx.get(db.collection("departments").doc(departmentId));
-      if (!deptSnap.exists) throw new HttpsError("invalid-argument", "The selected department does not exist.");
+      if (!deptSnap.exists || deptSnap.data().active === false) throw new HttpsError("invalid-argument", "The selected active department does not exist.");
     }
-    const before = snap.data();
     tx.update(ref, { departmentId, updatedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid });
     await writeAudit(tx, actor, uid, "member.department_changed", { departmentId: before.departmentId || null }, { departmentId });
   });
