@@ -104,3 +104,28 @@ test("project editor assigns records to departments for Director workspaces", ()
   assert.match(source, /departmentName:assignedDepartment\?\.name \|\| ""/);
   assert.match(source, /Department: \$\{escapeHtml\(project\.departmentName \|\| "Unassigned"\)\}/);
 });
+
+
+test("every non-account sidebar destination has a role-specific page experience", () => {
+  const navBlock = source.match(/const ROLE_NAVIGATION = \{([\s\S]*?)\n\};/);
+  assert.ok(navBlock, "role navigation definition exists");
+  const experienceBlock = source.match(/const ROLE_PAGE_EXPERIENCES = \{([\s\S]*?)\n\};/);
+  assert.ok(experienceBlock, "role page experience definition exists");
+  const roles = ["admin","department_director","project_manager","hr_manager","finance_manager","employee","viewer"];
+  for (const role of roles) {
+    const roleEntries = [...navBlock[1].matchAll(new RegExp('"' + role + '": \\[([\\s\\S]*?)(?=\\n  ],|$)', "g"))];
+    assert.ok(roleEntries.length, "navigation exists for " + role);
+    const names = [...roleEntries[0][1].matchAll(/\["([^"]+)","([^"]+)"\]/g)].map(match => match[1]);
+    for (const name of names.filter(name => !["sign-out","profile","settings"].includes(name))) {
+      assert.ok(experienceBlock[1].includes('"' + role + ':' + name + '": {'), "missing dedicated purpose for " + role + ":" + name);
+    }
+  }
+});
+
+test("shared account pages receive role-specific purpose text", () => {
+  assert.match(source, /const accountPagePurposes = \{/);
+  for (const role of ["admin","department_director","project_manager","hr_manager","finance_manager","employee","viewer"]) {
+    assert.ok(source.includes(role + ':"'), "missing account purpose for " + role);
+  }
+  assert.match(source, /purposeNode\.textContent = purposeText/);
+});
