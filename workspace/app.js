@@ -976,6 +976,59 @@ async function loadSelectedProjectTasks(name,project) {
     list.innerHTML = '<div class="empty-state"><h3>Could not load project tasks</h3><p>' + escapeHtml(error.code || error.message || "Check Firestore permissions.") + '</p></div>';
   }
 }
+async function loadProjectDeliveryRegisters(name,project) {
+  const milestoneHost=$("pmMilestoneList-"+name),riskHost=$("pmRiskList-"+name);
+  if(!milestoneHost||!riskHost)return;
+  milestoneHost.innerHTML='<div class="empty-state">Loading milestones…</div>';
+  riskHost.innerHTML='<div class="empty-state">Loading delivery risks…</div>';
+  try{
+    const [milestoneSnap,riskSnap]=await Promise.all([
+      getDocs(query(collection(db,"projectMilestones"),where("projectId","==",project.id),limit(100))),
+      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100)))
+    ]);
+    const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(b.createdAt?.seconds||0)-String(a.createdAt?.seconds||0));
+    milestoneHost.innerHTML=milestones.length?milestones.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div><label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label></article>').join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
+    riskHost.innerHTML=risks.length?risks.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Delivery risk")+'</h4><p class="muted">'+escapeHtml(item.description||"")+'</p><p><strong>Mitigation:</strong> '+escapeHtml(item.mitigation||"Not yet recorded")+'</p><div class="operation-meta"><span>Impact: '+escapeHtml(item.impact||"medium")+'</span><span>Status: '+escapeHtml(item.status||"open")+'</span></div><label>Update risk status<select data-pm-risk-status="'+escapeHtml(item.id)+'"><option value="open" '+(item.status==="open"?"selected":"")+'>Open</option><option value="mitigating" '+(item.status==="mitigating"?"selected":"")+'>Mitigating</option><option value="resolved" '+(item.status==="resolved"?"selected":"")+'>Resolved</option></select></label></article>').join(""):'<div class="empty-state">No delivery risks recorded for this project.</div>';
+  }catch(error){
+    console.error("Project delivery registers unavailable:",error);
+    milestoneHost.innerHTML='<div class="empty-state">Milestones unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+    riskHost.innerHTML='<div class="empty-state">Risks unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+  }
+}
+async function createProjectMilestone(event) {
+  event.preventDefault();
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const form=event.target,name=form.dataset.pmMilestoneForm,projectId=$("pmTaskProjectSelect-"+name)?.value;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const title=form.elements.title.value.trim();
+  if(!project||!title){showMessage("Choose a project and enter a milestone title.");return;}
+  try{
+    await addDoc(collection(db,"projectMilestones"),{projectId:project.id,projectTitle:String(project.title||"MIG project").slice(0,140),title,description:form.elements.description.value.trim(),dueDate:form.elements.dueDate.value||"",status:"planned",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    form.reset();await loadProjectDeliveryRegisters(name,project);showMessage("Project milestone recorded.");
+  }catch(error){console.error("Milestone creation failed:",error);showMessage(error.message||"Milestone could not be saved.");}
+}
+async function createProjectRisk(event) {
+  event.preventDefault();
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const form=event.target,name=form.dataset.pmRiskForm,projectId=$("pmTaskProjectSelect-"+name)?.value;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const title=form.elements.title.value.trim(),description=form.elements.description.value.trim();
+  if(!project||!title||!description){showMessage("Choose a project and complete the risk title and description.");return;}
+  try{
+    await addDoc(collection(db,"projectRisks"),{projectId:project.id,projectTitle:String(project.title||"MIG project").slice(0,140),title,description,impact:form.elements.impact.value,mitigation:form.elements.mitigation.value.trim(),status:"open",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    form.reset();await loadProjectDeliveryRegisters(name,project);showMessage("Delivery risk recorded.");
+  }catch(error){console.error("Project risk creation failed:",error);showMessage(error.message||"Risk could not be saved.");}
+}
+async function updateProjectDeliveryStatus(select,kind) {
+  if(currentRole!=="project_manager"||!select)return;
+  const collectionName=kind==="milestone"?"projectMilestones":"projectRisks";
+  const allowed=kind==="milestone"?["planned","in_progress","blocked","completed"]:["open","mitigating","resolved"];
+  if(!allowed.includes(select.value))return;
+  try{await updateDoc(doc(db,collectionName,select.dataset["pm"+(kind==="milestone"?"Milestone":"Risk")+"Status"]),{status:select.value,updatedAt:serverTimestamp()});showMessage("Delivery record updated.");}
+  catch(error){console.error("Delivery status update failed:",error);showMessage(error.message||"Status could not be updated.");}
+}
+
 async function createProjectManagerTask(event) {
   event.preventDefault();
   const form = event.target;
