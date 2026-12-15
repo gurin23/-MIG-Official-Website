@@ -434,7 +434,7 @@ function renderRoleNavigation(role) {
 async function callMigAdminFunction(functionName, data) {
   const gateway = String(adminGatewayUrl || "").trim().replace(/\/+$/, "");
   if (!gateway) {
-    throw new Error("The MIG admin gateway URL has not been configured. No record was deleted.");
+    throw new Error("The MIG admin gateway URL has not been configured.");
   }
   if (!auth?.currentUser) throw new Error("Sign in again before performing this action.");
   const token = await auth.currentUser.getIdToken();
@@ -1205,16 +1205,7 @@ async function loadHRWorkforceOverview() {
 }
 
 async function callMigCallable(name, data = {}) {
-  if (!auth?.currentUser) throw new Error("Sign in again before continuing.");
-  const token = await auth.currentUser.getIdToken();
-  const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/" + encodeURIComponent(name), {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ data })
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.error) throw new Error(payload.error?.message || "The secure MIG workflow could not complete this request.");
-  return payload.result || {};
+  return callMigAdminFunction(name, data);
 }
 
 async function loadDepartmentAssignments() {
@@ -1226,7 +1217,7 @@ async function loadDepartmentAssignments() {
     const result = await callMigCallable("listDepartmentAssignments");
     const departments = Array.isArray(result.departments) ? result.departments : [];
     const members = Array.isArray(result.members) ? result.members : [];
-    const optionsFor = selected => '<option value="">Unassigned</option>' + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
+    const optionsFor = selected => '<option value="">Unassigned</option>' + (selected && !departments.some(item => item.id === selected) ? '<option value="' + escapeHtml(selected) + '" selected>Previously assigned department (unavailable)</option>' : '') + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
     target.innerHTML = members.length ? members.map(member =>
       '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div><h3>' + escapeHtml(member.displayName) + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + '</small></div><label>Department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
     ).join("") : '<div class="empty-state">No active members are available for assignment.</div>';

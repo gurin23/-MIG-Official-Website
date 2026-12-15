@@ -392,6 +392,204 @@ async function listAdministrators(actor, env) {
   return { administrators: rows };
 }
 
+async function requireOrganisationAdminMarker(token, actor, transaction = null) {
+  const name = docName("admins", actor.uid);
+  const docs = await batchGet(token, transaction, [name]);
+  const marker = foundDocument(docs, name);
+  const fields = marker && marker.fields || {};
+  const active = readBoolean(fields, "active") && readString(fields, "email").toLowerCase() === actor.email;
+  const founder = active && actor.email === FOUNDER_EMAIL;
+  const administrator = active && actor.email !== FOUNDER_EMAIL && readString(fields, "accessLevel") === "administrator";
+  if (!founder && !administrator) throw fail("permission_denied", "Active Founder or Administrator access is required.", 403);
+  return { founder, administrator };
+}
+
+async function listDepartmentAssignments(actor, env) {
+  const token = await getGoogleAccessToken(env);
+  await requireOrganisationAdminMarker(token, actor);
+  const [profileResult, departmentResult] = await Promise.all([
+    firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "userProfiles" }], limit: 200 } }),
+    firestoreRequest(":runQuery", token, { structuredQuery: { from: [{ collectionId: "departments" }], limit: 100 } })
+  ]);
+  const profileRows = (Array.isArray(profileResult) ? profileResult : []).filter(row => row.document);
+  const members = profileRows.filter(row => readString(row.document.fields || {}, "status") === "active").map(row => {
+    const fields = row.document.fields || {};
+    return {
+      uid: row.document.name.split("/").pop(),
+      displayName: readString(fields, "displayName") || "MIG member",
+      role: readString(fields, "role") || "unassigned",
+      departmentId: readNullableString(fields, "departmentId")
+    };
+  }).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const departments = (Array.isArray(departmentResult) ? departmentResult : []).filter(row => row.document).map(row => {
+    const fields = row.document.fields || {};
+    return {
+      id: row.document.name.split("/").pop(),
+      name: readString(fields, "name") || readString(fields, "title") || "Department",
+      active: fields.active?.booleanValue !== false
+    };
+  }).filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name));
+  return { members, departments };
+}
+
+async function updateMemberDepartment(actor, data, env) {
+  const uid = typeof data.uid === "string" ? data.uid.trim() : "";
+  const departmentId = typeof data.departmentId === "string" ? data.departmentId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || departmentId && !/^[A-Za-z0-9_-]{1,128}$/.test(departmentId)) {
+    throw fail("invalid_argument", "Choose a valid member and department.");
+  }
+  if (uid === actor.uid) throw fail("permission_denied", "You cannot change your own department assignment.", 403);
+  const token = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(token);
+  const names = [
+    docName("admins", actor.uid),
+    docName("userProfiles", uid),
+    docName("admins", uid)
+  ];
+  if (departmentId) names.push(docName("departments", departmentId));
+  const docs = await batchGet(token, transaction, names);
+  const access = await requireOrganisationAdminMarker(token, actor, transaction);
+  const profile = foundDocument(docs, docName("userProfiles", uid));
+  const targetAdmin = foundDocument(docs, docName("admins", uid));
+  const fields = profile && profile.fields || {};
+  if (!profile || readString(fields, "status") !== "active") throw fail("target_not_active", "Only active approved members can be assigned.", 409);
+  if (targetAdmin && readBoolean(targetAdmin.fields || {}, "active")) throw fail("protected_admin_target", "Administrator accounts cannot be changed through ordinary department assignment.", 409);
+  if (readString(fields, "role") === "department_director" && !access.founder) {
+    throw fail("director_scope_protected", "Only the Founder can change a Department Director's department assignment.", 403);
+  }
+  let department = null;
+  if (departmentId) {
+    department = foundDocument(docs, docName("departments", departmentId));
+    if (!department || department.fields?.active?.booleanValue === false) throw fail("invalid_department", "Choose a current active department.", 409);
+  }
+  const previousDepartmentId = readNullableString(fields, "departmentId");
+  const now = new Date().toISOString();
+  const nextDepartment = departmentId ? stringValue(departmentId) : { nullValue: null };
+  const auditName = docName("auditLogs", crypto.randomUUID());
+  await firestoreRequest(":commit", token, {
+    transaction,
+    writes: [
+      {
+        update: {
+          name: docName("userProfiles", uid),
+          fields: {
+            departmentId: nextDepartment,
+            updatedAt: timestampValue(now),
+            reviewedBy: stringValue(actor.uid)
+          }
+        },
+        updateMask: { fieldPaths: ["departmentId", "updatedAt", "reviewedBy"] }
+      },
+      {
+        update: {
+          name: auditName,
+          fields: {
+            actorUid: stringValue(actor.uid),
+            targetUid: stringValue(uid),
+            action: stringValue("member.department_changed"),
+            before: mapValue({ departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null } }),
+            after: mapValue({ departmentId: nextDepartment }),
+            createdAt: timestampValue(now)
+          }
+        },
+        currentDocument: { exists: false }
+      }
+    ]
+  });
+  return { ok: true, uid, departmentId };
+}
+
+async function directorProfile(token, actor) {
+  const name = docName("userProfiles", actor.uid);
+  const docs = await batchGet(token, null, [name]);
+  const profile = foundDocument(docs, name);
+  const fields = profile && profile.fields || {};
+  const departmentId = readNullableString(fields, "departmentId");
+  if (!profile || readString(fields, "status") !== "active" || readString(fields, "role") !== "department_director") {
+    throw fail("permission_denied", "Active Department Director access is required.", 403);
+  }
+  if (!departmentId) throw fail("department_not_assigned", "Your account does not have an assigned department.", 409);
+  return { fields, departmentId };
+}
+
+async function submitDepartmentReport(actor, data, env) {
+  const token = await getGoogleAccessToken(env);
+  const profile = await directorProfile(token, actor);
+  const departmentName = docName("departments", profile.departmentId);
+  const departmentDocs = await batchGet(token, null, [departmentName]);
+  const department = foundDocument(departmentDocs, departmentName);
+  if (!department || department.fields?.active?.booleanValue === false) throw fail("department_unavailable", "Your assigned department is unavailable.", 409);
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+  const reportingPeriod = typeof data.reportingPeriod === "string" ? data.reportingPeriod.trim() : "";
+  const summary = typeof data.summary === "string" ? data.summary.trim() : "";
+  const objectives = typeof data.objectives === "string" ? data.objectives.trim() : "";
+  const completedWork = typeof data.completedWork === "string" ? data.completedWork.trim() : "";
+  const pendingWork = typeof data.pendingWork === "string" ? data.pendingWork.trim() : "";
+  const blockers = typeof data.blockers === "string" ? data.blockers.trim() : "";
+  const supportNeeded = typeof data.supportNeeded === "string" ? data.supportNeeded.trim() : "";
+  if (!title || title.length > 120 || !reportingPeriod || reportingPeriod.length > 60
+    || !summary || summary.length > 3000 || !objectives || objectives.length > 2000
+    || !completedWork || completedWork.length > 2000 || !pendingWork || pendingWork.length > 2000
+    || blockers.length > 2000 || supportNeeded.length > 1500) {
+    throw fail("invalid_argument", "Complete the required report fields and keep each section within its stated limit.");
+  }
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const fields = {
+    departmentId: stringValue(profile.departmentId),
+    departmentName: stringValue(readString(department.fields || {}, "name") || readString(department.fields || {}, "title") || "Department"),
+    submittedBy: stringValue(actor.uid),
+    submittedByName: stringValue(readString(profile.fields, "displayName") || "Department Director"),
+    title: stringValue(title),
+    reportingPeriod: stringValue(reportingPeriod),
+    summary: stringValue(summary),
+    objectives: stringValue(objectives),
+    completedWork: stringValue(completedWork),
+    pendingWork: stringValue(pendingWork),
+    blockers: stringValue(blockers),
+    supportNeeded: stringValue(supportNeeded),
+    status: stringValue("submitted"),
+    createdAt: timestampValue(now)
+  };
+  await firestoreRequest(":commit", token, {
+    writes: [{ update: { name: docName("departmentReports", id), fields }, currentDocument: { exists: false } }]
+  });
+  return { ok: true, reportId: id };
+}
+
+async function listDepartmentReports(actor, env) {
+  const token = await getGoogleAccessToken(env);
+  const profile = await directorProfile(token, actor);
+  const departmentName = docName("departments", profile.departmentId);
+  const departmentDocs = await batchGet(token, null, [departmentName]);
+  const department = foundDocument(departmentDocs, departmentName);
+  if (!department || department.fields?.active?.booleanValue === false) throw fail("department_unavailable", "Your assigned department is unavailable.", 409);
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: "departmentReports" }],
+      where: { fieldFilter: { field: { fieldPath: "departmentId" }, op: "EQUAL", value: stringValue(profile.departmentId) } },
+      limit: 50
+    }
+  });
+  const reports = (Array.isArray(result) ? result : []).filter(row => row.document).map(row => {
+    const fields = row.document.fields || {};
+    return {
+      id: row.document.name.split("/").pop(),
+      title: readString(fields, "title"),
+      reportingPeriod: readString(fields, "reportingPeriod"),
+      summary: readString(fields, "summary"),
+      objectives: readString(fields, "objectives"),
+      completedWork: readString(fields, "completedWork"),
+      pendingWork: readString(fields, "pendingWork"),
+      blockers: readString(fields, "blockers"),
+      supportNeeded: readString(fields, "supportNeeded"),
+      submittedByName: readString(fields, "submittedByName"),
+      createdAt: fields.createdAt?.timestampValue || null
+    };
+  }).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return { departmentId: profile.departmentId, reports };
+}
+
 async function setAdministratorAccess(actor, data, env) {
   const uid = typeof data.uid === "string" ? data.uid.trim() : "";
   const active = data.active;
@@ -699,7 +897,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -720,7 +918,15 @@ export default {
           ? await listAdministrators(actor, env)
           : url.pathname === "/api/admin/setAdministratorAccess"
             ? await setAdministratorAccess(actor, payload.data, env)
-            : await manageLeadershipAppointment(actor, payload.data, env);
+            : url.pathname === "/api/admin/manageLeadershipAppointment"
+              ? await manageLeadershipAppointment(actor, payload.data, env)
+              : url.pathname === "/api/admin/listDepartmentAssignments"
+                ? await listDepartmentAssignments(actor, env)
+                : url.pathname === "/api/admin/updateMemberDepartment"
+                  ? await updateMemberDepartment(actor, payload.data, env)
+                  : url.pathname === "/api/admin/submitDepartmentReport"
+                    ? await submitDepartmentReport(actor, payload.data, env)
+                    : await listDepartmentReports(actor, env);
       return json({ result }, 200, origin);
     } catch (error) {
       return json({
