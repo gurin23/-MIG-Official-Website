@@ -155,7 +155,18 @@ beforeEach(async () => {
       departmentId: "engineering"
     });
     await adminSetDoc(adminDoc(db, "projects", "pm-project"), {
-      title: "PM Project", teamUids: [PROJECT_MANAGER_UID, MEMBER_UID]
+      title: "PM Project", teamUids: [PROJECT_MANAGER_UID, MEMBER_UID], departmentId: "engineering"
+    });
+    await adminSetDoc(adminDoc(db, "projectMilestones", "pm-existing-milestone"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Prototype approved",
+      description: "Prototype meets agreed criteria", dueDate: "2026-12-20", status: "planned",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "projectRisks", "pm-existing-risk"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Supplier delay",
+      description: "A supplier may miss the delivery window", impact: "medium",
+      mitigation: "Identify an alternative supplier", status: "open",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
     });
     await adminSetDoc(adminDoc(db, "tasks", "pm-existing-task"), {
       projectId: "pm-project", projectTitle: "PM Project", title: "PM task", description: "",
@@ -688,6 +699,45 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
     await assertFails(deleteDoc(doc(pmDb, "tasks", "other-project-task")));
     await assertSucceeds(deleteDoc(doc(pmDb, "tasks", "pm-existing-task")));
+  });
+
+  it("scopes project milestones and delivery risks to project teams and their Department Director", async () => {
+    const pmDb = userDb(PROJECT_MANAGER_UID, PROJECT_MANAGER_EMAIL);
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const directorDb = userDb("department-director-uid", "director@example.test");
+    const outsiderDb = userDb(OTHER_UID, "other@example.test");
+
+    await assertSucceeds(setDoc(doc(pmDb, "projectMilestones", "pm-new-milestone"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Beta release",
+      description: "Release candidate is accepted", dueDate: "2026-12-22", status: "planned",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(setDoc(doc(pmDb, "projectRisks", "pm-new-risk"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Testing delay",
+      description: "Testing capacity may delay delivery", impact: "high",
+      mitigation: "Reserve a test window", status: "open",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(memberDb, "projectMilestones", "pm-existing-milestone")));
+    await assertSucceeds(getDoc(doc(memberDb, "projectRisks", "pm-existing-risk")));
+    await assertSucceeds(getDoc(doc(directorDb, "projectMilestones", "pm-existing-milestone")));
+    await assertSucceeds(getDoc(doc(directorDb, "projectRisks", "pm-existing-risk")));
+    await assertFails(getDoc(doc(outsiderDb, "projectMilestones", "pm-existing-milestone")));
+    await assertFails(getDoc(doc(outsiderDb, "projectRisks", "pm-existing-risk")));
+    await assertSucceeds(updateDoc(doc(pmDb, "projectMilestones", "pm-existing-milestone"), {
+      status: "in_progress", updatedAt: new Date()
+    }));
+    await assertSucceeds(updateDoc(doc(pmDb, "projectRisks", "pm-existing-risk"), {
+      status: "mitigating", updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(memberDb, "projectMilestones", "pm-existing-milestone"), {
+      status: "completed", updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(outsiderDb, "projectRisks", "foreign-risk"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Unauthorised risk",
+      description: "Should be denied", impact: "low", mitigation: "",
+      status: "open", createdBy: OTHER_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
   });
 
   it("allows an active Administrator to create valid operational records", async () => {
