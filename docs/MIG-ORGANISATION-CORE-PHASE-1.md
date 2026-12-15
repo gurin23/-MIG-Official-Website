@@ -101,3 +101,17 @@ The Founder Leadership Directory now supports controlled amendment and revocatio
 
 ### Scope boundary
 These governance records do not grant platform permissions and do not replace membership role management. No Firestore rules were broadened and no member profile, application role or administrator marker is changed by appointment amendment or revocation.
+
+
+## Phase 5 — Department operating register
+
+The department register now supports structured operating information in addition to a name and public purpose:
+- Optional short department code.
+- Mandate and authority statement.
+- Core responsibilities.
+- Initial objectives and priorities.
+- The same structured summary is synchronised to the published organisation directory.
+- Archive and restore preserve the operating metadata.
+- Editing loads the canonical department record first, with the public directory as a compatibility fallback.
+
+Department records remain distinct from access control. This work does not appoint a Director, change member roles, grant platform permissions, or alter Firestore security rules. Leadership appointments and membership authority continue through their existing Founder-controlled workflows.

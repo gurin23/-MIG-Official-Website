@@ -2312,7 +2312,13 @@ function renderPublishedCards(target, items, emptyTitle, emptyText, kind) {
       actions = `<div class="project-card-actions"><button type="button" class="table-action" data-edit-resource="${escapeHtml(item.id)}">Edit</button>${unpublished ? `<button type="button" class="table-action approve" data-republish-resource="${escapeHtml(item.id)}">Republish</button>` : `<button type="button" class="table-action reject" data-unpublish-resource="${escapeHtml(item.id)}">Unpublish</button>`}${ENABLE_PERMANENT_DELETE ? `<button type="button" class="table-action reject" data-delete-record="resource" data-record-id="${escapeHtml(item.id)}">Delete permanently</button>` : ""}</div>`;
     }
     const stateLabel = kind === "department" && item.active === false ? "Archived" : kind === "resource" && item.published === false ? "Unpublished" : "Published";
-    return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3><p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
+    const departmentDetails = kind === "department" ? [
+      item.departmentCode ? `<span class="role-pill">${escapeHtml(item.departmentCode)}</span>` : "",
+      item.mandate ? `<p><strong>Mandate:</strong> ${escapeHtml(item.mandate)}</p>` : "",
+      item.responsibilities ? `<p><strong>Responsibilities:</strong> ${escapeHtml(item.responsibilities)}</p>` : "",
+      item.objectives ? `<p><strong>Objectives:</strong> ${escapeHtml(item.objectives)}</p>` : ""
+    ].join("") : "";
+    return `<article class="surface module-card" data-record-id="${escapeHtml(item.id || "")}"><h3>${escapeHtml(item.title || item.name || "Untitled")}</h3>${departmentDetails}<p>${escapeHtml(item.summary || "No description supplied.")}</p>${link}<small>${stateLabel} · ${escapeHtml(projectDate(item.updatedAt || item.createdAt))}</small>${actions}</article>`;
   }).join("");
 }
 async function deleteOrganisationRecord(kind, id) {
@@ -2468,7 +2474,12 @@ async function publishDepartment(event) {
   if (!isOrgAdmin || !auth?.currentUser || !db) return;
   const title = $("departmentName").value.trim();
   const summary = $("departmentSummary").value.trim();
+  const departmentCode = $("departmentCode").value.trim().toUpperCase();
+  const mandate = $("departmentMandate").value.trim();
+  const responsibilities = $("departmentResponsibilities").value.trim();
+  const objectives = $("departmentObjectives").value.trim();
   if (!title || !summary) { showMessage("Enter a department name and purpose."); return; }
+  if (departmentCode && !/^[A-Z0-9-]{2,16}$/.test(departmentCode)) { showMessage("Department code must use 2–16 letters, numbers or hyphens."); return; }
   const submit = $("departmentForm").querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
@@ -2478,12 +2489,12 @@ async function publishDepartment(event) {
     const publicRef = doc(db,"publicContent",departmentRef.id);
     const now = serverTimestamp();
     const departmentPayload = {
-      name:title,title,summary,published:true,active:true,
-      updatedAt:now,updatedBy:auth.currentUser.uid
+      name:title,title,summary,departmentCode,mandate,responsibilities,objectives,
+      published:true,active:true,updatedAt:now,updatedBy:auth.currentUser.uid
     };
     const publicPayload = {
-      type:"department",title,summary,published:true,
-      updatedAt:now,updatedBy:auth.currentUser.uid
+      type:"department",title,summary,departmentCode,mandate,responsibilities,objectives,
+      published:true,updatedAt:now,updatedBy:auth.currentUser.uid
     };
     const batch = writeBatch(db);
     batch.set(departmentRef,{
@@ -2526,6 +2537,10 @@ async function restoreDepartment(id) {
       type:"department",
       title:String(department.title || department.name || id),
       summary:String(department.summary || ""),
+      departmentCode:String(department.departmentCode || ""),
+      mandate:String(department.mandate || ""),
+      responsibilities:String(department.responsibilities || ""),
+      objectives:String(department.objectives || ""),
       published:true,
       updatedAt:now,
       updatedBy:auth.currentUser.uid
@@ -2555,6 +2570,10 @@ async function archiveDepartment(id) {
       type:"department",
       title:String(department.title || department.name || id),
       summary:String(department.summary || ""),
+      departmentCode:String(department.departmentCode || ""),
+      mandate:String(department.mandate || ""),
+      responsibilities:String(department.responsibilities || ""),
+      objectives:String(department.objectives || ""),
       published:false,
       updatedAt:now,
       updatedBy:auth.currentUser.uid
@@ -2571,15 +2590,21 @@ async function archiveDepartment(id) {
 async function editDepartment(id) {
   if (!isOrgAdmin || !db || !id) return;
   try {
-    const snapshot = await getDoc(doc(db,"publicContent",id));
-    if (!snapshot.exists() || snapshot.data().type !== "department") {
+    const [departmentSnapshot,publicSnapshot] = await Promise.all([
+      getDoc(doc(db,"departments",id)),getDoc(doc(db,"publicContent",id))
+    ]);
+    const data = departmentSnapshot.exists() ? departmentSnapshot.data() : publicSnapshot.data();
+    if (!data || (publicSnapshot.exists() && publicSnapshot.data().type !== "department")) {
       showMessage("This department could not be found.");
       return;
     }
-    const data = snapshot.data();
     editingDepartmentId = id;
-    $("departmentName").value = data.title || "";
+    $("departmentName").value = data.title || data.name || "";
+    $("departmentCode").value = data.departmentCode || "";
     $("departmentSummary").value = data.summary || "";
+    $("departmentMandate").value = data.mandate || "";
+    $("departmentResponsibilities").value = data.responsibilities || "";
+    $("departmentObjectives").value = data.objectives || "";
     $("departmentForm").querySelector("h2").textContent = "Edit department";
     $("departmentForm").querySelector('button[type="submit"]').textContent = "Save changes";
     $("cancelDepartmentEdit").hidden = false;
