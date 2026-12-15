@@ -93,7 +93,7 @@ const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
   ["MY WORK", [["work-hub","Work Hub"]]],
-  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
+  ["ORGANISATION", [["organisation-chart","Organisation Chart"],["leadership-directory","Leadership Directory"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
   ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
@@ -234,7 +234,6 @@ async function loadFounderModuleRecords(name) {
       const activeMembers = memberSnap.docs.map(item=>({uid:item.id,...item.data()})).filter(item=>item.status==="active");
       const activeDepartments = departmentSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.active!==false);
       const units = unitSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.status!=="closed");
-      window.migLeadershipBusinessUnitIds = units.map(item=>item.id);
       const memberLabel = item => (item.displayName || item.email || item.uid) + " · " + String(item.role || "member").replaceAll("_"," ");
       const memberOptions = '<option value="">Select an active member</option>' + activeMembers.map(item=>'<option value="'+escapeHtml(item.uid)+'">'+escapeHtml(memberLabel(item))+'</option>').join("");
       const reportsOptions = '<option value="">No reporting line recorded</option>' + activeMembers.map(item=>'<option value="'+escapeHtml(item.uid)+'">'+escapeHtml(memberLabel(item))+'</option>').join("");
@@ -317,9 +316,13 @@ async function saveFounderModuleRecord(form) {
     if (!member) throw new Error("Select an active member from the verified member directory.");
     if (reportsToUid && reportsToUid===memberUid) throw new Error("A member cannot report to themselves.");
     if (reportsToUid && !memberCache.some(item=>item.uid===reportsToUid && item.status==="active")) throw new Error("The selected reporting manager is not an active member.");
-    if (departmentId && !departments.some(item=>item.id===departmentId && item.active!==false)) throw new Error("Select an active department.");
-    if (!Array.isArray(window.migLeadershipBusinessUnitIds) || (businessUnitId && !window.migLeadershipBusinessUnitIds.includes(businessUnitId))) {
-      if (businessUnitId) throw new Error("Select a current business unit.");
+    if (departmentId) {
+      const departmentSnap = await getDoc(doc(db,"departments",departmentId));
+      if (!departmentSnap.exists() || departmentSnap.data().active===false) throw new Error("Select an active department.");
+    }
+    if (businessUnitId) {
+      const businessUnitSnap = await getDoc(doc(db,"subsidiaries",businessUnitId));
+      if (!businessUnitSnap.exists() || businessUnitSnap.data().status==="closed") throw new Error("Select a current business unit.");
     }
     const existing = await getDocs(query(collection(db,"records"),where("section","==","leadership_directory"),limit(200)));
     const chain = new Map(existing.docs.map(item=>{const row=item.data();return [row.memberUid,row.reportsToUid||""];}));
