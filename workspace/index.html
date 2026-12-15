@@ -188,7 +188,8 @@
         <div class="page-heading"><div class="eyebrow">MIG COMMUNICATION</div><h1>Communication</h1><p class="muted">General discussion, team rooms and private conversations.</p></div>
         <div class="chat-layout">
           <aside class="surface chat-sidebar">
-            <div class="chat-sidebar-heading"><h2>Chat rooms</h2><button id="refreshChat" class="table-action" type="button">Refresh</button></div>
+            <div class="chat-sidebar-heading"><div><span class="eyebrow">MIG MESSAGES</span><h2>Chats</h2></div><button id="refreshChat" class="table-action" type="button" aria-label="Refresh conversations">Refresh</button></div>
+            <label class="sr-only" for="chatRoomSearch">Search conversations</label><input id="chatRoomSearch" class="chat-room-search" type="search" maxlength="100" autocomplete="off" placeholder="Search conversations…">
             <button class="chat-room active" id="generalRoomButton" type="button"><span class="chat-room-icon">#</span><span><strong>General</strong><small>Organisation-wide discussion</small></span></button>
             <div class="chat-room-list" id="chatRoomList"><p class="muted chat-hint">Your private and group conversations will appear here.</p></div>
             <form id="directChatForm" class="chat-start-form">
