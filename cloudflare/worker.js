@@ -723,6 +723,161 @@ async function queryLeadershipAppointments(token, transaction) {
   }));
 }
 
+async function queryActiveDepartmentDirectors(token, transaction) {
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: "userProfiles" }],
+      where: { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: stringValue("department_director") } },
+      limit: 200
+    },
+    transaction
+  });
+  return (Array.isArray(result) ? result : []).filter(item => item.document).map(item => ({
+    uid: item.document.name.split("/").pop(),
+    fields: item.document.fields || {}
+  })).filter(item => readString(item.fields, "status") === "active");
+}
+
+async function createDepartmentDirectorAppointment(actor, data, env) {
+  const memberUid = typeof data.memberUid === "string" ? data.memberUid.trim() : "";
+  const title = typeof data.title === "string" ? data.title.trim() : "";
+  const summary = typeof data.summary === "string" ? data.summary.trim() : "";
+  const departmentId = typeof data.departmentId === "string" ? data.departmentId.trim() : "";
+  const reportsToUid = typeof data.reportsToUid === "string" ? data.reportsToUid.trim() : "";
+  const businessUnitId = typeof data.businessUnitId === "string" ? data.businessUnitId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(memberUid) || !/^[A-Za-z0-9_-]{1,128}$/.test(departmentId)
+    || !title || title.length > 120 || !summary || summary.length > 3000
+    || reportsToUid && !/^[A-Za-z0-9_-]{1,128}$/.test(reportsToUid)
+    || businessUnitId && !/^[A-Za-z0-9_-]{1,128}$/.test(businessUnitId)) {
+    throw fail("invalid_argument", "Select an active member and department, then enter a valid appointment title and mandate.");
+  }
+  if (memberUid === actor.uid || reportsToUid === memberUid) {
+    throw fail("invalid_argument", "The Founder cannot be appointed through this workflow, and a member cannot report to themselves.");
+  }
+
+  const token = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(token);
+  const adminName = docName("admins", actor.uid);
+  const memberName = docName("userProfiles", memberUid);
+  const memberAdminName = docName("admins", memberUid);
+  const departmentName = docName("departments", departmentId);
+  const refs = [adminName, memberName, memberAdminName, departmentName];
+  if (reportsToUid) refs.push(docName("userProfiles", reportsToUid));
+  if (businessUnitId) refs.push(docName("subsidiaries", businessUnitId));
+  const docs = await batchGet(token, transaction, refs);
+  const marker = foundDocument(docs, adminName);
+  const markerFields = marker && marker.fields || {};
+  if (actor.email !== FOUNDER_EMAIL || !readBoolean(markerFields, "active") || readString(markerFields, "email").toLowerCase() !== actor.email) {
+    throw fail("permission_denied", "Only the verified Founder can appoint a Department Director.", 403);
+  }
+  const member = foundDocument(docs, memberName);
+  const memberFields = member && member.fields || {};
+  const memberAdmin = foundDocument(docs, memberAdminName);
+  if (memberAdmin && readBoolean(memberAdmin.fields || {}, "active")) throw fail("protected_admin_target", "An active Administrator cannot be converted through a Department Director appointment.", 409);
+  if (!member || readString(memberFields, "status") !== "active") throw fail("member_inactive", "Select an active approved member.", 409);
+  const previousRole = readString(memberFields, "role");
+  const eligibleRoles = ["project_manager", "employee", "hr_manager", "finance_manager", "viewer"];
+  if (!eligibleRoles.includes(previousRole)) throw fail("member_role_ineligible", "The selected member must have an ordinary active role before appointment.", 409);
+  const department = foundDocument(docs, departmentName);
+  if (!department || department.fields?.active?.booleanValue === false) throw fail("invalid_department", "Select a current active department.", 409);
+  const manager = reportsToUid ? foundDocument(docs, docName("userProfiles", reportsToUid)) : null;
+  if (reportsToUid && (!manager || readString(manager.fields || {}, "status") !== "active")) {
+    throw fail("invalid_manager", "The selected reporting manager must be an active member.");
+  }
+  const businessUnit = businessUnitId ? foundDocument(docs, docName("subsidiaries", businessUnitId)) : null;
+  if (businessUnitId && (!businessUnit || readString(businessUnit.fields || {}, "status") === "closed")) {
+    throw fail("invalid_business_unit", "Select a current business unit.");
+  }
+
+  const appointmentRows = await queryLeadershipAppointments(token, transaction);
+  const directorRows = await queryActiveDepartmentDirectors(token, transaction);
+  const activeAppointments = appointmentRows.filter(row =>
+    readString(row.fields, "appointmentType") === "formal_leadership" && readString(row.fields, "status") === "active"
+  );
+  if (activeAppointments.some(row => readString(row.fields, "memberUid") === memberUid)) {
+    throw fail("duplicate_active_appointment", "This member already has an active formal leadership appointment.");
+  }
+  if (directorRows.some(row => readNullableString(row.fields, "departmentId") === departmentId)) {
+    throw fail("department_director_exists", "This department already has an active Department Director. Revoke or amend the current appointment first.");
+  }
+  const reporting = new Map(activeAppointments.map(row => [readString(row.fields, "memberUid"), readNullableString(row.fields, "reportsToUid")]));
+  reporting.set(memberUid, reportsToUid);
+  let cursor = reportsToUid;
+  let depth = 0;
+  while (cursor && depth++ < 100) {
+    if (cursor === memberUid) throw fail("reporting_cycle", "This reporting line would create a management cycle.");
+    cursor = reporting.get(cursor) || "";
+  }
+  if (depth >= 100) throw fail("reporting_depth", "The reporting chain is too deep to validate safely.");
+
+  const appointmentId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const previousDepartmentId = readNullableString(memberFields, "departmentId");
+  const departmentLabel = readString(department.fields || {}, "name") || readString(department.fields || {}, "title") || "Department";
+  const profileBefore = mapValue({
+    role: stringValue(previousRole),
+    departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null }
+  });
+  const profileAfter = mapValue({
+    role: stringValue("department_director"),
+    departmentId: stringValue(departmentId)
+  });
+  const recordFields = {
+    section: stringValue("leadership_directory"),
+    title: stringValue(title),
+    summary: stringValue(summary),
+    status: stringValue("active"),
+    memberUid: stringValue(memberUid),
+    reportsToUid: reportsToUid ? stringValue(reportsToUid) : { nullValue: null },
+    departmentId: stringValue(departmentId),
+    businessUnitId: businessUnitId ? stringValue(businessUnitId) : { nullValue: null },
+    appointmentType: stringValue("formal_leadership"),
+    grantsDirectorAccess: { booleanValue: true },
+    previousRole: stringValue(previousRole),
+    previousDepartmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null },
+    createdBy: stringValue(actor.uid),
+    updatedBy: stringValue(actor.uid),
+    createdAt: timestampValue(now),
+    updatedAt: timestampValue(now)
+  };
+  const writes = [
+    {
+      update: {
+        name: memberName,
+        fields: {
+          role: stringValue("department_director"),
+          departmentId: stringValue(departmentId),
+          reviewedBy: stringValue(actor.uid),
+          updatedAt: timestampValue(now)
+        }
+      },
+      updateMask: { fieldPaths: ["role", "departmentId", "reviewedBy", "updatedAt"] }
+    },
+    {
+      update: { name: docName("records", appointmentId), fields: recordFields },
+      currentDocument: { exists: false }
+    },
+    {
+      update: {
+        name: docName("auditLogs", crypto.randomUUID()),
+        fields: {
+          actorUid: stringValue(actor.uid),
+          targetUid: stringValue(memberUid),
+          targetType: stringValue("leadership_appointment"),
+          targetId: stringValue(appointmentId),
+          action: stringValue("leadership.department_director_appointed"),
+          before: profileBefore,
+          after: profileAfter,
+          createdAt: timestampValue(now)
+        }
+      },
+      currentDocument: { exists: false }
+    }
+  ];
+  await firestoreRequest(":commit", token, { transaction, writes });
+  return { ok: true, appointmentId, memberUid, departmentId, departmentName: departmentLabel };
+}
+
 async function manageLeadershipAppointment(actor, data, env) {
   const action = typeof data.action === "string" ? data.action : "";
   const id = typeof data.id === "string" ? data.id.trim() : "";
@@ -763,6 +918,11 @@ async function manageLeadershipAppointment(actor, data, env) {
   let after;
   let updateFields;
   let updateMask;
+  let profileUpdate = null;
+  let profileAuditBefore = null;
+  let profileAuditAfter = null;
+  const grantsDirectorAccess = readBoolean(fields, "grantsDirectorAccess");
+  const memberFields = member.fields || {};
 
   if (action === "revoke") {
     const reason = typeof data.reason === "string" ? data.reason.trim() : "";
@@ -779,6 +939,38 @@ async function manageLeadershipAppointment(actor, data, env) {
       updatedAt: timestampValue(now)
     };
     updateMask = ["status", "revokedAt", "revokedBy", "revocationReason", "updatedBy", "updatedAt"];
+    if (grantsDirectorAccess) {
+      const currentDepartmentId = readNullableString(memberFields, "departmentId");
+      const appointmentDepartmentId = readNullableString(fields, "departmentId");
+      const previousRole = readString(fields, "previousRole");
+      const previousDepartmentId = readNullableString(fields, "previousDepartmentId");
+      if (readString(memberFields, "role") !== "department_director" || currentDepartmentId !== appointmentDepartmentId) {
+        throw fail("director_profile_changed", "The member's Director role or department has changed since appointment. Resolve the profile mismatch before revoking this appointment.", 409);
+      }
+      if (!["project_manager", "employee", "hr_manager", "finance_manager", "viewer"].includes(previousRole)) {
+        throw fail("previous_role_unavailable", "The original membership role is missing or invalid. The appointment was not revoked.", 409);
+      }
+      profileUpdate = {
+        update: {
+          name: memberName,
+          fields: {
+            role: stringValue(previousRole),
+            departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null },
+            reviewedBy: stringValue(actor.uid),
+            updatedAt: timestampValue(now)
+          }
+        },
+        updateMask: { fieldPaths: ["role", "departmentId", "reviewedBy", "updatedAt"] }
+      };
+      profileAuditBefore = {
+        role: stringValue("department_director"),
+        departmentId: currentDepartmentId ? stringValue(currentDepartmentId) : { nullValue: null }
+      };
+      profileAuditAfter = {
+        role: stringValue(previousRole),
+        departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null }
+      };
+    }
   } else {
     const title = typeof data.title === "string" ? data.title.trim() : "";
     const summary = typeof data.summary === "string" ? data.summary.trim() : "";
@@ -802,6 +994,38 @@ async function manageLeadershipAppointment(actor, data, env) {
     }
     if (departmentId && (!department || department.fields.active?.booleanValue === false)) {
       throw fail("invalid_department", "Select a current department.");
+    }
+    if (grantsDirectorAccess) {
+      const currentDepartmentId = readNullableString(memberFields, "departmentId");
+      if (readString(memberFields, "role") !== "department_director" || currentDepartmentId !== readNullableString(fields, "departmentId")) {
+        throw fail("director_profile_changed", "The member's Director role or department has changed since appointment. Resolve the profile mismatch before amending this appointment.", 409);
+      }
+      if (!departmentId) throw fail("invalid_department", "A Director appointment must remain assigned to a department.");
+      if (departmentId !== currentDepartmentId) {
+        const directorRows = await queryActiveDepartmentDirectors(token, transaction);
+        if (directorRows.some(row => row.uid !== memberUid && readNullableString(row.fields, "departmentId") === departmentId)) {
+          throw fail("department_director_exists", "The selected department already has an active Department Director.");
+        }
+        profileUpdate = {
+          update: {
+            name: memberName,
+            fields: {
+              departmentId: stringValue(departmentId),
+              reviewedBy: stringValue(actor.uid),
+              updatedAt: timestampValue(now)
+            }
+          },
+          updateMask: { fieldPaths: ["departmentId", "reviewedBy", "updatedAt"] }
+        };
+        profileAuditBefore = {
+          role: stringValue("department_director"),
+          departmentId: currentDepartmentId ? stringValue(currentDepartmentId) : { nullValue: null }
+        };
+        profileAuditAfter = {
+          role: stringValue("department_director"),
+          departmentId: stringValue(departmentId)
+        };
+      }
     }
     if (businessUnitId && (!businessUnit || readString(businessUnit.fields || {}, "status") === "closed")) {
       throw fail("invalid_business_unit", "Select a current business unit.");
@@ -849,32 +1073,32 @@ async function manageLeadershipAppointment(actor, data, env) {
 
   const auditAction = action === "amend" ? "leadership.appointment_amended" : "leadership.appointment_revoked";
   const auditName = docName("auditLogs", crypto.randomUUID());
-  await firestoreRequest(":commit", token, {
-    transaction,
-    writes: [
-      {
-        update: { name: recordName, fields: updateFields },
-        updateMask: { fieldPaths: updateMask }
+  const writes = [
+    {
+      update: { name: recordName, fields: updateFields },
+      updateMask: { fieldPaths: updateMask }
+    },
+    ...(profileUpdate ? [profileUpdate] : []),
+    {
+      update: {
+        name: auditName,
+        fields: {
+          actorUid: stringValue(actor.uid),
+          targetUid: stringValue(memberUid),
+          targetType: stringValue("leadership_appointment"),
+          targetId: stringValue(id),
+          action: stringValue(auditAction),
+          before: mapValue(before),
+          after: mapValue(after),
+          ...(profileAuditBefore && profileAuditAfter ? { profileBefore: mapValue(profileAuditBefore), profileAfter: mapValue(profileAuditAfter) } : {}),
+          ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
+          createdAt: timestampValue(now)
+        }
       },
-      {
-        update: {
-          name: auditName,
-          fields: {
-            actorUid: stringValue(actor.uid),
-            targetUid: stringValue(memberUid),
-            targetType: stringValue("leadership_appointment"),
-            targetId: stringValue(id),
-            action: stringValue(auditAction),
-            before: mapValue(before),
-            after: mapValue(after),
-            ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
-            createdAt: timestampValue(now)
-          }
-        },
-        currentDocument: { exists: false }
-      }
-    ]
-  });
+      currentDocument: { exists: false }
+    }
+  ];
+  await firestoreRequest(":commit", token, { transaction, writes });
   return { ok: true, action, id, memberUid };
 }
 
@@ -897,7 +1121,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -926,7 +1150,9 @@ export default {
                   ? await updateMemberDepartment(actor, payload.data, env)
                   : url.pathname === "/api/admin/submitDepartmentReport"
                     ? await submitDepartmentReport(actor, payload.data, env)
-                    : await listDepartmentReports(actor, env);
+                    : url.pathname === "/api/admin/listDepartmentReports"
+                      ? await listDepartmentReports(actor, env)
+                      : await createDepartmentDirectorAppointment(actor, payload.data, env);
       return json({ result }, 200, origin);
     } catch (error) {
       return json({
