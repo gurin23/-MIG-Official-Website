@@ -1383,7 +1383,7 @@ async function loadDepartmentAssignments() {
   try {
     const result = await callMigCallable("listDepartmentAssignments");
     const departments = Array.isArray(result.departments) ? result.departments : [];
-    departmentAssignmentDirectory = Array.isArray(result.members) ? result.members.map(member => ({ ...member, departmentName: departments.find(item => item.id === member.departmentId)?.name || (member.departmentId ? "Unavailable department" : "Unassigned") })) : [];
+    departmentAssignmentDirectory = Array.isArray(result.members) ? result.members.filter(member => member.uid !== auth.currentUser.uid).map(member => ({ ...member, departmentName: departments.find(item => item.id === member.departmentId)?.name || (member.departmentId ? "Unavailable department" : "Unassigned") })) : [];
     const optionsFor = selected => '<option value="">Unassigned</option>' + (selected && !departments.some(item => item.id === selected) ? '<option value="' + escapeHtml(selected) + '" selected>Previously assigned department (unavailable)</option>' : '') + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
     const departmentName = id => departments.find(item => item.id === id)?.name || (id ? "Unavailable department" : "Unassigned");
     target.innerHTML = '<div class="department-assignment-toolbar"><label for="departmentAssignmentSearch">Find a member</label><input id="departmentAssignmentSearch" type="search" autocomplete="off" placeholder="Search by member name, role or current department"><span class="muted" id="departmentAssignmentCount">' + departmentAssignmentDirectory.length + ' active members</span></div><div id="departmentAssignmentRows" class="department-assignment-rows">' + renderDepartmentAssignmentRows(departmentAssignmentDirectory, optionsFor, departmentName) + '</div>';
@@ -1401,7 +1401,7 @@ async function loadDepartmentAssignments() {
 
 function renderDepartmentAssignmentRows(members, optionsFor, departmentName) {
   return members.length ? members.map(member =>
-    '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div class="department-assignment-member"><h3>' + escapeHtml(member.displayName || "MIG member") + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + ' · Currently: ' + escapeHtml(departmentName(member.departmentId)) + '</small></div><label>Assign department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
+    '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div class="department-assignment-member"><h3>' + escapeHtml(member.displayName || "MIG member") + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + ' · Active member · Currently: ' + escapeHtml(departmentName(member.departmentId)) + '</small></div><label>Assign department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
   ).join("") : '<div class="empty-state">No active members match this search.</div>';
 }
 
