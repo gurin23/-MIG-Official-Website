@@ -425,7 +425,6 @@ async function listChatMembers(actor, env) {
     structuredQuery: {
       from: [{ collectionId: "userProfiles" }],
       where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: stringValue("active") } },
-      orderBy: [{ field: { fieldPath: "displayName" }, direction: "ASCENDING" }],
       limit: 200,
       select: { fields: [{ fieldPath: "displayName" }, { fieldPath: "role" }, { fieldPath: "departmentId" }, { fieldPath: "status" }] }
     }
