@@ -3265,11 +3265,28 @@ async function loadChat() {
 }
 function renderChatRooms() {
   const target=$("chatRoomList");
+  const search=String($("chatRoomSearch")?.value||"").trim().toLowerCase();
   if (!chatRoomsCache.length) {
-    target.innerHTML='<p class="muted chat-hint">No private or group conversations yet.</p>';
+    target.innerHTML='<p class="muted chat-hint">No private or group conversations yet. Start a chat below.</p>';
     return;
   }
-  target.innerHTML=chatRoomsCache.map(room=>`<button class="chat-room ${activeChatRoom?.id===room.id?"active":""}" type="button" data-chat-room="${escapeHtml(room.id)}"><span class="chat-room-icon">${room.type==="direct"?"↗":"#"} </span><span><strong>${escapeHtml(room.title||"Conversation")}</strong><small>${room.type==="direct"?"Private conversation":"Group room"}</small></span></button>`).join("");
+  const rooms=chatRoomsCache.filter(room=>{
+    const title=String(room.title||"Conversation").toLowerCase();
+    const type=room.type==="direct"?"private conversation":"group room";
+    return !search || title.includes(search) || type.includes(search);
+  });
+  if (!rooms.length) {
+    target.innerHTML='<p class="muted chat-hint">No conversations match your search.</p>';
+    return;
+  }
+  target.innerHTML=rooms.map(room=>{
+    const title=escapeHtml(room.title||"Conversation");
+    const kind=room.type==="direct"?"Private conversation":"Group room";
+    const preview=room.lastMessageText?escapeHtml(room.lastMessageText):kind;
+    const previewTime=room.lastMessageAt?escapeHtml(chatTime(room.lastMessageAt)):"";
+    const active=activeChatRoom?.id===room.id;
+    return '<button class="chat-room '+(active?"active":"") + '" type="button" data-chat-room="'+escapeHtml(room.id)+'" aria-current="'+(active?"page":"false")+'"><span class="chat-room-icon">'+(room.type==="direct"?"↗":"#")+'</span><span class="chat-room-copy"><strong>'+title+'</strong><small>'+preview+(previewTime?' · '+previewTime:'')+'</small></span></button>';
+  }).join("");
 }
 async function openChatRoom(roomId,roomData) {
   stopChatListener();
@@ -3380,6 +3397,19 @@ async function startDirectChat(event) {
 async function loadChatRoomList(){
   const snap=await getDocs(query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50)));
   chatRoomsCache=snap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
+  renderChatRooms();
+  await Promise.all(chatRoomsCache.map(async room=>{
+    try{
+      const latest=await getDocs(query(collection(db,"chatRooms",room.id,"messages"),orderBy("createdAt","desc"),limit(1)));
+      const message=latest.docs[0]?.data();
+      room.lastMessageText=message?.text||"";
+      room.lastMessageAt=message?.createdAt||null;
+    }catch(error){
+      console.warn("MIG could not load conversation preview:",room.id,error);
+      room.lastMessageText="";
+      room.lastMessageAt=null;
+    }
+  }));
   renderChatRooms();
 }
 function renderGroupChatMemberPicker() {
@@ -4058,6 +4088,7 @@ $("refreshAnnouncements").addEventListener("click",loadAnnouncements);
 $("announcementList").addEventListener("click",handleAnnouncementAction);
 $("closeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
+$("chatRoomSearch")?.addEventListener("input",renderChatRooms);
 $("chatComposer").addEventListener("submit",sendChatMessage);
 $("chatMessages").addEventListener("click",handleChatMessageAction);
 $("directChatForm").addEventListener("submit",startDirectChat);
