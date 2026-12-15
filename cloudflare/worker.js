@@ -490,6 +490,196 @@ async function setAdministratorAccess(actor, data, env) {
   return { ok: true, uid, active: false };
 }
 
+
+
+function readNullableString(fields, key) {
+  const value = fields && fields[key];
+  if (!value || value.nullValue !== undefined) return "";
+  return String(value.stringValue || "");
+}
+
+function leadershipSnapshot(fields) {
+  return {
+    title: stringValue(readString(fields, "title")),
+    summary: stringValue(readString(fields, "summary")),
+    memberUid: stringValue(readString(fields, "memberUid")),
+    reportsToUid: readNullableString(fields, "reportsToUid") ? stringValue(readNullableString(fields, "reportsToUid")) : { nullValue: null },
+    departmentId: readNullableString(fields, "departmentId") ? stringValue(readNullableString(fields, "departmentId")) : { nullValue: null },
+    businessUnitId: readNullableString(fields, "businessUnitId") ? stringValue(readNullableString(fields, "businessUnitId")) : { nullValue: null },
+    status: stringValue(readString(fields, "status") || "active")
+  };
+}
+
+async function queryLeadershipAppointments(token, transaction) {
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: {
+      from: [{ collectionId: "records" }],
+      where: { fieldFilter: { field: { fieldPath: "section" }, op: "EQUAL", value: stringValue("leadership_directory") } },
+      limit: 200
+    },
+    transaction
+  });
+  return (Array.isArray(result) ? result : []).filter(item => item.document).map(item => ({
+    id: item.document.name.split("/").pop(),
+    fields: item.document.fields || {}
+  }));
+}
+
+async function manageLeadershipAppointment(actor, data, env) {
+  const action = typeof data.action === "string" ? data.action : "";
+  const id = typeof data.id === "string" ? data.id.trim() : "";
+  if (!["amend", "revoke"].includes(action) || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+    throw fail("invalid_argument", "Choose a valid appointment and governance action.");
+  }
+  const token = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(token);
+  const adminName = docName("admins", actor.uid);
+  const recordName = docName("records", id);
+  const refs = [adminName, recordName];
+  const docs = await batchGet(token, transaction, refs);
+  const marker = foundDocument(docs, adminName);
+  const markerFields = marker && marker.fields || {};
+  if (actor.email !== FOUNDER_EMAIL || !readBoolean(markerFields, "active") || readString(markerFields, "email").toLowerCase() !== actor.email) {
+    throw fail("permission_denied", "Only the verified Founder can amend or revoke leadership appointments.", 403);
+  }
+  const record = foundDocument(docs, recordName);
+  const fields = record && record.fields || {};
+  if (!record || readString(fields, "section") !== "leadership_directory"
+    || readString(fields, "appointmentType") !== "formal_leadership") {
+    throw fail("not_found", "The formal leadership appointment could not be found.", 404);
+  }
+  if (readString(fields, "status") !== "active") {
+    throw fail("already_inactive", "Only an active appointment can be changed.", 409);
+  }
+
+  const memberUid = readString(fields, "memberUid");
+  const memberName = docName("userProfiles", memberUid);
+  const memberBatch = await batchGet(token, transaction, [memberName]);
+  const member = foundDocument(memberBatch, memberName);
+  if (!member || readString(member.fields || {}, "status") !== "active") {
+    throw fail("member_inactive", "The appointed member is no longer active. Review membership before changing this appointment.", 409);
+  }
+
+  const before = leadershipSnapshot(fields);
+  const now = new Date().toISOString();
+  let after;
+  let updateFields;
+  let updateMask;
+
+  if (action === "revoke") {
+    const reason = typeof data.reason === "string" ? data.reason.trim() : "";
+    if (reason.length < 10 || reason.length > 1000) {
+      throw fail("invalid_argument", "Enter a revocation reason between 10 and 1,000 characters.");
+    }
+    after = { ...before, status: stringValue("revoked") };
+    updateFields = {
+      status: stringValue("revoked"),
+      revokedAt: timestampValue(now),
+      revokedBy: stringValue(actor.uid),
+      revocationReason: stringValue(reason),
+      updatedBy: stringValue(actor.uid),
+      updatedAt: timestampValue(now)
+    };
+    updateMask = ["status", "revokedAt", "revokedBy", "revocationReason", "updatedBy", "updatedAt"];
+  } else {
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const summary = typeof data.summary === "string" ? data.summary.trim() : "";
+    const reportsToUid = typeof data.reportsToUid === "string" ? data.reportsToUid.trim() : "";
+    const departmentId = typeof data.departmentId === "string" ? data.departmentId.trim() : "";
+    const businessUnitId = typeof data.businessUnitId === "string" ? data.businessUnitId.trim() : "";
+    if (!title || title.length > 120 || !summary || summary.length > 3000) {
+      throw fail("invalid_argument", "Enter an appointment title (1–120 characters) and mandate (1–3,000 characters).");
+    }
+    if (reportsToUid === memberUid) throw fail("invalid_reporting_line", "A member cannot report to themselves.");
+    const relatedNames = [];
+    if (reportsToUid) relatedNames.push(docName("userProfiles", reportsToUid));
+    if (departmentId) relatedNames.push(docName("departments", departmentId));
+    if (businessUnitId) relatedNames.push(docName("subsidiaries", businessUnitId));
+    const related = await batchGet(token, transaction, relatedNames);
+    const manager = reportsToUid ? foundDocument(related, docName("userProfiles", reportsToUid)) : null;
+    const department = departmentId ? foundDocument(related, docName("departments", departmentId)) : null;
+    const businessUnit = businessUnitId ? foundDocument(related, docName("subsidiaries", businessUnitId)) : null;
+    if (reportsToUid && (!manager || readString(manager.fields || {}, "status") !== "active")) {
+      throw fail("invalid_manager", "The selected reporting manager must be an active member.");
+    }
+    if (departmentId && (!department || department.fields.active?.booleanValue === false)) {
+      throw fail("invalid_department", "Select a current department.");
+    }
+    if (businessUnitId && (!businessUnit || readString(businessUnit.fields || {}, "status") === "closed")) {
+      throw fail("invalid_business_unit", "Select a current business unit.");
+    }
+
+    const appointmentRows = await queryLeadershipAppointments(token, transaction);
+    const activeRows = appointmentRows.filter(row =>
+      row.id !== id &&
+      readString(row.fields, "appointmentType") === "formal_leadership" &&
+      readString(row.fields, "status") === "active"
+    );
+    if (activeRows.some(row => readString(row.fields, "memberUid") === memberUid)) {
+      throw fail("duplicate_active_appointment", "This member already has another active formal leadership appointment.");
+    }
+    const reporting = new Map(activeRows.map(row => [readString(row.fields, "memberUid"), readNullableString(row.fields, "reportsToUid")]));
+    reporting.set(memberUid, reportsToUid);
+    let cursor = reportsToUid;
+    let depth = 0;
+    while (cursor && depth++ < 100) {
+      if (cursor === memberUid) throw fail("reporting_cycle", "This reporting line would create a management cycle.");
+      cursor = reporting.get(cursor) || "";
+    }
+    if (depth >= 100) throw fail("reporting_depth", "The reporting chain is too deep to validate safely.");
+
+    after = {
+      title: stringValue(title),
+      summary: stringValue(summary),
+      memberUid: stringValue(memberUid),
+      reportsToUid: reportsToUid ? stringValue(reportsToUid) : { nullValue: null },
+      departmentId: departmentId ? stringValue(departmentId) : { nullValue: null },
+      businessUnitId: businessUnitId ? stringValue(businessUnitId) : { nullValue: null },
+      status: stringValue("active")
+    };
+    updateFields = {
+      title: stringValue(title),
+      summary: stringValue(summary),
+      reportsToUid: reportsToUid ? stringValue(reportsToUid) : { nullValue: null },
+      departmentId: departmentId ? stringValue(departmentId) : { nullValue: null },
+      businessUnitId: businessUnitId ? stringValue(businessUnitId) : { nullValue: null },
+      updatedBy: stringValue(actor.uid),
+      updatedAt: timestampValue(now)
+    };
+    updateMask = ["title", "summary", "reportsToUid", "departmentId", "businessUnitId", "updatedBy", "updatedAt"];
+  }
+
+  const auditAction = action === "amend" ? "leadership.appointment_amended" : "leadership.appointment_revoked";
+  const auditName = docName("auditLogs", crypto.randomUUID());
+  await firestoreRequest(":commit", token, {
+    transaction,
+    writes: [
+      {
+        update: { name: recordName, fields: updateFields },
+        updateMask: { fieldPaths: updateMask }
+      },
+      {
+        update: {
+          name: auditName,
+          fields: {
+            actorUid: stringValue(actor.uid),
+            targetUid: stringValue(memberUid),
+            targetType: stringValue("leadership_appointment"),
+            targetId: stringValue(id),
+            action: stringValue(auditAction),
+            before: mapValue(before),
+            after: mapValue(after),
+            ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
+            createdAt: timestampValue(now)
+          }
+        },
+        currentDocument: { exists: false }
+      }
+    ]
+  });
+  return { ok: true, action, id, memberUid };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -509,7 +699,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -528,7 +718,9 @@ export default {
         ? await deleteOrganisationRecord(actor, payload.data, env)
         : url.pathname === "/api/admin/listAdministrators"
           ? await listAdministrators(actor, env)
-          : await setAdministratorAccess(actor, payload.data, env);
+          : url.pathname === "/api/admin/setAdministratorAccess"
+            ? await setAdministratorAccess(actor, payload.data, env)
+            : await manageLeadershipAppointment(actor, payload.data, env);
       return json({ result }, 200, origin);
     } catch (error) {
       return json({
