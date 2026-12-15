@@ -249,7 +249,7 @@ async function loadFounderModuleRecords(name) {
       return;
     }
     if (name === "organisation-chart") {
-      const [businessSnap,departmentSnap,profileSnap] = await Promise.all([
+      const [businessSnap,departmentSnap,profileSnap,appointmentSnap] = await Promise.all([
         getDocs(query(collection(db,"subsidiaries"),limit(100))),
         getDocs(query(collection(db,"departments"),limit(100))),
         getDocs(query(collection(db,"userProfiles"),limit(200))),
