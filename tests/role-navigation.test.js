@@ -412,3 +412,19 @@ test("Founder can build the department assignment page from Founder navigation",
   assert.match(source, /founder:"Founder", admin:"Administrator"/);
   assert.match(source, /name === "department-assignments" \? ensureRolePageView\(name\)/);
 });
+
+
+test("private and group chat room list entries reopen the selected conversation", () => {
+  assert.match(source, /\$\("chatRoomList"\)\.addEventListener\("click", async event =>/);
+  assert.match(source, /event\.target\.closest\("\[data-chat-room\]"\)/);
+  assert.match(source, /await openChatRoom\(roomId, resolvedRoom\)/);
+  assert.match(source, /resolvedRoom\.type !== "public"/);
+  assert.match(source, /resolvedRoom\.members\)\.includes\(auth\.currentUser\.uid\)/);
+});
+
+test("the last private or group conversation is restored after workspace refresh", () => {
+  assert.match(source, /localStorage\.setItem\("mig:lastChatRoom:" \+ auth\.currentUser\.uid, roomId\)/);
+  assert.match(source, /localStorage\.getItem\("mig:lastChatRoom:" \+ auth\.currentUser\.uid\)/);
+  assert.match(source, /if \(savedRoom && \(!activeChatRoom \|\| activeChatRoom\.id === "general"\)\)/);
+  assert.match(source, /openChatRoom\(savedRoom\.id, savedRoom\)/);
+});
