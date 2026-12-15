@@ -886,3 +886,10 @@ html{scroll-padding-top:24px}
 .my-task-status-form select,.my-task-status-form textarea,.workhub-progress-form select,.workhub-progress-form textarea{box-sizing:border-box;width:100%;max-width:100%;padding:9px 10px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit;font-size:12px}
 .my-task-status-form textarea,.workhub-progress-form textarea{resize:vertical;min-height:62px}
 .my-task-status-form button,.workhub-progress-form button{justify-self:start}
+
+
+/* Project milestone review decisions */
+.project-review-decision-form{display:grid;gap:9px;margin-top:12px;padding-top:10px;border-top:1px solid var(--mig-line)}
+.project-review-decision-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--mig-muted)}
+.project-review-decision-form textarea{box-sizing:border-box;width:100%;padding:9px 10px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit;font-size:12px;resize:vertical}
+.project-review-decision-form .operation-actions{display:flex;flex-wrap:wrap;gap:8px}

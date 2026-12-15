@@ -7,6 +7,16 @@ const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.met
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
+test("project review workflows connect Project Managers, Directors and Founder governance", () => {
+  assert.match(source, /createProjectReview/);
+  assert.match(source, /loadDepartmentProjectReviews/);
+  assert.match(source, /loadFounderProjectReviews/);
+  assert.match(source, /submitProjectReviewDecision/);
+  assert.match(source, /projectReviews/);
+  assert.match(source, /department-reviews/);
+  assert.match(workspaceHtml, /founderProjectReviewSection/);
+});
+
 test("task workspaces capture priority and immutable progress notes", () => {
   assert.match(source, /priority:form\.elements\.priority\.value/);
   assert.match(source, /taskUpdates/);

@@ -57,7 +57,7 @@ const ROLE_NAVIGATION = {
   department_director: [
     ["MY WORK", [["work-hub","My Work"]]],
     ["DEPARTMENT", [["overview","Department Overview"],["department-information","Department Information"],["department-members","Department Members"]]],
-    ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["department-reports","Department Reports"],["resources","Department Resources"]]],
+    ["DELIVERY", [["department-projects","Department Projects"],["department-reviews","Project Reviews"],["department-tasks","Department Tasks"],["department-reports","Department Reports"],["resources","Department Resources"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
@@ -487,6 +487,7 @@ const ROLE_PAGE_PURPOSES = {
   "member-performance":"Review work updates and performance information available to your department.",
   "team-directory":"Find the people assigned to your department or project team.",
   "department-projects":"Review projects connected to your department.",
+  "department-reviews":"Review milestone completion requests and record project decisions for your assigned department.",
   "create-project":"Prepare a project proposal with its purpose, scope and intended team.",
   "project-assignments":"Review project responsibilities and member assignments.",
   "project-progress":"Review delivery progress, status and outstanding work for departmental projects.",
@@ -565,6 +566,7 @@ const ROLE_PAGE_EXPERIENCES = {
   "department_director:department-information": {eyebrow:"DEPARTMENT PROFILE",title:"Department profile",description:"Review the approved purpose, scope and operating details of your assigned department.",steps:["Confirm the department identity and published purpose","Review the department's linked projects and responsibilities","Raise changes through the authorised organisation administrator"],panelTitle:"Your department record"},
   "department_director:department-members": {eyebrow:"TEAM DIRECTORY",title:"Department membership",description:"Review the membership information available within your department access.",steps:["Check the department assignment on your profile","Use approved team information to coordinate work","Request a scoped directory workflow if member-level records are unavailable"],panelTitle:"Department membership access"},
   "department_director:department-projects": {eyebrow:"DEPARTMENT PORTFOLIO",title:"Projects linked to your department",description:"Review project records explicitly linked to your assigned department.",steps:["Review each linked project's status and scope","Identify delivery items requiring departmental coordination","Escalate changes to project ownership or team membership"],panelTitle:"Department project register"},
+  "department_director:department-reviews": {eyebrow:"PROJECT GOVERNANCE",title:"Department project reviews",description:"Review completed milestones submitted by Project Managers for projects assigned to your department.",steps:["Read the milestone and its acceptance notes","Check the Project Manager's review request and evidence summary","Approve or reject with a clear decision note"],panelTitle:"Pending milestone reviews"},
   "department_director:department-tasks": {eyebrow:"DEPARTMENT DELIVERY",title:"Department task visibility",description:"Review task records available to your account and identify work requiring follow-up.",steps:["Review tasks currently visible to your account","Check task ownership, progress and due dates","Request department-scoped task access for wider oversight"],panelTitle:"Tasks available to your account"},
   "department_director:resources": {eyebrow:"DEPARTMENT KNOWLEDGE",title:"Department resources",description:"Access published resources and reference material shared with MIG members.",steps:["Review available published materials","Open the approved reference relevant to your work","Use the communication channel for missing resources"],panelTitle:"Published department materials"},
   "project_manager:my-projects": {eyebrow:"PROJECT PORTFOLIO",title:"Projects assigned to you",description:"Review projects where your account is recorded as a team member.",steps:["Review each assigned project's scope and status","Open project details to inspect its saved record","Use the Task Centre for project-scoped delivery work"],panelTitle:"Your assigned projects"},
@@ -893,6 +895,8 @@ function ensureRolePageView(name) {
       : "";
   const primaryPanel = managementDashboard || (name === "project-details" || name === "project-team"
     ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">SELECTED PROJECT</span><h2>' + (name === "project-team" ? "Project team" : "Project details") + '</h2><p class="muted">' + (name === "project-team" ? "Choose an assigned project to review its recorded team roster." : "Choose one of your assigned projects to inspect its saved record.") + '</p></div><span class="role-workbench-count" id="roleProjectCount-' + name + '">—</span></div><label for="roleProjectDetailSelect-' + name + '">Your projects</label><select id="roleProjectDetailSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><div id="roleProjectDetail-' + name + '" class="role-workbench-list"><div class="empty-state">Loading selected project…</div></div></section>'
+    : currentRole === "department_director" && name === "department-reviews"
+      ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">MILESTONE APPROVALS</span><h2>Department project reviews</h2><p class="muted">Review requests for projects assigned to your department. Decisions are recorded permanently.</p></div></div><div id="departmentProjectReviews" class="role-workbench-list"><div class="empty-state">Loading project reviews…</div></div></section>'
     : currentRole === "project_manager" && name === "task-centre"
       ? '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">PROJECT-SCOPED TASKS</span><h2>Task management</h2><p class="muted">Create and assign work only inside projects where you are an assigned team member.</p></div></div><label for="pmTaskProjectSelect-' + name + '">Assigned project</label><select id="pmTaskProjectSelect-' + name + '" class="form-control"><option value="">Loading assigned projects…</option></select><form id="pmTaskForm-' + name + '" class="module-form" data-pm-task-form="' + name + '" hidden><h3>Create a project task</h3><label for="pmTaskTitle-' + name + '">Task title</label><input id="pmTaskTitle-' + name + '" name="title" maxlength="140" required><label for="pmTaskDescription-' + name + '">Description</label><textarea id="pmTaskDescription-' + name + '" name="description" rows="3" maxlength="2000"></textarea><label for="pmTaskDueDate-' + name + '">Due date</label><input id="pmTaskDueDate-' + name + '" name="dueDate" type="date"><label for="pmTaskPriority-' + name + '">Priority</label><select id="pmTaskPriority-' + name + '" name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select><div class="project-team-picker"><div class="project-team-picker-heading"><strong>Assign to project members</strong></div><div id="pmTaskMembers-' + name + '" class="member-picker-list"></div></div><button class="primary-link" type="submit">Create task</button></form><div id="pmTaskList-' + name + '" class="announcement-list"><div class="empty-state">Select an assigned project to view its tasks.</div></div><h3>Progress updates</h3><div id="pmTaskUpdates-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view progress updates.</div></div><div class="project-delivery-registers"><section><h3>Milestones</h3><form class="module-form" data-pm-milestone-form="' + name + '" hidden><label>Milestone title<input name="title" maxlength="140" required></label><label>Deliverable / acceptance notes<textarea name="description" maxlength="1200" rows="2"></textarea></label><label>Target date<input name="dueDate" type="date"></label><button class="primary-link" type="submit">Add milestone</button></form><div id="pmMilestoneList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view milestones.</div></div></section><section><h3>Delivery risks</h3><form class="module-form" data-pm-risk-form="' + name + '" hidden><label>Risk title<input name="title" maxlength="140" required></label><label>Description<textarea name="description" maxlength="1200" rows="2" required></textarea></label><label>Impact<select name="impact"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><label>Mitigation plan<textarea name="mitigation" maxlength="1200" rows="2"></textarea></label><button class="primary-link" type="submit">Record risk</button></form><div id="pmRiskList-' + name + '" class="announcement-list"><div class="empty-state">Select a project to view delivery risks.</div></div></section></div></section>'
       : dataKey === "tasks" ? panel("tasks","Task records",data[2],"roleTaskCount-","rolePageTasks-","Loading authorised task records…")
@@ -988,19 +992,100 @@ async function loadProjectDeliveryRegisters(name,project) {
   milestoneHost.innerHTML='<div class="empty-state">Loading milestones…</div>';
   riskHost.innerHTML='<div class="empty-state">Loading delivery risks…</div>';
   try{
-    const [milestoneSnap,riskSnap]=await Promise.all([
+    const [milestoneSnap,riskSnap,reviewSnap]=await Promise.all([
       getDocs(query(collection(db,"projectMilestones"),where("projectId","==",project.id),limit(100))),
-      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100)))
+      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100))),
+      getDocs(query(collection(db,"projectReviews"),where("projectId","==",project.id),limit(100)))
     ]);
     const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
-    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(b.createdAt?.seconds||0)-String(a.createdAt?.seconds||0));
-    milestoneHost.innerHTML=milestones.length?milestones.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div><label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label></article>').join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    const reviews=reviewSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.requestedAt?.seconds||0)-(a.requestedAt?.seconds||0));
+    milestoneHost.innerHTML=milestones.length?milestones.map(item=>{
+      const review=reviews.find(entry=>entry.milestoneId===item.id);
+      const reviewLabel=review?'<p><strong>Review:</strong> '+escapeHtml(review.status||"pending")+(review.decisionNote?' · '+escapeHtml(review.decisionNote):"")+'</p>':'<p class="muted">No review requested.</p>';
+      const requestForm=item.status==="completed"&&(!review||review.status==="rejected")
+        ? '<form class="module-form" data-pm-review-request="'+escapeHtml(item.id)+'" data-project-id="'+escapeHtml(project.id)+'" data-milestone-title="'+escapeHtml(item.title||"Milestone")+'"><label>Request review note<textarea name="requestNote" maxlength="1200" rows="2" required placeholder="Summarise the completed deliverable and what needs approval."></textarea></label><button class="table-action" type="submit">Request approval</button></form>'
+        : "";
+      return '<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div>'+reviewLabel+'<label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label>'+requestForm+'</article>';
+    }).join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
     riskHost.innerHTML=risks.length?risks.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Delivery risk")+'</h4><p class="muted">'+escapeHtml(item.description||"")+'</p><p><strong>Mitigation:</strong> '+escapeHtml(item.mitigation||"Not yet recorded")+'</p><div class="operation-meta"><span>Impact: '+escapeHtml(item.impact||"medium")+'</span><span>Status: '+escapeHtml(item.status||"open")+'</span></div><label>Update risk status<select data-pm-risk-status="'+escapeHtml(item.id)+'"><option value="open" '+(item.status==="open"?"selected":"")+'>Open</option><option value="mitigating" '+(item.status==="mitigating"?"selected":"")+'>Mitigating</option><option value="resolved" '+(item.status==="resolved"?"selected":"")+'>Resolved</option></select></label></article>').join(""):'<div class="empty-state">No delivery risks recorded for this project.</div>';
   }catch(error){
     console.error("Project delivery registers unavailable:",error);
     milestoneHost.innerHTML='<div class="empty-state">Milestones unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
     riskHost.innerHTML='<div class="empty-state">Risks unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
   }
+}
+
+function projectReviewDecisionForm(review) {
+  return '<form class="project-review-decision-form" data-project-review-decision="'+escapeHtml(review.id)+'"><label>Decision note<textarea name="decisionNote" maxlength="1200" rows="2" required placeholder="Explain the approval decision or required changes."></textarea></label><div class="operation-actions"><button class="primary-link" type="submit" name="decision" value="approved">Approve</button><button class="table-action" type="submit" name="decision" value="rejected">Request changes</button></div></form>';
+}
+function renderProjectReviewCard(review) {
+  return '<article class="surface operation-card"><h3>'+escapeHtml(review.milestoneTitle||"Milestone review")+'</h3><p><strong>Project:</strong> '+escapeHtml(review.projectTitle||"MIG project")+'</p><p><strong>Requested by:</strong> '+escapeHtml(review.requestedByName||"Project Manager")+'</p><p>'+escapeHtml(review.requestNote||"No review note supplied.")+'</p><div class="operation-meta"><span>Status: '+escapeHtml(review.status||"pending")+'</span></div>'+projectReviewDecisionForm(review)+'</article>';
+}
+async function createProjectReview(event) {
+  event.preventDefault();
+  const form=event.target;
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const projectId=form.dataset.projectId,milestoneId=form.dataset.pmReviewRequest;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const requestNote=String(new FormData(form).get("requestNote")||"").trim();
+  if(!project||!milestoneId||!requestNote||requestNote.length>1200){showMessage("Select a project and provide a clear review note.");return;}
+  const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+  try{
+    const milestoneSnap=await getDoc(doc(db,"projectMilestones",milestoneId));
+    if(!milestoneSnap.exists()||milestoneSnap.data().projectId!==projectId||milestoneSnap.data().status!=="completed")throw new Error("Only a completed milestone in this project can be submitted for review.");
+    await addDoc(collection(db,"projectReviews"),{
+      projectId,projectTitle:String(project.title||"MIG project").slice(0,140),
+      milestoneId,milestoneTitle:String(form.dataset.milestoneTitle||milestoneSnap.data().title||"Milestone").slice(0,140),
+      requestNote,status:"pending",requestedBy:auth.currentUser.uid,
+      requestedByName:String(auth.currentUser.displayName||"Project Manager").slice(0,120),
+      requestedAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    showMessage("Milestone review request submitted.");
+    await loadProjectDeliveryRegisters("task-centre",project);
+  }catch(error){console.error("Project review request failed:",error);showMessage(error.message||"The review request could not be submitted.");}
+  finally{if(button)button.disabled=false;}
+}
+async function loadFounderProjectReviews() {
+  const target=$("founderProjectReviews");
+  if(!target||!isFounder||!db)return;
+  target.innerHTML='<div class="empty-state">Loading pending milestone reviews…</div>';
+  try{
+    const snap=await getDocs(query(collection(db,"projectReviews"),where("status","==","pending"),limit(100)));
+    const reviews=snap.docs.map(item=>({id:item.id,...item.data()}));
+    target.innerHTML=reviews.length?reviews.map(renderProjectReviewCard).join(""):'<div class="empty-state"><h3>No pending project reviews</h3><p>New milestone approval requests will appear here.</p></div>';
+  }catch(error){console.error("Founder project reviews unavailable:",error);target.innerHTML='<div class="empty-state">Project reviews unavailable: '+escapeHtml(error.code||"Check Founder access.")+'</div>';}
+}
+async function loadDepartmentProjectReviews() {
+  const target=$("departmentProjectReviews");
+  if(!target||currentRole!=="department_director"||!currentProfile?.departmentId||!db)return;
+  target.innerHTML='<div class="empty-state">Loading department project reviews…</div>';
+  try{
+    const projectsSnap=await getDocs(query(collection(db,"projects"),where("departmentId","==",currentProfile.departmentId),limit(100)));
+    const projects=projectsSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const reviewSnaps=await Promise.all(projects.map(project=>getDocs(query(collection(db,"projectReviews"),where("projectId","==",project.id),limit(100)))));
+    const reviews=reviewSnaps.flatMap(snap=>snap.docs.map(item=>({id:item.id,...item.data()}))).filter(item=>item.status==="pending");
+    target.innerHTML=reviews.length?reviews.map(renderProjectReviewCard).join(""):'<div class="empty-state"><h3>No pending reviews for your department</h3><p>Requests for completed milestones in your department will appear here.</p></div>';
+  }catch(error){console.error("Department project reviews unavailable:",error);target.innerHTML='<div class="empty-state">Project reviews unavailable: '+escapeHtml(error.code||"Check department access.")+'</div>';}
+}
+async function submitProjectReviewDecision(event) {
+  event.preventDefault();
+  const form=event.target.closest("[data-project-review-decision]");
+  if(!form||(!isFounder&&currentRole!=="department_director")||!auth?.currentUser)return;
+  const decision=String(event.submitter?.value||"");
+  const decisionNote=String(new FormData(form).get("decisionNote")||"").trim();
+  if(!["approved","rejected"].includes(decision)||!decisionNote||decisionNote.length>1200){showMessage("Choose a decision and provide a note of up to 1,200 characters.");return;}
+  const button=event.submitter;if(button)button.disabled=true;
+  try{
+    await updateDoc(doc(db,"projectReviews",form.dataset.projectReviewDecision),{
+      status:decision,decisionNote,reviewedBy:auth.currentUser.uid,
+      reviewedByName:String(auth.currentUser.displayName||"MIG reviewer").slice(0,120),
+      reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    showMessage(decision==="approved"?"Milestone approved.":"Changes requested. The decision has been recorded.");
+    if(isFounder)await loadFounderProjectReviews();else await loadDepartmentProjectReviews();
+  }catch(error){console.error("Project review decision failed:",error);showMessage(error.message||"The review decision could not be recorded.");}
+  finally{if(button)button.disabled=false;}
 }
 async function createProjectMilestone(event) {
   event.preventDefault();
@@ -1685,6 +1770,8 @@ function setView(name) {
   if (currentRole === "department_director" && name === "department-reports") loadDepartmentReports();
   if (currentRole === "admin" && name === "department-assignments") loadDepartmentAssignments();
   if (name === "projects") loadProjects();
+  if (name === "projects" && isFounder) { setOptionalHidden("founderProjectReviewSection", false); loadFounderProjectReviews(); }
+  else setOptionalHidden("founderProjectReviewSection", true);
   if ((name === "organisation" || name === "departments") && (isFounder || isOrgAdmin)) loadDepartments();
   if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
   if (name === "resources" && (isFounder || isOrgAdmin)) loadResources();
@@ -1693,6 +1780,7 @@ function setView(name) {
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
   if (target.classList.contains("role-page-view")) loadRolePageWorkbench(name);
+  if (currentRole === "department_director" && name === "department-reviews") loadDepartmentProjectReviews();
 }
 function setOptionalHidden(id, hidden) {
   const element = $(id);
@@ -3858,8 +3946,12 @@ document.addEventListener("submit",async event=>{
 document.addEventListener("submit",event=>{
   const milestone=event.target.closest("[data-pm-milestone-form]");
   const risk=event.target.closest("[data-pm-risk-form]");
+  const reviewRequest=event.target.closest("[data-pm-review-request]");
+  const reviewDecision=event.target.closest("[data-project-review-decision]");
   if(milestone){createProjectMilestone(event);return;}
   if(risk){createProjectRisk(event);return;}
+  if(reviewRequest){createProjectReview(event);return;}
+  if(reviewDecision){submitProjectReviewDecision(event);return;}
 });
 document.addEventListener("change",event=>{
   const milestone=event.target.closest("[data-pm-milestone-status]");

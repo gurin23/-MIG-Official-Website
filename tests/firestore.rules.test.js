@@ -162,6 +162,28 @@ beforeEach(async () => {
       description: "Prototype meets agreed criteria", dueDate: "2026-12-20", status: "planned",
       createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
     });
+    await adminSetDoc(adminDoc(db, "projectMilestones", "pm-completed-milestone"), {
+      projectId: "pm-project", projectTitle: "PM Project", title: "Beta release",
+      description: "Beta release meets acceptance criteria", dueDate: "2026-12-22", status: "completed",
+      createdBy: PROJECT_MANAGER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "projectMilestones", "private-completed-milestone"), {
+      projectId: "private-project", projectTitle: "Private Project", title: "Finance pilot",
+      description: "Pilot ready for review", dueDate: "2026-12-24", status: "completed",
+      createdBy: OTHER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "projectReviews", "pm-pending-review"), {
+      projectId: "pm-project", projectTitle: "PM Project", milestoneId: "pm-completed-milestone",
+      milestoneTitle: "Beta release", requestNote: "Please review the completed beta release.",
+      status: "pending", requestedBy: PROJECT_MANAGER_UID, requestedByName: "Project Manager",
+      requestedAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "projectReviews", "private-pending-review"), {
+      projectId: "private-project", projectTitle: "Private Project", milestoneId: "private-completed-milestone",
+      milestoneTitle: "Finance pilot", requestNote: "Please review the finance pilot.",
+      status: "pending", requestedBy: OTHER_UID, requestedByName: "Other member",
+      requestedAt: new Date(), updatedAt: new Date()
+    });
     await adminSetDoc(adminDoc(db, "projectRisks", "pm-existing-risk"), {
       projectId: "pm-project", projectTitle: "PM Project", title: "Supplier delay",
       description: "A supplier may miss the delivery window", impact: "medium",
@@ -827,6 +849,54 @@ describe("MIG Firestore Stage 4 security rules", () => {
       assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "",
       priority: "critical", status: "open", createdBy: ADMIN_UID,
       createdAt: new Date(), updatedAt: new Date()
+    }));
+  });
+
+  it("enforces project milestone review requests and scoped immutable decisions", async () => {
+    const pmDb = userDb(PROJECT_MANAGER_UID, PROJECT_MANAGER_EMAIL);
+    const directorDb = userDb("department-director-uid", "director@example.test");
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const outsiderDb = userDb(OTHER_UID, "other@example.test");
+
+    await assertSucceeds(setDoc(doc(pmDb, "projectReviews", "pm-new-review"), {
+      projectId: "pm-project", projectTitle: "PM Project",
+      milestoneId: "pm-completed-milestone", milestoneTitle: "Beta release",
+      requestNote: "The completed beta is ready for review.", status: "pending",
+      requestedBy: PROJECT_MANAGER_UID, requestedByName: "Project Manager",
+      requestedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(pmDb, "projectReviews", "pm-review-not-complete"), {
+      projectId: "pm-project", projectTitle: "PM Project",
+      milestoneId: "pm-existing-milestone", milestoneTitle: "Prototype approved",
+      requestNote: "Review this milestone.", status: "pending",
+      requestedBy: PROJECT_MANAGER_UID, requestedByName: "Project Manager",
+      requestedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(directorDb, "projectReviews", "pm-pending-review")));
+    await assertFails(getDoc(doc(directorDb, "projectReviews", "private-pending-review")));
+    await assertFails(updateDoc(doc(pmDb, "projectReviews", "pm-pending-review"), {
+      status: "approved", decisionNote: "Self-approved", reviewedBy: PROJECT_MANAGER_UID,
+      reviewedByName: "Project Manager", reviewedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(updateDoc(doc(directorDb, "projectReviews", "pm-pending-review"), {
+      status: "approved", decisionNote: "The beta meets the stated acceptance criteria.",
+      reviewedBy: "department-director-uid", reviewedByName: "Department Director",
+      reviewedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(directorDb, "projectReviews", "private-pending-review"), {
+      status: "rejected", decisionNote: "Outside my department.",
+      reviewedBy: "department-director-uid", reviewedByName: "Department Director",
+      reviewedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertSucceeds(updateDoc(doc(founderDb, "projectReviews", "private-pending-review"), {
+      status: "rejected", decisionNote: "Revise the pilot scope before approval.",
+      reviewedBy: FOUNDER_UID, reviewedByName: "Founder",
+      reviewedAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(updateDoc(doc(outsiderDb, "projectReviews", "pm-new-review"), {
+      status: "approved", decisionNote: "Unauthorised decision.",
+      reviewedBy: OTHER_UID, reviewedByName: "Outsider",
+      reviewedAt: new Date(), updatedAt: new Date()
     }));
   });
 
