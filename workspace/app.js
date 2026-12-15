@@ -1311,8 +1311,24 @@ function setView(name) {
   if (!target && isFounder) target = ensureFounderModuleView(name);
   if (!target && !isFounder) target = ensureRolePageView(name);
   if (!target) { showMessage("This workspace section is not available for this account."); return; }
+  // Guard against stale role-view nodes left by an earlier navigation render.
+  // A sidebar destination must never activate a page whose heading belongs to
+  // another destination (the header changing alone is not a successful route).
+  if (!isFounder && !["profile","settings","chat","announcements"].includes(name)) {
+    const expectedLabel = (ROLE_NAVIGATION[currentRole] || []).flatMap(([,items]) => items)
+      .find(([viewId]) => viewId === name)?.[1];
+    const actualHeading = target.querySelector(".page-heading h1")?.textContent?.trim();
+    if (expectedLabel && actualHeading && actualHeading.toLocaleLowerCase() !== expectedLabel.toLocaleLowerCase()) {
+      target.remove();
+      target = ensureRolePageView(name);
+    }
+  }
+  if (!target) { showMessage("This workspace page could not be built. Please refresh and try again."); return; }
   currentView = name;
-  document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view === target));
+  document.querySelectorAll(".view").forEach((view) => view.classList.remove("active"));
+  target.classList.add("view","active");
+  target.dataset.activeRoute = name;
+  $("workspace")?.setAttribute("data-current-view", name);
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === name));
   const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = target.querySelector(".page-heading h1")?.textContent || labels[name] || "Workspace";
