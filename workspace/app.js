@@ -3197,6 +3197,7 @@ let activeChatRoom = null;
 let chatMessagesUnsubscribe = null;
 let documentsUnsubscribe = null;
 let chatRoomsCache = [];
+let chatRoomRestoreAttempted = false;
 let chatMemberCache = [];
 let chatMemberDirectoryLoaded = false;
 let selectedGroupChatMemberUids = new Set();
@@ -3237,6 +3238,17 @@ async function loadChat() {
     chatRoomsUnsubscribe = onSnapshot(roomsQuery, roomSnap => {
       chatRoomsCache = roomSnap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
       renderChatRooms();
+      if (!chatRoomRestoreAttempted) {
+        chatRoomRestoreAttempted = true;
+        const savedRoomId = (() => {
+          try { return localStorage.getItem("mig:lastChatRoom:" + auth.currentUser.uid); }
+          catch { return null; }
+        })();
+        const savedRoom = savedRoomId && chatRoomsCache.find(room => room.id === savedRoomId);
+        if (savedRoom && (!activeChatRoom || activeChatRoom.id === "general")) {
+          openChatRoom(savedRoom.id, savedRoom);
+        }
+      }
       if (activeChatRoom && activeChatRoom.id !== "general") {
         const updatedRoom = chatRoomsCache.find(room => room.id === activeChatRoom.id);
         if (updatedRoom) activeChatRoom = updatedRoom;
@@ -3262,6 +3274,11 @@ function renderChatRooms() {
 async function openChatRoom(roomId,roomData) {
   stopChatListener();
   activeChatRoom={id:roomId,...roomData};
+  try {
+    if (auth?.currentUser) localStorage.setItem("mig:lastChatRoom:" + auth.currentUser.uid, roomId);
+  } catch (error) {
+    console.warn("MIG could not remember the selected chat room:", error);
+  }
   $("chatRoomTitle").textContent=(roomData.type==="public"?"# ":"")+ (roomData.title||"Conversation");
   $("chatRoomType").textContent=roomData.type==="public"?"GENERAL ROOM":roomData.type==="direct"?"PRIVATE CHAT":"GROUP CHAT";
   $("chatRoomDescription").textContent=roomData.description||(roomData.type==="direct"?"Private conversation between MIG members.":"A shared MIG conversation.");
@@ -4061,6 +4078,30 @@ $("groupChatMemberSelected")?.addEventListener("click",event=>{
   if(!button)return;
   selectedGroupChatMemberUids.delete(button.dataset.removeGroupChatMember);
   renderGroupChatMemberPicker();
+});
+$("chatRoomList").addEventListener("click", async event => {
+  const button = event.target.closest("[data-chat-room]");
+  if (!button) return;
+  const roomId = button.dataset.chatRoom;
+  if (!roomId || !auth?.currentUser) return;
+  button.disabled = true;
+  try {
+    const room = chatRoomsCache.find(item => item.id === roomId);
+    const roomData = room || (await getDoc(doc(db,"chatRooms",roomId)));
+    const resolvedRoom = roomData && typeof roomData.data === "function"
+      ? (roomData.exists() ? {id:roomId,...roomData.data()} : null)
+      : roomData;
+    if (!resolvedRoom) throw new Error("This conversation no longer exists or is unavailable to your account.");
+    if (resolvedRoom.type !== "public" && (!Array.isArray(resolvedRoom.members) || !resolvedRoom.members.includes(auth.currentUser.uid))) {
+      throw new Error("You are not a participant in this conversation.");
+    }
+    await openChatRoom(roomId, resolvedRoom);
+  } catch (error) {
+    console.error("MIG chat room could not be reopened:", error);
+    showMessage(error.message || "This conversation could not be opened. Refresh the conversation list and try again.");
+  } finally {
+    button.disabled = false;
+  }
 });
 $("refreshChat").addEventListener("click",loadChatRoomList);
 
