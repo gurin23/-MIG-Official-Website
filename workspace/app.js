@@ -992,19 +992,100 @@ async function loadProjectDeliveryRegisters(name,project) {
   milestoneHost.innerHTML='<div class="empty-state">Loading milestones…</div>';
   riskHost.innerHTML='<div class="empty-state">Loading delivery risks…</div>';
   try{
-    const [milestoneSnap,riskSnap]=await Promise.all([
+    const [milestoneSnap,riskSnap,reviewSnap]=await Promise.all([
       getDocs(query(collection(db,"projectMilestones"),where("projectId","==",project.id),limit(100))),
-      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100)))
+      getDocs(query(collection(db,"projectRisks"),where("projectId","==",project.id),limit(100))),
+      getDocs(query(collection(db,"projectReviews"),where("projectId","==",project.id),limit(100)))
     ]);
     const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(a.dueDate||"9999").localeCompare(String(b.dueDate||"9999")));
-    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>String(b.createdAt?.seconds||0)-String(a.createdAt?.seconds||0));
-    milestoneHost.innerHTML=milestones.length?milestones.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div><label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label></article>').join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    const reviews=reviewSnap.docs.map(item=>({id:item.id,...item.data()})).sort((a,b)=>(b.requestedAt?.seconds||0)-(a.requestedAt?.seconds||0));
+    milestoneHost.innerHTML=milestones.length?milestones.map(item=>{
+      const review=reviews.find(entry=>entry.milestoneId===item.id);
+      const reviewLabel=review?'<p><strong>Review:</strong> '+escapeHtml(review.status||"pending")+(review.decisionNote?' · '+escapeHtml(review.decisionNote):"")+'</p>':'<p class="muted">No review requested.</p>';
+      const requestForm=item.status==="completed"&&(!review||review.status==="rejected")
+        ? '<form class="module-form" data-pm-review-request="'+escapeHtml(item.id)+'" data-project-id="'+escapeHtml(project.id)+'" data-milestone-title="'+escapeHtml(item.title||"Milestone")+'"><label>Request review note<textarea name="requestNote" maxlength="1200" rows="2" required placeholder="Summarise the completed deliverable and what needs approval."></textarea></label><button class="table-action" type="submit">Request approval</button></form>'
+        : "";
+      return '<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Milestone")+'</h4><p class="muted">'+escapeHtml(item.description||"No acceptance notes.")+'</p><div class="operation-meta"><span>Target: '+escapeHtml(item.dueDate||"Not set")+'</span><span>Status: '+escapeHtml(item.status||"planned")+'</span></div>'+reviewLabel+'<label>Update milestone status<select data-pm-milestone-status="'+escapeHtml(item.id)+'"><option value="planned" '+(item.status==="planned"?"selected":"")+'>Planned</option><option value="in_progress" '+(item.status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(item.status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(item.status==="completed"?"selected":"")+'>Completed</option></select></label>'+requestForm+'</article>';
+    }).join(""):'<div class="empty-state">No milestones recorded for this project.</div>';
     riskHost.innerHTML=risks.length?risks.map(item=>'<article class="surface operation-card"><h4>'+escapeHtml(item.title||"Delivery risk")+'</h4><p class="muted">'+escapeHtml(item.description||"")+'</p><p><strong>Mitigation:</strong> '+escapeHtml(item.mitigation||"Not yet recorded")+'</p><div class="operation-meta"><span>Impact: '+escapeHtml(item.impact||"medium")+'</span><span>Status: '+escapeHtml(item.status||"open")+'</span></div><label>Update risk status<select data-pm-risk-status="'+escapeHtml(item.id)+'"><option value="open" '+(item.status==="open"?"selected":"")+'>Open</option><option value="mitigating" '+(item.status==="mitigating"?"selected":"")+'>Mitigating</option><option value="resolved" '+(item.status==="resolved"?"selected":"")+'>Resolved</option></select></label></article>').join(""):'<div class="empty-state">No delivery risks recorded for this project.</div>';
   }catch(error){
     console.error("Project delivery registers unavailable:",error);
     milestoneHost.innerHTML='<div class="empty-state">Milestones unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
     riskHost.innerHTML='<div class="empty-state">Risks unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
   }
+}
+
+function projectReviewDecisionForm(review) {
+  return '<form class="project-review-decision-form" data-project-review-decision="'+escapeHtml(review.id)+'"><label>Decision note<textarea name="decisionNote" maxlength="1200" rows="2" required placeholder="Explain the approval decision or required changes."></textarea></label><div class="operation-actions"><button class="primary-link" type="submit" name="decision" value="approved">Approve</button><button class="table-action" type="submit" name="decision" value="rejected">Request changes</button></div></form>';
+}
+function renderProjectReviewCard(review) {
+  return '<article class="surface operation-card"><h3>'+escapeHtml(review.milestoneTitle||"Milestone review")+'</h3><p><strong>Project:</strong> '+escapeHtml(review.projectTitle||"MIG project")+'</p><p><strong>Requested by:</strong> '+escapeHtml(review.requestedByName||"Project Manager")+'</p><p>'+escapeHtml(review.requestNote||"No review note supplied.")+'</p><div class="operation-meta"><span>Status: '+escapeHtml(review.status||"pending")+'</span></div>'+projectReviewDecisionForm(review)+'</article>';
+}
+async function createProjectReview(event) {
+  event.preventDefault();
+  const form=event.target;
+  if(currentRole!=="project_manager"||!auth?.currentUser)return;
+  const projectId=form.dataset.projectId,milestoneId=form.dataset.pmReviewRequest;
+  const project=projectManagerTaskProjects.find(item=>item.id===projectId);
+  const requestNote=String(new FormData(form).get("requestNote")||"").trim();
+  if(!project||!milestoneId||!requestNote||requestNote.length>1200){showMessage("Select a project and provide a clear review note.");return;}
+  const button=form.querySelector('button[type="submit"]');if(button)button.disabled=true;
+  try{
+    const milestoneSnap=await getDoc(doc(db,"projectMilestones",milestoneId));
+    if(!milestoneSnap.exists()||milestoneSnap.data().projectId!==projectId||milestoneSnap.data().status!=="completed")throw new Error("Only a completed milestone in this project can be submitted for review.");
+    await addDoc(collection(db,"projectReviews"),{
+      projectId,projectTitle:String(project.title||"MIG project").slice(0,140),
+      milestoneId,milestoneTitle:String(form.dataset.milestoneTitle||milestoneSnap.data().title||"Milestone").slice(0,140),
+      requestNote,status:"pending",requestedBy:auth.currentUser.uid,
+      requestedByName:String(auth.currentUser.displayName||"Project Manager").slice(0,120),
+      requestedAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    showMessage("Milestone review request submitted.");
+    await loadProjectDeliveryRegisters(form.closest("[data-pm-task-form]")?.dataset.pmTaskForm||"task-centre",project);
+  }catch(error){console.error("Project review request failed:",error);showMessage(error.message||"The review request could not be submitted.");}
+  finally{if(button)button.disabled=false;}
+}
+async function loadFounderProjectReviews() {
+  const target=$("founderProjectReviews");
+  if(!target||!isFounder||!db)return;
+  target.innerHTML='<div class="empty-state">Loading pending milestone reviews…</div>';
+  try{
+    const snap=await getDocs(query(collection(db,"projectReviews"),where("status","==","pending"),limit(100)));
+    const reviews=snap.docs.map(item=>({id:item.id,...item.data()}));
+    target.innerHTML=reviews.length?reviews.map(renderProjectReviewCard).join(""):'<div class="empty-state"><h3>No pending project reviews</h3><p>New milestone approval requests will appear here.</p></div>';
+  }catch(error){console.error("Founder project reviews unavailable:",error);target.innerHTML='<div class="empty-state">Project reviews unavailable: '+escapeHtml(error.code||"Check Founder access.")+'</div>';}
+}
+async function loadDepartmentProjectReviews() {
+  const target=$("departmentProjectReviews");
+  if(!target||currentRole!=="department_director"||!currentProfile?.departmentId||!db)return;
+  target.innerHTML='<div class="empty-state">Loading department project reviews…</div>';
+  try{
+    const projectsSnap=await getDocs(query(collection(db,"projects"),where("departmentId","==",currentProfile.departmentId),limit(100)));
+    const projects=projectsSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const reviewSnaps=await Promise.all(projects.map(project=>getDocs(query(collection(db,"projectReviews"),where("projectId","==",project.id),limit(100)))));
+    const reviews=reviewSnaps.flatMap(snap=>snap.docs.map(item=>({id:item.id,...item.data()}))).filter(item=>item.status==="pending");
+    target.innerHTML=reviews.length?reviews.map(renderProjectReviewCard).join(""):'<div class="empty-state"><h3>No pending reviews for your department</h3><p>Requests for completed milestones in your department will appear here.</p></div>';
+  }catch(error){console.error("Department project reviews unavailable:",error);target.innerHTML='<div class="empty-state">Project reviews unavailable: '+escapeHtml(error.code||"Check department access.")+'</div>';}
+}
+async function submitProjectReviewDecision(event) {
+  event.preventDefault();
+  const form=event.target.closest("[data-project-review-decision]");
+  if(!form||(!isFounder&&currentRole!=="department_director")||!auth?.currentUser)return;
+  const decision=String(event.submitter?.value||"");
+  const decisionNote=String(new FormData(form).get("decisionNote")||"").trim();
+  if(!["approved","rejected"].includes(decision)||!decisionNote||decisionNote.length>1200){showMessage("Choose a decision and provide a note of up to 1,200 characters.");return;}
+  const button=event.submitter;if(button)button.disabled=true;
+  try{
+    await updateDoc(doc(db,"projectReviews",form.dataset.projectReviewDecision),{
+      status:decision,decisionNote,reviewedBy:auth.currentUser.uid,
+      reviewedByName:String(auth.currentUser.displayName||"MIG reviewer").slice(0,120),
+      reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    showMessage(decision==="approved"?"Milestone approved.":"Changes requested. The decision has been recorded.");
+    if(isFounder)await loadFounderProjectReviews();else await loadDepartmentProjectReviews();
+  }catch(error){console.error("Project review decision failed:",error);showMessage(error.message||"The review decision could not be recorded.");}
+  finally{if(button)button.disabled=false;}
 }
 async function createProjectMilestone(event) {
   event.preventDefault();
