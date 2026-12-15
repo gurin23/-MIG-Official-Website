@@ -7,6 +7,14 @@ const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.met
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
+test("task workspaces capture priority and immutable progress notes", () => {
+  assert.match(source, /priority:form\.elements\.priority\.value/);
+  assert.match(source, /taskUpdates/);
+  assert.match(source, /Progress note \/ blocker update/);
+  assert.match(source, /batch\.set\(updateRef, updateData\)/);
+  assert.match(source, /data-workhub-task-update/);
+});
+
 test("Project Manager workbench exposes project-scoped milestones and delivery risks", () => {
   assert.match(source, /loadProjectDeliveryRegisters/);
   assert.match(source, /createProjectMilestone/);
