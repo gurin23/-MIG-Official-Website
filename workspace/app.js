@@ -1042,7 +1042,7 @@ async function createProjectReview(event) {
       requestedAt:serverTimestamp(),updatedAt:serverTimestamp()
     });
     showMessage("Milestone review request submitted.");
-    await loadProjectDeliveryRegisters(form.closest("[data-pm-task-form]")?.dataset.pmTaskForm||"task-centre",project);
+    await loadProjectDeliveryRegisters("task-centre",project);
   }catch(error){console.error("Project review request failed:",error);showMessage(error.message||"The review request could not be submitted.");}
   finally{if(button)button.disabled=false;}
 }
