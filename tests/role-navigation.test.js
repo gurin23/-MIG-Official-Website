@@ -138,3 +138,22 @@ test("navigation rejects stale role-page content instead of only changing the to
   assert.match(source, /target\.classList\.add\("view","active"\)/);
   assert.match(source, /data-current-view/);
 });
+
+
+test("workspace routing exposes exactly one content page and records the role route", () => {
+  assert.match(source, /#workspace \.content-area > \.view/);
+  assert.match(source, /target\.dataset\.routeKey = \(isFounder \? "founder" : currentRole\) \+ ":" \+ name/);
+  assert.match(source, /view\.hidden = !active/);
+  assert.match(source, /view\.setAttribute\("aria-hidden", String\(!active\)\)/);
+});
+
+test("workspace route resolution validates page identity rather than editorial heading text", () => {
+  assert.match(source, /target\.dataset\.role !== currentRole \|\| target\.dataset\.roleView !== name/);
+  assert.doesNotMatch(source, /actualHeading\.toLocaleLowerCase\(\) !== expectedLabel\.toLocaleLowerCase\(\)/);
+});
+
+test("workspace mobile layout has a single-column fallback for role dashboards", () => {
+  const css = readFileSync(new URL("../workspace/workspace.css", import.meta.url), "utf8");
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /\.role-dashboard-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+});
