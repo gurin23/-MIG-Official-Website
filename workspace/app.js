@@ -1373,6 +1373,8 @@ async function callMigCallable(name, data = {}) {
   return callMigAdminFunction(name, data);
 }
 
+let departmentAssignmentDirectory = [];
+
 async function loadDepartmentAssignments() {
   if (currentRole !== "admin" || !auth?.currentUser) return;
   const target = $("adminDepartmentAssignments");
@@ -1381,23 +1383,44 @@ async function loadDepartmentAssignments() {
   try {
     const result = await callMigCallable("listDepartmentAssignments");
     const departments = Array.isArray(result.departments) ? result.departments : [];
-    const members = Array.isArray(result.members) ? result.members : [];
+    departmentAssignmentDirectory = Array.isArray(result.members) ? result.members : [];
     const optionsFor = selected => '<option value="">Unassigned</option>' + (selected && !departments.some(item => item.id === selected) ? '<option value="' + escapeHtml(selected) + '" selected>Previously assigned department (unavailable)</option>' : '') + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
-    target.innerHTML = members.length ? members.map(member =>
-      '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div><h3>' + escapeHtml(member.displayName) + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + '</small></div><label>Department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
-    ).join("") : '<div class="empty-state">No active members are available for assignment.</div>';
+    const departmentName = id => departments.find(item => item.id === id)?.name || (id ? "Unavailable department" : "Unassigned");
+    target.innerHTML = '<div class="department-assignment-toolbar"><label for="departmentAssignmentSearch">Find a member</label><input id="departmentAssignmentSearch" type="search" autocomplete="off" placeholder="Search by member name, role or current department"><span class="muted" id="departmentAssignmentCount">' + departmentAssignmentDirectory.length + ' active members</span></div><div id="departmentAssignmentRows" class="department-assignment-rows">' + renderDepartmentAssignmentRows(departmentAssignmentDirectory, optionsFor, departmentName) + '</div>';
+    $("departmentAssignmentSearch")?.addEventListener("input", event => {
+      const query = String(event.target.value || "").trim().toLowerCase();
+      const filtered = departmentAssignmentDirectory.filter(member => [member.displayName, member.role, departmentName(member.departmentId)].some(value => String(value || "").toLowerCase().includes(query)));
+      $("departmentAssignmentRows").innerHTML = renderDepartmentAssignmentRows(filtered, optionsFor, departmentName);
+      $("departmentAssignmentCount").textContent = filtered.length + " of " + departmentAssignmentDirectory.length + " active members";
+    });
   } catch (error) {
     console.error("Department assignment register failed:", error);
     target.innerHTML = '<div class="empty-state"><h3>Assignments unavailable</h3><p>' + escapeHtml(error.message || "Check Administrator access.") + '</p></div>';
   }
 }
 
+function renderDepartmentAssignmentRows(members, optionsFor, departmentName) {
+  return members.length ? members.map(member =>
+    '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div class="department-assignment-member"><h3>' + escapeHtml(member.displayName || "MIG member") + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + ' · Currently: ' + escapeHtml(departmentName(member.departmentId)) + '</small></div><label>Assign department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
+  ).join("") : '<div class="empty-state">No active members match this search.</div>';
+}
+
 async function saveDepartmentAssignment(form) {
   if (currentRole !== "admin" || !form?.dataset.departmentAssignmentUid) return;
   const button = form.querySelector('button[type="submit"]');
+  const member = departmentAssignmentDirectory.find(item => item.uid === form.dataset.departmentAssignmentUid);
+  const departmentId = String(new FormData(form).get("departmentId") || "");
+  if (!member) { showMessage("Refresh the member directory and select an active member."); return; }
+  if (departmentId === String(member.departmentId || "")) { showMessage("No department change was made."); return; }
+  const previousName = member.departmentName || (member.departmentId ? "another department" : "Unassigned");
+  const selectedName = form.querySelector('[name="departmentId"] option:checked')?.textContent || "Unassigned";
+  const prompt = member.departmentId
+    ? "Move " + member.displayName + " from " + previousName + " to " + selectedName + "?"
+    : "Assign " + member.displayName + " to " + selectedName + "?";
+  if (!window.confirm(prompt)) return;
   if (button) button.disabled = true;
   try {
-    await callMigCallable("updateMemberDepartment", { uid: form.dataset.departmentAssignmentUid, departmentId: String(new FormData(form).get("departmentId") || "") });
+    await callMigCallable("updateMemberDepartment", { uid: form.dataset.departmentAssignmentUid, departmentId });
     showMessage("Department assignment saved. The member's role and administrator access were not changed.");
     await loadDepartmentAssignments();
   } catch (error) {
