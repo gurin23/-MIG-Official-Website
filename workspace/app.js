@@ -49,42 +49,50 @@ const ROLE_WORKSPACES = {
 
 const ROLE_NAVIGATION = {
   admin: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["projects","Project Register"],["resources","Resource Library"]]],
     ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["DEPARTMENT", [["overview","Department Overview"],["department-information","Department Information"],["department-members","Department Members"]]],
     ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["resources","Department Resources"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["PROJECT MANAGEMENT", [["overview","Project Dashboard"],["my-projects","My Projects"],["project-details","Project Details"],["project-team","Project Team"],["chat","Team Communication"]]],
     ["DELIVERY", [["task-centre","Task Centre"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   hr_manager: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["PEOPLE OPERATIONS", [["overview","HR Overview"],["workforce-overview","Workforce Overview"],["leave-requests","Leave Register"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   finance_manager: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["FINANCE", [["overview","Finance Overview"],["transaction-register","Transactions"],["organisation-budget","Budgets"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   employee: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["MY WORK", [["overview","My Overview"],["my-tasks","My Tasks"],["my-projects","My Projects"],["my-deadlines","My Deadlines"],["leave-requests","My Leave"]]],
     ["MY ORGANISATION", [["my-department","My Department"],["resources","Organisation Resources"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   viewer: [
+    ["MY WORK", [["work-hub","My Work"]]],
     ["READ ONLY", [["overview","Overview"],["organisation","Organisation Directory"],["resources","Resources"],["announcements","Announcements"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
   ]
 };
-const ROLE_NAV_ICONS = {"organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
+const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
+  ["MY WORK", [["work-hub","Work Hub"]]],
   ["ORGANISATION", [["founder","People & Membership"],["subsidiaries","Subsidiaries & Business Units"],["organisation","Departments"],["projects","Project Portfolio"],["resources","Resources"]]],
   ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
@@ -103,7 +111,7 @@ const FOUNDER_MODULES = {
   "financial-overview": {title:"Financial Overview",description:"Record financial summaries and references. This is not a live bank feed or accounting ledger.",section:"financial_overview"},
   "organisation-settings": {title:"Organisation Settings",description:"Maintain Founder-controlled organisation settings and operating notes.",section:"organisation_settings"}
 };
-const FOUNDER_NAV_ICONS = {"overview":"◫","organisation-performance":"◷","strategic-objectives":"◎","founder":"◎","leadership-directory":"♙","organisation":"⌂","projects":"◇","resources":"▤","all-tasks":"▣","reports-analytics":"▤","announcements":"✦","chat":"◉","policies-constitution":"▧","approvals":"✓","audit-logs":"≡","financial-overview":"₦","organisation-settings":"⚙","profile":"◎","sign-out":"↪"};
+const FOUNDER_NAV_ICONS = {"work-hub":"▦","overview":"◫","organisation-performance":"◷","strategic-objectives":"◎","founder":"◎","leadership-directory":"♙","organisation":"⌂","projects":"◇","resources":"▤","all-tasks":"▣","reports-analytics":"▤","announcements":"✦","chat":"◉","policies-constitution":"▧","approvals":"✓","audit-logs":"≡","financial-overview":"₦","organisation-settings":"⚙","profile":"◎","sign-out":"↪"};
 function renderFounderNavigation() {
   const sidebar = $("founderSidebar");
   const nav = sidebar?.querySelector(".founder-nav-list");
@@ -385,6 +393,13 @@ const ROLE_PAGE_PURPOSES = {
 };
 
 const ROLE_PAGE_EXPERIENCES = {
+  "admin:work-hub": {eyebrow:"DAILY OPERATIONS",title:"My work hub",description:"A single place to review the work, projects, schedule and shared resources available to your administrator account.",steps:["Review open tasks and delivery priorities","Check active projects and upcoming organisation events","Open team communication or shared documents when coordination is needed"],panelTitle:"Your work at MIG"},
+  "department_director:work-hub": {eyebrow:"DAILY OPERATIONS",title:"Department work hub",description:"A single place to review your assigned work, department projects, schedule and shared resources.",steps:["Review tasks assigned to you and their due dates","Check projects linked to your department","Use team communication to coordinate follow-up"],panelTitle:"Your department work"},
+  "project_manager:work-hub": {eyebrow:"DELIVERY OPERATIONS",title:"Project work hub",description:"A single place to review project tasks, your assigned projects, upcoming events and shared resources.",steps:["Review tasks in projects where you are an approved project manager","Check task ownership, status and due dates","Open the Task Centre to create and manage project work"],panelTitle:"Your delivery work"},
+  "hr_manager:work-hub": {eyebrow:"PEOPLE OPERATIONS",title:"HR work hub",description:"A daily workspace for your assigned work, staff schedule, published resources and people operations.",steps:["Review tasks assigned to you","Check upcoming organisation events","Open the Leave Register for employee requests"],panelTitle:"Your HR work"},
+  "finance_manager:work-hub": {eyebrow:"FINANCE OPERATIONS",title:"Finance work hub",description:"A daily workspace for your assigned work, organisation schedule, shared resources and finance registers.",steps:["Review tasks assigned to you","Check upcoming organisation events","Open Transactions and Budgets for finance records"],panelTitle:"Your finance work"},
+  "employee:work-hub": {eyebrow:"MY DAILY WORK",title:"My work hub",description:"Start here to see what has been assigned to you, what is due next and where your projects stand.",steps:["Review assigned tasks and update your progress","Check due dates and upcoming organisation events","Open your projects, team chat and shared resources"],panelTitle:"My tasks and priorities"},
+  "viewer:work-hub": {eyebrow:"MIG MEMBER HUB",title:"My MIG hub",description:"A personal starting point for published resources, organisation events and any work explicitly assigned to your account.",steps:["Review any tasks assigned to you","Check upcoming organisation events","Browse published MIG resources and announcements"],panelTitle:"Your available MIG work"},
   "project_manager:overview": {eyebrow:"PROJECT CONTROL",title:"Project management dashboard",description:"A portfolio-level view of projects assigned to your account. Open the Task Centre to manage delivery work within an approved project team.",steps:["Review projects where your account is an approved team member","Open project details to inspect scope and status","Use the Task Centre to create and follow up project tasks"],panelTitle:"Your active project portfolio"},
   "employee:overview": {eyebrow:"PERSONAL WORKSPACE",title:"My work dashboard",description:"A practical overview of tasks assigned to you. Use My Deadlines to focus on dated responsibilities and My Projects to review team participation.",steps:["Review your assigned tasks and current progress","Check My Deadlines for upcoming due dates","Open My Projects to review your project assignments"],panelTitle:"My assigned work"},
   "viewer:overview": {eyebrow:"MIG INFORMATION",title:"MIG information overview",description:"A read-only starting point for approved organisational information, published resources and announcements.",steps:["Review organisational information available to your account","Read current published announcements","Open the shared resource library for reference materials"],panelTitle:"Published organisation resources"},
@@ -440,11 +455,12 @@ function ensureRolePageView(name) {
   // Every operational role owns its Overview, account and communication pages.
   // Adopt the existing fully wired sections instead of cloning controls; this
   // preserves existing DOM IDs, event listeners and Firebase workflows.
-  const roleOwnedLegacyViews = new Set(["overview","profile","settings","chat","announcements"]);
+  const roleOwnedLegacyViews = new Set(["overview","work-hub","profile","settings","chat","announcements"]);
   const adminLegacyViewIds = currentRole === "admin"
     ? {departments:"view-organisation",projects:"view-projects",resources:"view-resources"}
     : {};
   const legacyViewId = name === "overview" ? "view-my-workspace"
+    : name === "work-hub" ? "view-work-hub"
     : adminLegacyViewIds[name] || (roleOwnedLegacyViews.has(name) ? "view-" + name : "");
   if (legacyViewId || roleOwnedLegacyViews.has(name)) {
     const legacyView = (legacyViewId ? document.getElementById(legacyViewId) : null)
@@ -1339,7 +1355,7 @@ function setView(name) {
     if (selected) item.setAttribute("aria-current","page");
     else item.removeAttribute("aria-current");
   });
-  const labels = {overview:"Overview","my-workspace":"My Workspace",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
+  const labels = {overview:"Overview","my-workspace":"My Workspace","work-hub":"My Work",profile:"My profile",organisation:"Organisation",projects:"Projects",resources:"Resources",operations:"Tasks & Calendar",documents:"Document Centre",announcements:"Announcements",settings:"Settings",founder:"Founder Control Centre"};
   $("pageTitle").textContent = target.querySelector(".page-heading h1")?.textContent || labels[name] || "Workspace";
   closeMobileNavigation();
   if (name === "founder") loadFounderPanel();
@@ -1347,6 +1363,7 @@ function setView(name) {
   if (name === "all-tasks") loadTasks();
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
   if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
+  if (name === "work-hub") loadWorkHub();
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
   if (currentRole === "department_director" && name === "department-tasks") loadDepartmentTasks();
@@ -2797,6 +2814,104 @@ function formatOperationDate(value) {
   const date = value.toDate ? value.toDate() : new Date(value);
   return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleString();
 }
+
+
+function workHubRouteFor(key) {
+  const routes = {
+    founder:{operations:"all-tasks",projects:"projects",resources:"resources",chat:"chat",announcements:"announcements",documents:"documents"},
+    admin:{projects:"projects",resources:"resources",chat:"chat",announcements:"announcements"},
+    department_director:{operations:"department-tasks",projects:"department-projects",resources:"resources"},
+    project_manager:{operations:"task-centre",projects:"my-projects",chat:"chat"},
+    hr_manager:{},
+    finance_manager:{},
+    employee:{operations:"my-tasks",projects:"my-projects",resources:"resources",chat:"chat"},
+    viewer:{projects:"organisation",resources:"resources",announcements:"announcements"}
+  };
+  return (routes[isFounder?"founder":currentRole]||{})[key]||"";
+}
+function configureWorkHubLinks() {
+  document.querySelectorAll('#view-work-hub [data-workhub-jump], [data-role-view="work-hub"] [data-workhub-jump]').forEach(button=>{
+    const route=workHubRouteFor(button.dataset.workhubJump);
+    button.hidden=!route;
+    if(route)button.dataset.workhubRoute=route;
+  });
+}
+
+async function loadWorkHub() {
+  const targets={tasks:$("workHubTasks"),projects:$("workHubProjects"),events:$("workHubEvents"),resources:$("workHubResources")};
+  if (!auth?.currentUser || !db) return;
+  configureWorkHubLinks();
+  for (const target of Object.values(targets)) if(target) target.innerHTML='<div class="surface empty-state">Loading…</div>';
+  const uid=auth.currentUser.uid;
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayKey=today.toISOString().slice(0,10);
+  try {
+    let projects=[];
+    if(isFounder||isOrgAdmin){
+      const snap=await getDocs(query(collection(db,"projects"),limit(40)));
+      projects=snap.docs.map(item=>({id:item.id,...item.data()}));
+    }else if(currentRole==="department_director"&&currentProfile?.departmentId){
+      const snap=await getDocs(query(collection(db,"projects"),where("departmentId","==",currentProfile.departmentId),limit(40)));
+      projects=snap.docs.map(item=>({id:item.id,...item.data()}));
+    }else{
+      const snap=await getDocs(query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(40)));
+      projects=snap.docs.map(item=>({id:item.id,...item.data()}));
+    }
+    let tasks=[];
+    if(isFounder||isOrgAdmin){
+      const snap=await getDocs(query(collection(db,"tasks"),limit(60)));
+      tasks=snap.docs.map(item=>({id:item.id,...item.data()}));
+    }else{
+      const assigned=await getDocs(query(collection(db,"tasks"),where("assigneeUids","array-contains",uid),limit(60)));
+      tasks=assigned.docs.map(item=>({id:item.id,...item.data()}));
+      if(currentRole==="project_manager"&&projects.length){
+        const scoped=await Promise.all(projects.slice(0,10).map(project=>getDocs(query(collection(db,"tasks"),where("projectId","==",project.id),limit(20)))));
+        const seen=new Set(tasks.map(task=>task.id));
+        for(const snap of scoped)for(const item of snap.docs)if(!seen.has(item.id)){tasks.push({id:item.id,...item.data()});seen.add(item.id);}
+      }
+    }
+    tasks.sort((a,b)=>String(a.dueDate||"9999-12-31").localeCompare(String(b.dueDate||"9999-12-31")));
+    const open=tasks.filter(item=>item.status!=="completed");
+    const progress=tasks.filter(item=>item.status==="in_progress");
+    const dueSoon=tasks.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate>=todayKey&&item.dueDate<=new Date(today.getTime()+7*86400000).toISOString().slice(0,10));
+    $("workHubOpenCount").textContent=String(open.length);
+    $("workHubProgressCount").textContent=String(progress.length);
+    $("workHubDueCount").textContent=String(dueSoon.length);
+    $("workHubProjectCount").textContent=String(projects.length);
+    targets.tasks.innerHTML=tasks.length?tasks.slice(0,12).map(item=>{
+      const status=String(item.status||"open"),overdue=status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate<todayKey;
+      const assigned=Array.isArray(item.assigneeUids)&&item.assigneeUids.includes(uid);
+      const canUpdate=assigned&&!isFounder&&!isOrgAdmin;
+      return '<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status '+(status==="completed"?"completed":overdue?"overdue":"")+'">'+escapeHtml(status.replaceAll("_"," "))+'</span><span>'+(overdue?"Overdue":item.dueDate?"Due "+escapeHtml(item.dueDate):"No due date")+'</span></div><h3>'+escapeHtml(item.title||"Untitled task")+'</h3><p>'+escapeHtml(item.description||"No description provided.")+'</p><div class="workhub-item-meta">'+(item.projectTitle?"<span>Project: "+escapeHtml(item.projectTitle)+"</span>":"")+(item.assigneeUids?.length?"<span>"+item.assigneeUids.length+" assignee(s)</span>":"<span>Unassigned</span>")+'</div>'+(canUpdate?'<label class="sr-only" for="workhub-status-'+escapeHtml(item.id)+'">Update task status</label><select id="workhub-status-'+escapeHtml(item.id)+'" data-workhub-task-status="'+escapeHtml(item.id)+'"><option value="open" '+(status==="open"?"selected":"")+'>Not started</option><option value="in_progress" '+(status==="in_progress"?"selected":"")+'>In progress</option><option value="blocked" '+(status==="blocked"?"selected":"")+'>Blocked</option><option value="completed" '+(status==="completed"?"selected":"")+'>Completed</option></select>':"")+'</article>';
+    }).join(""):'<div class="surface empty-state"><h3>No tasks assigned</h3><p>Tasks assigned to your account will appear here. Ask your project lead or Founder to assign your first task.</p></div>';
+    targets.projects.innerHTML=projects.length?projects.slice(0,8).map(item=>'<article class="workhub-item"><div class="workhub-item-meta"><span class="workhub-status">'+escapeHtml(String(item.status||"active").replaceAll("_"," "))+'</span></div><h3>'+escapeHtml(item.title||item.name||"MIG project")+'</h3><p>'+escapeHtml(item.summary||"Project description not provided.")+'</p><div class="workhub-item-meta"><span>'+(item.departmentName?"Department: "+escapeHtml(item.departmentName):"MIG project")+'</span><span>'+(Array.isArray(item.teamUids)?item.teamUids.length:0)+' team member(s)</span></div></article>').join(""):'<div class="surface empty-state"><h3>No projects available</h3><p>Projects assigned to your account or department will appear here.</p></div>';
+    const eventSnap=await getDocs(query(collection(db,"calendarEvents"),limit(40)));
+    const events=eventSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>String(item.startsAt||"")>=new Date().toISOString().slice(0,16)).sort((a,b)=>String(a.startsAt||"").localeCompare(String(b.startsAt||""))).slice(0,6);
+    targets.events.innerHTML=events.length?events.map(item=>'<article class="workhub-item"><h3>'+escapeHtml(item.title||"MIG event")+'</h3><p>'+escapeHtml(item.description||"")+'</p><div class="workhub-item-meta"><span>'+escapeHtml(new Date(item.startsAt).toLocaleString())+'</span></div></article>').join(""):'<div class="surface empty-state"><h3>No upcoming events</h3><p>New organisation meetings and events will appear here.</p></div>';
+    const resourceQuery=isOrgAdmin?query(collection(db,"publicContent"),limit(40)):query(collection(db,"publicContent"),where("published","==",true),limit(40));
+    const resourceSnap=await getDocs(resourceQuery);
+    const resources=resourceSnap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.type==="resource"&&(isOrgAdmin||item.published===true)).slice(0,5);
+    targets.resources.innerHTML=resources.length?resources.map(item=>'<article class="workhub-item"><h3>'+escapeHtml(item.title||"MIG resource")+'</h3><p>'+escapeHtml(item.summary||item.description||"Published MIG reference material.")+'</p>'+(/^https:\/\//i.test(String(item.url||""))?'<div class="workhub-item-meta"><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">Open resource ↗</a></div>':"")+'</article>').join(""):'<div class="surface empty-state"><h3>No published resources</h3><p>Approved guidance and working materials will appear here.</p></div>';
+    $("workHubUpdated").textContent="Last refreshed "+new Date().toLocaleTimeString();
+  }catch(error){
+    console.error("MIG Work Hub failed to load:",error);
+    for(const target of Object.values(targets))if(target)target.innerHTML='<div class="surface empty-state"><h3>Workspace data unavailable</h3><p>'+escapeHtml(error.message||"Check your MIG access and connection, then refresh.")+'</p></div>';
+    $("workHubUpdated").textContent="Some workspace data could not be loaded.";
+  }
+}
+async function saveWorkHubTaskStatus(select){
+  const taskId=select?.dataset.workhubTaskStatus,status=String(select?.value||"");
+  if(!taskId||!["open","in_progress","blocked","completed"].includes(status)||!auth?.currentUser)return;
+  select.disabled=true;
+  try{
+    const ref=doc(db,"tasks",taskId),snap=await getDoc(ref);
+    if(!snap.exists()||!Array.isArray(snap.data().assigneeUids)||!snap.data().assigneeUids.includes(auth.currentUser.uid))throw new Error("You can update only tasks assigned to your account.");
+    await updateDoc(ref,{status,updatedAt:serverTimestamp()});
+    showMessage("Task progress saved.");await loadWorkHub();
+  }catch(error){console.error("Work Hub task update failed:",error);showMessage(error.message||"Task progress could not be saved.");await loadWorkHub();}
+  finally{select.disabled=false;}
+}
+
 async function loadTasks() {
   const target=$("taskList"); if(!target||!db)return;
   target.innerHTML='<div class="surface empty-state">Loading tasks…</div>';
@@ -3259,6 +3374,9 @@ $("taskAssigneeSelected")?.addEventListener("click",event=>{const button=event.t
 $("eventForm")?.addEventListener("submit",createCalendarEvent);
 $("documentForm")?.addEventListener("submit",createDocumentLink);
 $("refreshTasks")?.addEventListener("click",loadTasks);
+$("refreshWorkHub")?.addEventListener("click",loadWorkHub);
+$("workHubTasks")?.addEventListener("change",event=>{const select=event.target.closest("[data-workhub-task-status]");if(select)saveWorkHubTaskStatus(select);});
+document.addEventListener("click",event=>{const button=event.target.closest("[data-workhub-jump]");if(button?.dataset.workhubRoute)setView(button.dataset.workhubRoute);});
 $("refreshEvents")?.addEventListener("click",loadCalendarEvents);
 $("refreshDocuments")?.addEventListener("click",loadDocuments);
 $("taskList")?.addEventListener("click",event=>{const b=event.target.closest("[data-delete-task]");if(b)deleteOperationRecord("tasks",b.dataset.deleteTask);});

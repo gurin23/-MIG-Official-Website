@@ -7,10 +7,10 @@
 <meta name="description" content="Unified workspace for Modern Innovation Group.">
 <title>Workspace · Modern Innovation Group</title>
 <link rel="stylesheet" href="../shared/css/design-system.css?v=20261204-3">
-<link rel="stylesheet" href="./workspace.css?v=20261215-clean-rebuild-1">
+<link rel="stylesheet" href="./workspace.css?v=20261215-workhub-1">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
-<script type="module" src="./app.js?v=20261215-clean-rebuild-1"></script>
+<script type="module" src="./app.js?v=20261215-workhub-1"></script>
 <link rel="stylesheet" href="../shared/css/brand-refresh.css?v=20261215-1">
 </head>
 <body>
@@ -117,6 +117,23 @@
           <button class="workspace-card" data-open="resources"><span class="card-icon">▤</span><strong>Resources</strong><small>Policies, documents and learning resources.</small><span class="card-arrow">Open →</span></button>
         </div>
         <div class="notice"><strong>Platform status</strong><p>Your Founder workspace brings together membership, organisation records, project delivery, resources, communications and financial oversight. Each area displays live records permitted for your account; unavailable workflows are kept out of the navigation.</p></div>
+      </section>
+      <section class="view" id="view-work-hub">
+        <div class="page-heading"><div class="eyebrow">YOUR DAILY WORKSPACE</div><h1>My Work</h1><p class="muted">Your tasks, project activity, organisation schedule and shared working resources in one place.</p></div>
+        <div class="workhub-toolbar"><div><span class="workhub-live-dot"></span><span id="workHubUpdated">Connecting to your MIG workspace…</span></div><button class="table-action" id="refreshWorkHub" type="button">Refresh workspace</button></div>
+        <div class="workhub-metrics" aria-live="polite">
+          <article class="surface workhub-metric"><span>Open tasks</span><strong id="workHubOpenCount">—</strong><small>Assigned or project tasks</small></article>
+          <article class="surface workhub-metric"><span>In progress</span><strong id="workHubProgressCount">—</strong><small>Work currently underway</small></article>
+          <article class="surface workhub-metric"><span>Due soon</span><strong id="workHubDueCount">—</strong><small>Due in the next 7 days</small></article>
+          <article class="surface workhub-metric"><span>Projects</span><strong id="workHubProjectCount">—</strong><small>Projects available to your role</small></article>
+        </div>
+        <div class="workhub-columns">
+          <section class="workhub-section"><div class="module-toolbar"><div><h2>My task list</h2><p class="muted">Update progress on tasks assigned to you.</p></div><button class="table-action" type="button" data-workhub-jump="operations">Task centre</button></div><div id="workHubTasks" class="workhub-list"><div class="surface empty-state">Loading your tasks…</div></div></section>
+          <section class="workhub-section"><div class="module-toolbar"><div><h2>My projects</h2><p class="muted">Projects visible to your account.</p></div><button class="table-action" type="button" data-workhub-jump="projects">Project register</button></div><div id="workHubProjects" class="workhub-list"><div class="surface empty-state">Loading your projects…</div></div></section>
+          <section class="workhub-section"><div class="module-toolbar"><div><h2>Upcoming schedule</h2><p class="muted">Organisation events and meetings.</p></div><button class="table-action" type="button" data-workhub-jump="operations">Calendar</button></div><div id="workHubEvents" class="workhub-list"><div class="surface empty-state">Loading the calendar…</div></div></section>
+          <section class="workhub-section"><div class="module-toolbar"><div><h2>Shared resources</h2><p class="muted">Published guidance and working documents.</p></div><button class="table-action" type="button" data-workhub-jump="resources">Resource library</button></div><div id="workHubResources" class="workhub-list"><div class="surface empty-state">Loading resources…</div></div></section>
+        </div>
+        <div class="workhub-quicklinks"><button type="button" data-workhub-jump="chat">Open team communication</button><button type="button" data-workhub-jump="announcements">Read announcements</button><button type="button" data-workhub-jump="documents">Open document centre</button></div>
       </section>
       <section class="view" id="view-my-workspace"><div class="page-heading"><div class="eyebrow">ROLE-BASED WORKSPACE</div><h1 id="roleWorkspaceTitle">My Workspace</h1><p class="muted" id="roleWorkspaceIntro">Your responsibilities and project activity at MIG.</p></div><div class="workspace-grid" id="roleWorkspaceModules"></div><div class="surface role-responsibilities"><div><div class="eyebrow">YOUR ROLE</div><h2>Responsibilities</h2><ul id="roleResponsibilities"></ul></div><div class="role-department"><div class="eyebrow">DEPARTMENT</div><h3 id="roleDepartmentName">Your assigned department</h3><p id="roleDepartmentSummary" class="muted">Department information will appear here.</p></div></div><div class="project-register-heading"><div><h2>My assigned tasks</h2><p class="muted">Work assigned directly to your MIG account.</p></div></div><div id="myAssignedTaskList" class="announcement-list"><div class="surface empty-state">Loading your assigned tasks…</div></div><div class="project-register-heading"><div><h2>My project assignments</h2><p class="muted">Projects that include your account as a team member or project lead.</p></div><button class="primary-link founder-refresh" id="refreshMyProjects" type="button">Refresh</button></div><div id="myProjectList" class="project-list"><div class="surface empty-state">Loading your project assignments…</div></div></section>
       <section class="view" id="view-profile">
