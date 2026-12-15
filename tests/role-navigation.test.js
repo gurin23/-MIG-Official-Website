@@ -406,3 +406,9 @@ test("department assignment directory excludes inactive, self, administrator and
   assert.match(workerSource, /before: mapValue\(/);
   assert.match(workerSource, /after: mapValue\(/);
 });
+
+test("Founder can build the department assignment page from Founder navigation", () => {
+  assert.match(source, /const groups = isFounder \? FOUNDER_NAVIGATION : \(ROLE_NAVIGATION\[currentRole\] \|\| \[\]\)/);
+  assert.match(source, /founder:"Founder", admin:"Administrator"/);
+  assert.match(source, /name === "department-assignments" \? ensureRolePageView\(name\)/);
+});
