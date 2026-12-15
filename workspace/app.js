@@ -1205,16 +1205,7 @@ async function loadHRWorkforceOverview() {
 }
 
 async function callMigCallable(name, data = {}) {
-  if (!auth?.currentUser) throw new Error("Sign in again before continuing.");
-  const token = await auth.currentUser.getIdToken();
-  const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/" + encodeURIComponent(name), {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ data })
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || payload.error) throw new Error(payload.error?.message || "The secure MIG workflow could not complete this request.");
-  return payload.result || {};
+  return callMigAdminFunction(name, data);
 }
 
 async function loadDepartmentAssignments() {
