@@ -3315,6 +3315,7 @@ async function loadChatMemberDirectory() {
     chatMemberCache = Array.isArray(result.members) ? result.members : [];
     chatMemberDirectoryLoaded = true;
     renderChatMemberOptions();
+    renderGroupChatMemberPicker();
     if (!chatMemberCache.some(member => member.uid && member.uid !== auth.currentUser.uid)) {
       select.innerHTML = '<option value="">No other active members available</option>';
       select.disabled = true;
@@ -4045,6 +4046,22 @@ $("chatMessages").addEventListener("click",handleChatMessageAction);
 $("directChatForm").addEventListener("submit",startDirectChat);
 $("directChatSearch").addEventListener("input",renderChatMemberOptions);
 $("groupChatForm").addEventListener("submit",createGroupChat);
+$("groupChatMemberSearch")?.addEventListener("input",renderGroupChatMemberPicker);
+$("groupChatMemberPicker")?.addEventListener("change",event=>{
+  const input=event.target.closest("[data-group-chat-member]");
+  if(!input)return;
+  if(input.checked){
+    if(selectedGroupChatMemberUids.size>=19){input.checked=false;showMessage("A group can include up to 19 other members.");return;}
+    selectedGroupChatMemberUids.add(input.dataset.groupChatMember);
+  }else selectedGroupChatMemberUids.delete(input.dataset.groupChatMember);
+  renderGroupChatMemberPicker();
+});
+$("groupChatMemberSelected")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-remove-group-chat-member]");
+  if(!button)return;
+  selectedGroupChatMemberUids.delete(button.dataset.removeGroupChatMember);
+  renderGroupChatMemberPicker();
+});
 $("refreshChat").addEventListener("click",loadChatRoomList);
 
 async function handleSignOut() {
