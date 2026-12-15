@@ -1514,6 +1514,60 @@ async function loadDepartmentTasks() {
   }
 }
 
+async function loadProjectManagerOverviewMetrics(projects) {
+  const ids=projects.slice(0,30).map(project=>project.id);
+  const targets={
+    projects:$("pmOverviewProjects"),open:$("pmOverviewOpenTasks"),completed:$("pmOverviewCompletedTasks"),
+    blocked:$("pmOverviewBlockedTasks"),overdue:$("pmOverviewOverdueTasks"),milestones:$("pmOverviewMilestones"),
+    risks:$("pmOverviewRisks"),reviews:$("pmOverviewReviews"),progress:$("pmOverviewProgress"),timeline:$("pmOverviewTimeline")
+  };
+  if(!targets.timeline)return;
+  if(!ids.length){
+    for(const target of Object.values(targets))if(target&&target!==targets.timeline)target.textContent="0";
+    targets.timeline.innerHTML='<div class="empty-state">No assigned projects yet. Your delivery timeline will appear when you join a project.</div>';
+    return;
+  }
+  targets.timeline.innerHTML='<div class="empty-state">Calculating project delivery status…</div>';
+  try{
+    const projectNames=new Map(projects.map(project=>[project.id,project.title||"MIG project"]));
+    const [taskSnap,milestoneSnap,riskSnap,reviewSnap]=await Promise.all([
+      getDocs(query(collection(db,"tasks"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectMilestones"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectRisks"),where("projectId","in",ids),limit(250))),
+      getDocs(query(collection(db,"projectReviews"),where("projectId","in",ids),limit(250)))
+    ]);
+    const tasks=taskSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const milestones=milestoneSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const risks=riskSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const reviews=reviewSnap.docs.map(item=>({id:item.id,...item.data()}));
+    const today=new Date().toISOString().slice(0,10);
+    const openTasks=tasks.filter(item=>item.status!=="completed");
+    const completedTasks=tasks.filter(item=>item.status==="completed");
+    const blockedTasks=tasks.filter(item=>item.status==="blocked");
+    const overdueTasks=tasks.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))&&item.dueDate<today);
+    const completedMilestones=milestones.filter(item=>item.status==="completed");
+    const openRisks=risks.filter(item=>item.status!=="resolved");
+    const pendingReviews=reviews.filter(item=>item.status==="pending");
+    const values={
+      projects:projects.length>30?"30+":String(projects.length),
+      open:String(openTasks.length),completed:String(completedTasks.length),blocked:String(blockedTasks.length),
+      overdue:String(overdueTasks.length),milestones:String(completedMilestones.length)+"/"+String(milestones.length),
+      risks:String(openRisks.length),reviews:String(pendingReviews.length),
+      progress:(tasks.length?Math.round(completedTasks.length/tasks.length*100):0)+"% task completion"
+    };
+    for(const [key,value] of Object.entries(values))if(targets[key])targets[key].textContent=value;
+    const timeline=[
+      ...tasks.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))).map(item=>({title:item.title||"Task",date:item.dueDate,status:item.status||"open",kind:"Task",project:projectNames.get(item.projectId)||item.projectTitle||"MIG project"})),
+      ...milestones.filter(item=>item.status!=="completed"&&/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||""))).map(item=>({title:item.title||"Milestone",date:item.dueDate,status:item.status||"planned",kind:"Milestone",project:projectNames.get(item.projectId)||item.projectTitle||"MIG project"}))
+    ].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
+    targets.timeline.innerHTML=timeline.length?timeline.map(item=>'<article class="role-work-item"><div><h3>'+escapeHtml(item.title)+'</h3><p>'+escapeHtml(item.project)+'</p><small>'+escapeHtml(item.kind)+' · '+escapeHtml(item.status.replaceAll("_"," "))+'</small></div><span class="project-timeline-date">'+escapeHtml(item.date)+'</span></article>').join(""):'<div class="empty-state"><h3>No upcoming delivery dates</h3><p>Open task and milestone deadlines will appear here.</p></div>';
+  }catch(error){
+    console.error("Project Manager delivery dashboard failed:",error);
+    for(const target of Object.values(targets))if(target&&target!==targets.timeline)target.textContent="—";
+    targets.timeline.innerHTML='<div class="empty-state">Delivery metrics unavailable: '+escapeHtml(error.code||"Check project access.")+'</div>';
+  }
+}
+
 async function loadRolePageWorkbench(name) {
   const taskTarget = $("rolePageTasks-" + name);
   const projectTarget = $("rolePageProjects-" + name);
@@ -1571,6 +1625,7 @@ async function loadRolePageWorkbench(name) {
         : query(collection(db,"projects"),where("teamUids","array-contains",uid),limit(50));
     const projectSnap = await getDocs(projectQuery);
     const projects = projectSnap.docs.map(item => ({id:item.id,...item.data()}));
+    if (currentRole === "project_manager" && name === "overview") await loadProjectManagerOverviewMetrics(projects);
     const projectCount = $("roleProjectCount-" + name);
     if (projectCount) projectCount.textContent = String(projects.length);
     if (name === "overview" && currentRole === "admin" && $("adminProjectTotal")) $("adminProjectTotal").textContent = String(projects.length);
