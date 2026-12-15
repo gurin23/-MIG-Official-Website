@@ -104,3 +104,29 @@ test("project editor assigns records to departments for Director workspaces", ()
   assert.match(source, /departmentName:assignedDepartment\?\.name \|\| ""/);
   assert.match(source, /Department: \$\{escapeHtml\(project\.departmentName \|\| "Unassigned"\)\}/);
 });
+
+
+test("every non-account sidebar destination has a role-specific page experience", () => {
+  for (const key of [
+    "admin:overview","admin:departments","admin:projects","admin:resources","admin:announcements","admin:chat",
+    "department_director:overview","department_director:department-information","department_director:department-members",
+    "department_director:department-projects","department_director:department-tasks","department_director:resources",
+    "project_manager:overview","project_manager:my-projects","project_manager:project-details","project_manager:project-team",
+    "project_manager:task-centre","project_manager:chat",
+    "hr_manager:overview","hr_manager:workforce-overview","hr_manager:leave-requests",
+    "finance_manager:overview","finance_manager:transaction-register","finance_manager:organisation-budget",
+    "employee:overview","employee:my-tasks","employee:my-projects","employee:my-deadlines","employee:leave-requests",
+    "employee:my-department","employee:resources","employee:chat",
+    "viewer:overview","viewer:organisation","viewer:resources","viewer:announcements"
+  ]) {
+    assert.ok(source.includes('"' + key + '": {'), "missing dedicated purpose for " + key);
+  }
+});
+
+test("shared account pages receive role-specific purpose text", () => {
+  assert.match(source, /const accountPagePurposes = \{/);
+  for (const role of ["admin","department_director","project_manager","hr_manager","finance_manager","employee","viewer"]) {
+    assert.ok(source.includes(role + ':"'), "missing account purpose for " + role);
+  }
+  assert.match(source, /purposeNode\.textContent = purposeText/);
+});
