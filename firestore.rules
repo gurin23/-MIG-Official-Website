@@ -537,6 +537,41 @@ service cloud.firestore {
       allow delete: if isActiveAdmin();
     }
 
+    match /projectReviews/{reviewId} {
+      allow get, list: if isActiveAdmin()
+        || isProjectTeamMemberFor(resource.data.projectId)
+        || isProjectDepartmentDirectorFor(resource.data.projectId);
+      allow create: if request.resource.data.keys().hasAll(['projectId','projectTitle','milestoneId','milestoneTitle','requestNote','status','requestedBy','requestedByName','requestedAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['projectId','projectTitle','milestoneId','milestoneTitle','requestNote','status','requestedBy','requestedByName','requestedAt','updatedAt'])
+        && request.resource.data.projectId is string
+        && request.resource.data.projectTitle is string && request.resource.data.projectTitle.size() <= 140
+        && request.resource.data.milestoneId is string
+        && request.resource.data.milestoneTitle is string && request.resource.data.milestoneTitle.size() > 0 && request.resource.data.milestoneTitle.size() <= 140
+        && request.resource.data.requestNote is string && request.resource.data.requestNote.size() > 0 && request.resource.data.requestNote.size() <= 1200
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.requestedByName is string && request.resource.data.requestedByName.size() <= 120
+        && request.resource.data.requestedAt is timestamp && request.resource.data.updatedAt is timestamp
+        && isProjectManagerFor(request.resource.data.projectId)
+        && exists(/databases/$(database)/documents/projectMilestones/$(request.resource.data.milestoneId))
+        && get(/databases/$(database)/documents/projectMilestones/$(request.resource.data.milestoneId)).data.projectId == request.resource.data.projectId
+        && get(/databases/$(database)/documents/projectMilestones/$(request.resource.data.milestoneId)).data.status == 'completed';
+      allow update: if resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decisionNote','reviewedBy','reviewedByName','reviewedAt','updatedAt'])
+        && request.resource.data.projectId == resource.data.projectId
+        && request.resource.data.milestoneId == resource.data.milestoneId
+        && request.resource.data.requestedBy == resource.data.requestedBy
+        && request.resource.data.requestedAt == resource.data.requestedAt
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.decisionNote is string && request.resource.data.decisionNote.size() > 0 && request.resource.data.decisionNote.size() <= 1200
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedByName is string && request.resource.data.reviewedByName.size() <= 120
+        && request.resource.data.reviewedAt is timestamp && request.resource.data.updatedAt is timestamp
+        && resource.data.requestedBy != request.auth.uid
+        && (isFounder() || isProjectDepartmentDirectorFor(resource.data.projectId));
+      allow delete: if false;
+    }
+
     match /projects/{projectId} {
       // Members may read projects that include them. Department Directors may
       // also read projects explicitly assigned to their own department.
