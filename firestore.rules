@@ -140,15 +140,19 @@ service cloud.firestore {
       allow delete: if isFounder();
     }
 
+    // Chat access includes approved organisation members and verified administrators.
+    // Room membership still restricts every private/group conversation.
+    function isChatEligibleMember() {
+      return isActiveAdmin() || isActiveMember();
+    }
+
     // MIG chat rooms: approved members can access the public General room,
     // while private/group rooms are visible only to their listed members.
     match /chatRooms/{roomId} {
-      allow get, list: if isFounder()
-        || (isActiveMember()
-          && (resource.data.type == 'public' || request.auth.uid in resource.data.members));
-      allow create: if isFounder()
-        || (isActiveMember()
-          && request.resource.data.type == 'direct'
+      allow get, list: if isChatEligibleMember()
+        && (resource.data.type == 'public' || request.auth.uid in resource.data.members);
+      allow create: if (isFounder() || isChatEligibleMember())
+        && request.resource.data.type == 'direct'
           && request.resource.data.members is list
           && request.resource.data.members.size() == 2
           && request.auth.uid in request.resource.data.members
@@ -156,8 +160,8 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[0]))
           && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[0])).data.status == 'active'
           && exists(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[1]))
-          && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[1])).data.status == 'active')
-        || (isActiveMember()
+          && get(/databases/$(database)/documents/userProfiles/$(request.resource.data.members[1])).data.status == 'active'
+        || (isFounder() || isChatEligibleMember())
           && request.resource.data.type == 'group'
           && request.resource.data.members is list
           && request.resource.data.members.size() >= 2
@@ -170,10 +174,10 @@ service cloud.firestore {
       
       match /messages/{messageId} {
         function canAccessRoom() {
-          return isFounder() || (isActiveMember()
+          return isChatEligibleMember()
             && exists(/databases/$(database)/documents/chatRooms/$(roomId))
             && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
-              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members));
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
         }
         allow get, list: if canAccessRoom();
         allow create: if canAccessRoom()
