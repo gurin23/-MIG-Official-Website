@@ -115,3 +115,23 @@ The department register now supports structured operating information in additio
 - Editing loads the canonical department record first, with the public directory as a compatibility fallback.
 
 Department records remain distinct from access control. This work does not appoint a Director, change member roles, grant platform permissions, or alter Firestore security rules. Leadership appointments and membership authority continue through their existing Founder-controlled workflows.
+
+
+## Phase 6 — Department staff allocation and reporting
+
+### Staff allocation
+- Active Administrators can assign ordinary active members to an active department through a trusted callable workflow.
+- The assignment operation changes only the member's department reference; it does not grant a role or administrator access.
+- Only the Founder can change the department scope of an existing Department Director.
+- The callable returns a limited member directory and does not expose personal email addresses or private profile fields.
+- Department changes are written to the existing membership audit log.
+
+### Department reporting
+- Department Directors can submit periodic reports covering objectives, completed work, pending work, blockers and support required.
+- Reports are stamped with the Director's verified profile and department by the trusted backend; the browser cannot choose another department or submit as another member.
+- Directors can read reports only for their assigned department. The Founder can read reports across the organisation.
+- Reports are append-only in this phase; edits and deletion are not exposed.
+- Firestore rules enforce the same department boundary independently of the user interface.
+
+### Scope boundary
+This release adds staff-to-department allocation and read-only department oversight reporting. It does not yet connect formal leadership appointment amendments/revocations to platform role changes, nor does it give Directors authority to alter project ownership, task assignments or staff roles.
