@@ -4092,7 +4092,7 @@ $("chatRoomList").addEventListener("click", async event => {
       ? (roomData.exists() ? {id:roomId,...roomData.data()} : null)
       : roomData;
     if (!resolvedRoom) throw new Error("This conversation no longer exists or is unavailable to your account.");
-    if (resolvedRoom.type !== "public" && !Array.isArray(resolvedRoom.members).includes(auth.currentUser.uid)) {
+    if (resolvedRoom.type !== "public" && (!Array.isArray(resolvedRoom.members) || !resolvedRoom.members.includes(auth.currentUser.uid))) {
       throw new Error("You are not a participant in this conversation.");
     }
     await openChatRoom(roomId, resolvedRoom);
