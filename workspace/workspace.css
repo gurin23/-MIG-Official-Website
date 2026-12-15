@@ -843,6 +843,18 @@ html{scroll-padding-top:24px}
 @media(max-width:680px){.workhub-columns{grid-template-columns:1fr}.workhub-toolbar{align-items:flex-start;flex-direction:column}.workhub-metric{padding:13px}.workhub-metric strong{font-size:23px}}
 
 
+/* Project delivery workbench: milestones and risk registers */
+.project-delivery-registers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.project-delivery-registers>section{min-width:0;padding:14px;border:1px solid var(--mig-line);border-radius:12px;background:var(--mig-surface)}
+.project-delivery-registers h3{margin:0 0 10px;font-size:14px}
+.project-delivery-registers h4{margin:0 0 7px;font-size:13px}
+.project-delivery-registers .module-form{display:grid;gap:9px;margin-bottom:12px}
+.project-delivery-registers label{display:grid;gap:5px;font-size:11px;color:var(--mig-muted)}
+.project-delivery-registers input,.project-delivery-registers select,.project-delivery-registers textarea{width:100%;min-width:0;padding:9px;border:1px solid var(--mig-line);border-radius:8px;background:#0e0b16;color:var(--mig-text);font:inherit}
+.project-delivery-registers .operation-card{padding:12px;margin-bottom:8px}
+.project-delivery-registers .operation-card>label{margin-top:10px}
+@media(max-width:680px){.project-delivery-registers{grid-template-columns:1fr}}
+
 /* Founder Organisation Chart — verified leadership reporting tree */
 .reporting-tree{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .reporting-tree ul{list-style:none;margin:10px 0 0 18px;padding:0 0 0 16px;border-left:1px solid var(--mig-line);display:grid;gap:10px}
