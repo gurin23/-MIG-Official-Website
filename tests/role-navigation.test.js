@@ -57,24 +57,11 @@ test("page-specific workflow steps render as a separate section", () => {
 });
 
 
-test("each generated operational destination receives its own page workbench identity", () => {
-  assert.match(source, /const pageBlueprint = \{ key: currentRole \+ ":" \+ name/);
-  assert.match(source, /data-page-blueprint=/);
-  assert.match(source, /\(pageExperience \? "" : pageBlueprintPanel\)/);
-  assert.match(source, /role-page-blueprint-grid/);
-});
-
-test("pages with dedicated experiences do not repeat generic workbench panels", () => {
-  assert.match(source, /\(pageExperience \? "" : pageBlueprintPanel\)/);
-  assert.match(source, /pageExperience \? "" : '<section class="surface role-workbench-intro"/);
-  assert.match(source, /pageExperience \? "" : '<section class="surface role-workbench-boundary"/);
-});
-
-test("page workbench distinguishes purpose, live capability and access boundary", () => {
-  assert.match(source, /PAGE PURPOSE/);
-  assert.match(source, /LIVE CAPABILITY/);
-  assert.match(source, /ACCESS BOUNDARY/);
-  assert.match(source, /pageBlueprint\.status/);
+test("generated role pages do not append repetitive generic blueprint and intro panels", () => {
+  assert.match(source, /const pageBlueprintPanel =/);
+  assert.match(source, /relatedLinks \+\s*'' \+/);
+  assert.doesNotMatch(source, /\(pageExperience \? "" : pageBlueprintPanel\)/);
+  assert.doesNotMatch(source, /pageExperience \? "" : '<section class="surface role-workbench-intro"/);
 });
 
 test("Department Director member directory uses a trusted department-scoped callable", () => {
@@ -137,4 +124,13 @@ test("navigation rejects stale role-page content instead of only changing the to
   assert.match(source, /target\.remove\(\);\s*target = ensureRolePageView\(name\)/);
   assert.match(source, /target\.classList\.add\("view","active"\)/);
   assert.match(source, /data-current-view/);
+});
+
+test("workspace shell uses the refreshed responsive application layout", () => {
+  const css = readFileSync(new URL("../workspace/workspace.css", import.meta.url), "utf8");
+  assert.match(css, /MIG Workspace Architecture Refresh/);
+  assert.match(css, /grid-template-columns:276px minmax\(0,1fr\)/);
+  assert.match(css, /\.nav-list,\.founder-nav-list/);
+  assert.match(css, /@media\(max-width:680px\)/);
+  assert.match(workspaceHtml, /workspace\.css\?v=20261215-architecture-refresh-1/);
 });
