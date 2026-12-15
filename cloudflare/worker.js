@@ -917,6 +917,9 @@ async function manageLeadershipAppointment(actor, data, env) {
   let after;
   let updateFields;
   let updateMask;
+  let profileUpdate = null;
+  const grantsDirectorAccess = readBoolean(fields, "grantsDirectorAccess");
+  const memberFields = member.fields || {};
 
   if (action === "revoke") {
     const reason = typeof data.reason === "string" ? data.reason.trim() : "";
@@ -933,6 +936,30 @@ async function manageLeadershipAppointment(actor, data, env) {
       updatedAt: timestampValue(now)
     };
     updateMask = ["status", "revokedAt", "revokedBy", "revocationReason", "updatedBy", "updatedAt"];
+    if (grantsDirectorAccess) {
+      const currentDepartmentId = readNullableString(memberFields, "departmentId");
+      const appointmentDepartmentId = readNullableString(fields, "departmentId");
+      const previousRole = readString(fields, "previousRole");
+      const previousDepartmentId = readNullableString(fields, "previousDepartmentId");
+      if (readString(memberFields, "role") !== "department_director" || currentDepartmentId !== appointmentDepartmentId) {
+        throw fail("director_profile_changed", "The member's Director role or department has changed since appointment. Resolve the profile mismatch before revoking this appointment.", 409);
+      }
+      if (!["project_manager", "employee", "hr_manager", "finance_manager", "viewer"].includes(previousRole)) {
+        throw fail("previous_role_unavailable", "The original membership role is missing or invalid. The appointment was not revoked.", 409);
+      }
+      profileUpdate = {
+        update: {
+          name: memberName,
+          fields: {
+            role: stringValue(previousRole),
+            departmentId: previousDepartmentId ? stringValue(previousDepartmentId) : { nullValue: null },
+            reviewedBy: stringValue(actor.uid),
+            updatedAt: timestampValue(now)
+          }
+        },
+        updateMask: { fieldPaths: ["role", "departmentId", "reviewedBy", "updatedAt"] }
+      };
+    }
   } else {
     const title = typeof data.title === "string" ? data.title.trim() : "";
     const summary = typeof data.summary === "string" ? data.summary.trim() : "";
@@ -956,6 +983,30 @@ async function manageLeadershipAppointment(actor, data, env) {
     }
     if (departmentId && (!department || department.fields.active?.booleanValue === false)) {
       throw fail("invalid_department", "Select a current department.");
+    }
+    if (grantsDirectorAccess) {
+      const currentDepartmentId = readNullableString(memberFields, "departmentId");
+      if (readString(memberFields, "role") !== "department_director" || currentDepartmentId !== readNullableString(fields, "departmentId")) {
+        throw fail("director_profile_changed", "The member's Director role or department has changed since appointment. Resolve the profile mismatch before amending this appointment.", 409);
+      }
+      if (!departmentId) throw fail("invalid_department", "A Director appointment must remain assigned to a department.");
+      if (departmentId !== currentDepartmentId) {
+        const directorRows = await queryActiveDepartmentDirectors(token, transaction);
+        if (directorRows.some(row => row.uid !== memberUid && readNullableString(row.fields, "departmentId") === departmentId)) {
+          throw fail("department_director_exists", "The selected department already has an active Department Director.");
+        }
+        profileUpdate = {
+          update: {
+            name: memberName,
+            fields: {
+              departmentId: stringValue(departmentId),
+              reviewedBy: stringValue(actor.uid),
+              updatedAt: timestampValue(now)
+            }
+          },
+          updateMask: { fieldPaths: ["departmentId", "reviewedBy", "updatedAt"] }
+        };
+      }
     }
     if (businessUnitId && (!businessUnit || readString(businessUnit.fields || {}, "status") === "closed")) {
       throw fail("invalid_business_unit", "Select a current business unit.");
@@ -1003,32 +1054,31 @@ async function manageLeadershipAppointment(actor, data, env) {
 
   const auditAction = action === "amend" ? "leadership.appointment_amended" : "leadership.appointment_revoked";
   const auditName = docName("auditLogs", crypto.randomUUID());
-  await firestoreRequest(":commit", token, {
-    transaction,
-    writes: [
-      {
-        update: { name: recordName, fields: updateFields },
-        updateMask: { fieldPaths: updateMask }
+  const writes = [
+    {
+      update: { name: recordName, fields: updateFields },
+      updateMask: { fieldPaths: updateMask }
+    },
+    ...(profileUpdate ? [profileUpdate] : []),
+    {
+      update: {
+        name: auditName,
+        fields: {
+          actorUid: stringValue(actor.uid),
+          targetUid: stringValue(memberUid),
+          targetType: stringValue("leadership_appointment"),
+          targetId: stringValue(id),
+          action: stringValue(auditAction),
+          before: mapValue(before),
+          after: mapValue(after),
+          ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
+          createdAt: timestampValue(now)
+        }
       },
-      {
-        update: {
-          name: auditName,
-          fields: {
-            actorUid: stringValue(actor.uid),
-            targetUid: stringValue(memberUid),
-            targetType: stringValue("leadership_appointment"),
-            targetId: stringValue(id),
-            action: stringValue(auditAction),
-            before: mapValue(before),
-            after: mapValue(after),
-            ...(action === "revoke" ? { reason: stringValue(String(data.reason).trim()) } : {}),
-            createdAt: timestampValue(now)
-          }
-        },
-        currentDocument: { exists: false }
-      }
-    ]
-  });
+      currentDocument: { exists: false }
+    }
+  ];
+  await firestoreRequest(":commit", token, { transaction, writes });
   return { ok: true, action, id, memberUid };
 }
 
