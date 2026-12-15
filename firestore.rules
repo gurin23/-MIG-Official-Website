@@ -290,7 +290,7 @@ service cloud.firestore {
       // Founder/Administrator creation remains compatible with existing organisation-wide tasks.
       allow create: if (
           isActiveAdmin()
-          && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','priority'])
+          && request.resource.data.keys().hasAll(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
           && request.resource.data.keys().hasOnly(['title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','projectId','projectTitle','priority'])
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
@@ -307,14 +307,16 @@ service cloud.firestore {
               && request.resource.data.projectTitle.size() <= 140))
         ) || (
           request.resource.data.keys().hasAll(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
-          && request.resource.data.keys().hasOnly(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt'])
+          && request.resource.data.keys().hasOnly(['projectId','projectTitle','title','description','assigneeUid','assigneeUids','dueDate','status','createdBy','createdAt','updatedAt','priority'])
           && isProjectManagerFor(request.resource.data.projectId)
           && taskAssigneesBelongToProject(request.resource.data.projectId,request.resource.data.assigneeUids)
           && request.resource.data.projectTitle is string && request.resource.data.projectTitle.size() <= 140
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
           && request.resource.data.assigneeUid is string && request.resource.data.assigneeUid.size() <= 128
-          && request.resource.data.dueDate is string && request.resource.data.status == 'open'
+          && request.resource.data.dueDate is string
+          && (!('priority' in request.resource.data) || request.resource.data.priority in ['low','normal','high','urgent'])
+          && request.resource.data.status == 'open'
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
         );
