@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 const source = readFileSync(new URL("../workspace/app.js", import.meta.url), "utf8");
 const workspaceHtml = readFileSync(new URL("../workspace/index.html", import.meta.url), "utf8");
 const workerSource = readFileSync(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
-const functionsSource = readFileSync(new URL("../functions/index.js", import.meta.url), "utf8");
 const rulesSource = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 
 test("operational-role sidebar destinations use role-scoped page IDs", () => {
@@ -287,19 +286,19 @@ test("Administrators can manage ordinary department assignments through trusted 
   assert.match(source, /"department-assignments","Department Assignments"/);
   assert.match(source, /callMigCallable\("listDepartmentAssignments"\)/);
   assert.match(source, /callMigCallable\("updateMemberDepartment"/);
-  assert.match(functionsSource, /exports\.listDepartmentAssignments = onCall/);
-  assert.match(functionsSource, /exports\.updateMemberDepartment = onCall/);
-  assert.match(functionsSource, /requireOrganisationAdmin\(request\)/);
-  assert.match(functionsSource, /Only the Founder can change a Department Director's department assignment/);
+  assert.match(workerSource, /async function listDepartmentAssignments\(actor, env\)/);
+  assert.match(workerSource, /async function updateMemberDepartment\(actor, data, env\)/);
+  assert.match(workerSource, /requireOrganisationAdminMarker\(token, actor\)/);
+  assert.match(workerSource, /Only the Founder can change a Department Director's department assignment/);
 });
 
 test("Department Directors can submit and read only their own department reports", () => {
   assert.match(source, /"department-reports","Department Reports"/);
   assert.match(source, /callMigCallable\("submitDepartmentReport"/);
   assert.match(source, /callMigCallable\("listDepartmentReports"/);
-  assert.match(functionsSource, /exports\.submitDepartmentReport = onCall/);
-  assert.match(functionsSource, /exports\.listDepartmentReports = onCall/);
-  assert.match(functionsSource, /profile\.role !== "department_director"/);
+  assert.match(workerSource, /async function submitDepartmentReport\(actor, data, env\)/);
+  assert.match(workerSource, /async function listDepartmentReports\(actor, env\)/);
+  assert.match(workerSource, /async function directorProfile\(token, actor\)/);
   assert.match(rulesSource, /match \/departmentReports\/\{reportId\}/);
   assert.match(rulesSource, /isDepartmentDirectorFor\(resource\.data\.departmentId\)/);
   assert.match(rulesSource, /allow update, delete: if false/);
