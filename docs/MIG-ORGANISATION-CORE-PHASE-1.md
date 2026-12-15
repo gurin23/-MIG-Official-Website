@@ -56,3 +56,20 @@ The Founder workspace now includes a dedicated Leadership Directory.
 2. Add a first-class department-to-business-unit ownership field with migration and validation.
 3. Add approval requests with explicit submitter, reviewer, decision, timestamps and audit history.
 4. Add a visual reporting tree based only on verified, current appointment records.
+
+
+## Phase 3 — Verified leadership reporting tree
+
+The Founder Organisation Chart now includes a visual reporting tree built from the Leadership Directory.
+
+### Inclusion rules
+- Only records in the leadership_directory section with appointmentType: formal_leadership and status: active are considered.
+- The appointed member must still have an active userProfiles record.
+- A reporting edge is nested only when the manager also has a current formal appointment in the register.
+- If a manager is an active member but has no current formal appointment, the app shows the reporting reference without inventing a manager node.
+- Legacy or incomplete cycles are surfaced separately with a warning instead of being silently presented as a valid hierarchy.
+
+### Security and scope
+- The reporting tree is read-only and Founder-only, using the same records and profile access already used by the Founder Organisation Chart.
+- It does not create or modify appointments, profiles, application roles, administrator markers or Firestore permissions.
+- The tree is a visual view of recorded governance metadata, not an access-control hierarchy.
