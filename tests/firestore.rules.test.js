@@ -178,6 +178,11 @@ beforeEach(async () => {
       note: "Initial implementation is underway", createdBy: MEMBER_UID,
       createdByName: "Member", createdAt: new Date()
     });
+    await adminSetDoc(adminDoc(db, "taskUpdates", "pm-existing-update"), {
+      taskId: "pm-existing-task", projectId: "pm-project", status: "in_progress",
+      note: "Initial implementation is underway", createdBy: MEMBER_UID,
+      createdByName: "Member", createdAt: new Date()
+    });
     await adminSetDoc(adminDoc(db, "tasks", "other-project-task"), {
       projectId: "private-project", projectTitle: "Private Project", title: "Private task", description: "",
       assigneeUid: OTHER_UID, assigneeUids: [OTHER_UID], dueDate: "2026-12-12", status: "open",
@@ -742,6 +747,46 @@ describe("MIG Firestore Stage 4 security rules", () => {
       projectId: "pm-project", projectTitle: "PM Project", title: "Unauthorised risk",
       description: "Should be denied", impact: "low", mitigation: "",
       status: "open", createdBy: OTHER_UID, createdAt: new Date(), updatedAt: new Date()
+    }));
+  });
+
+  it("records immutable task progress updates for assignees and exposes project history to authorised leads", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const outsiderDb = userDb(OTHER_UID, "other@example.test");
+    const pmDb = userDb(PROJECT_MANAGER_UID, PROJECT_MANAGER_EMAIL);
+    const directorDb = userDb("department-director-uid", "director@example.test");
+
+    await assertSucceeds(setDoc(doc(memberDb, "taskUpdates", "member-progress-update"), {
+      taskId: "assigned-task", status: "blocked", note: "Waiting for approved source material",
+      createdBy: MEMBER_UID, createdByName: "Member", createdAt: new Date()
+    }));
+    await assertSucceeds(getDoc(doc(memberDb, "taskUpdates", "member-progress-update")));
+    await assertFails(getDoc(doc(outsiderDb, "taskUpdates", "member-progress-update")));
+    await assertFails(updateDoc(doc(memberDb, "taskUpdates", "member-progress-update"), {
+      note: "Altered after submission"
+    }));
+    await assertFails(deleteDoc(doc(memberDb, "taskUpdates", "member-progress-update")));
+    await assertSucceeds(getDoc(doc(pmDb, "taskUpdates", "pm-existing-update")));
+    await assertSucceeds(getDoc(doc(directorDb, "taskUpdates", "pm-existing-update")));
+    await assertFails(setDoc(doc(outsiderDb, "taskUpdates", "foreign-progress-update"), {
+      taskId: "assigned-task", status: "completed", note: "Unauthorised update",
+      createdBy: OTHER_UID, createdByName: "Outsider", createdAt: new Date()
+    }));
+  });
+
+  it("accepts supported task priority values and rejects unknown values", async () => {
+    const adminDb = userDb(ADMIN_UID, ADMIN_EMAIL);
+    await assertSucceeds(setDoc(doc(adminDb, "tasks", "high-priority-task"), {
+      title: "Critical release review", description: "Review the release",
+      assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "2026-12-20",
+      priority: "high", status: "open", createdBy: ADMIN_UID,
+      createdAt: new Date(), updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(adminDb, "tasks", "invalid-priority-task"), {
+      title: "Invalid priority", description: "",
+      assigneeUid: MEMBER_UID, assigneeUids: [MEMBER_UID], dueDate: "",
+      priority: "critical", status: "open", createdBy: ADMIN_UID,
+      createdAt: new Date(), updatedAt: new Date()
     }));
   });
 
