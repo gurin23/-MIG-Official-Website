@@ -156,6 +156,64 @@ exports.listDepartmentMembers = onCall({ region: REGION, cors: ["https://modern-
   };
 });
 
+exports.submitDepartmentReport = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
+  const caller = requireUser(request);
+  const profileSnap = await db.collection("userProfiles").doc(caller.uid).get();
+  const profile = profileSnap.exists ? profileSnap.data() : null;
+  if (!profile || profile.status !== "active" || profile.role !== "department_director") {
+    throw new HttpsError("permission-denied", "Active Department Director access is required.");
+  }
+  const departmentId = String(profile.departmentId || "").trim();
+  if (!departmentId || departmentId.length > 128) throw new HttpsError("failed-precondition", "Your account does not have an assigned department.");
+  const departmentSnap = await db.collection("departments").doc(departmentId).get();
+  if (!departmentSnap.exists || departmentSnap.data().active === false) throw new HttpsError("failed-precondition", "Your assigned department is unavailable.");
+  const data = request.data || {};
+  const title = requiredString(data.title, "Report title", 120);
+  const reportingPeriod = requiredString(data.reportingPeriod, "Reporting period", 60);
+  const summary = requiredString(data.summary, "Executive summary", 3000);
+  const objectives = requiredString(data.objectives, "Objective progress", 2000);
+  const completedWork = requiredString(data.completedWork, "Completed work", 2000);
+  const pendingWork = requiredString(data.pendingWork, "Pending work", 2000);
+  const blockers = String(data.blockers || "").trim();
+  const supportNeeded = String(data.supportNeeded || "").trim();
+  if (blockers.length > 2000 || supportNeeded.length > 1500) throw new HttpsError("invalid-argument", "Blockers or support notes exceed the allowed length.");
+  const reportRef = db.collection("departmentReports").doc();
+  await reportRef.create({
+    departmentId,
+    departmentName: String(departmentSnap.data().name || departmentSnap.data().title || "Department").slice(0, 120),
+    submittedBy: caller.uid,
+    submittedByName: String(profile.displayName || "Department Director").slice(0, 120),
+    title, reportingPeriod, summary, objectives, completedWork, pendingWork, blockers, supportNeeded,
+    status: "submitted",
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { ok: true, reportId: reportRef.id };
+});
+
+exports.listDepartmentReports = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
+  const caller = requireUser(request);
+  const profileSnap = await db.collection("userProfiles").doc(caller.uid).get();
+  const profile = profileSnap.exists ? profileSnap.data() : null;
+  if (!profile || profile.status !== "active" || profile.role !== "department_director") {
+    throw new HttpsError("permission-denied", "Active Department Director access is required.");
+  }
+  const departmentId = String(profile.departmentId || "").trim();
+  if (!departmentId) throw new HttpsError("failed-precondition", "Your account does not have an assigned department.");
+  const snap = await db.collection("departmentReports").where("departmentId", "==", departmentId).limit(50).get();
+  const reports = snap.docs.map((doc) => {
+    const data = doc.data();
+    return {
+      id: doc.id, title: String(data.title || ""), reportingPeriod: String(data.reportingPeriod || ""),
+      summary: String(data.summary || ""), objectives: String(data.objectives || ""),
+      completedWork: String(data.completedWork || ""), pendingWork: String(data.pendingWork || ""),
+      blockers: String(data.blockers || ""), supportNeeded: String(data.supportNeeded || ""),
+      submittedByName: String(data.submittedByName || "Department Director"),
+      createdAt: data.createdAt && typeof data.createdAt.toMillis === "function" ? data.createdAt.toMillis() : null
+    };
+  }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return { departmentId, reports };
+});
+
 exports.listDepartmentTasks = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
   const caller = requireUser(request);
   const profileSnap = await db.collection("userProfiles").doc(caller.uid).get();
@@ -208,6 +266,24 @@ exports.listDepartmentTasks = onCall({ region: REGION, cors: ["https://modern-in
     departmentName: String(departmentSnap.data().name || departmentSnap.data().title || "Department").slice(0, 120),
     projectCount: projectIds.length,
     tasks
+  };
+});
+
+exports.listDepartmentAssignments = onCall({ region: REGION, cors: ["https://modern-innovation-group.web.app", "https://modern-innovation-group.firebaseapp.com"] }, async (request) => {
+  await requireOrganisationAdmin(request);
+  const [profileSnap, departmentSnap] = await Promise.all([
+    db.collection("userProfiles").limit(200).get(),
+    db.collection("departments").limit(100).get()
+  ]);
+  return {
+    members: profileSnap.docs.map((doc) => {
+      const data = doc.data();
+      return { uid: doc.id, displayName: String(data.displayName || "MIG member").slice(0, 120), role: String(data.role || "unassigned"), departmentId: String(data.departmentId || "") };
+    }).filter((member, index) => profileSnap.docs[index].data().status === "active")
+      .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    departments: departmentSnap.docs.map((doc) => ({ id: doc.id, name: String(doc.data().name || doc.data().title || doc.id), active: doc.data().active !== false }))
+      .filter((department) => department.active)
+      .sort((a, b) => a.name.localeCompare(b.name))
   };
 });
 
@@ -325,11 +401,14 @@ exports.updateMemberDepartment = onCall({ region: REGION, cors: ["https://modern
     await assertOrdinaryMemberTarget(tx, actor, uid, "Founder and administrator accounts are managed separately.");
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data().status !== "active") throw new HttpsError("failed-precondition", "Only active members can be assigned to a department.");
+    const before = snap.data();
+    if (before.role === "department_director" && actor.email !== FOUNDER_EMAIL) {
+      throw new HttpsError("permission-denied", "Only the Founder can change a Department Director's department assignment.");
+    }
     if (departmentId) {
       const deptSnap = await tx.get(db.collection("departments").doc(departmentId));
-      if (!deptSnap.exists) throw new HttpsError("invalid-argument", "The selected department does not exist.");
+      if (!deptSnap.exists || deptSnap.data().active === false) throw new HttpsError("invalid-argument", "The selected active department does not exist.");
     }
-    const before = snap.data();
     tx.update(ref, { departmentId, updatedAt: FieldValue.serverTimestamp(), reviewedBy: actor.uid });
     await writeAudit(tx, actor, uid, "member.department_changed", { departmentId: before.departmentId || null }, { departmentId });
   });

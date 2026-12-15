@@ -50,14 +50,14 @@ const ROLE_WORKSPACES = {
 const ROLE_NAVIGATION = {
   admin: [
     ["MY WORK", [["work-hub","My Work"]]],
-    ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["projects","Project Register"],["resources","Resource Library"]]],
+    ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["department-assignments","Department Assignments"],["projects","Project Register"],["resources","Resource Library"]]],
     ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
     ["MY WORK", [["work-hub","My Work"]]],
     ["DEPARTMENT", [["overview","Department Overview"],["department-information","Department Information"],["department-members","Department Members"]]],
-    ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["resources","Department Resources"]]],
+    ["DELIVERY", [["department-projects","Department Projects"],["department-tasks","Department Tasks"],["department-reports","Department Reports"],["resources","Department Resources"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   project_manager: [
@@ -88,7 +88,7 @@ const ROLE_NAVIGATION = {
     ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
   ]
 };
-const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
+const ROLE_NAV_ICONS = {"work-hub":"▦","organisation-overview":"◫","activity-monitor":"◷","members-directory":"◎","membership-approvals":"✓","role-management":"⚙","department-assignments":"⌘","departments":"⌘","task-monitoring":"▣","organisation-records":"▧","reports":"▤","audit-logs":"≡","department-information":"⌂","department-objectives":"◎","department-members":"◎","member-performance":"◷","team-directory":"◎","department-projects":"◇","create-project":"+","project-assignments":"◇","project-progress":"◷","department-tasks":"▣","department-reports":"▤","department-assignments":"⌘","task-assignments":"▣","calendar-meetings":"▦","resource-requests":"▤","department-reports":"▤","performance-analytics":"◷","submit-report":"↥","my-projects":"◇","project-details":"◇","project-team":"◎","responsibilities":"☷","task-board":"▣","create-task":"+","assign-tasks":"▣","task-progress":"◷","milestones":"◇","project-timeline":"▦","project-documents":"▧","risks-issues":"!","progress-reports":"▤","project-performance":"◷","workforce-overview":"◎","member-profiles":"◎","membership-records":"▧","applications":"＋","recruitment-pipeline":"⇢","interview-records":"▤","onboarding":"✓","training-development":"▤","performance-reviews":"◷","staff-development-plans":"▤","attendance-records":"▦","leave-requests":"▤","employee-concerns":"◎","workforce-reports":"▤","membership-statistics":"◷","financial-summary":"₦","organisation-budget":"₦","department-budgets":"₦","project-budgets":"₦","income-records":"₦","expenditure-records":"₦","transaction-register":"▤","budget-requests":"₦","expenditure-requests":"₦","pending-approvals":"✓","financial-forecasts":"◷","financial-planning":"▤","financial-controls":"⚙","financial-statements":"▤","monthly-reports":"▤","annual-reports":"▤","my-tasks":"▣","my-projects":"◇","my-deadlines":"▦","my-department":"⌂","department-announcements":"✦","meetings":"▦","learning-materials":"▤","notifications":"◉","sign-out":"↪",overview:"◫","my-workspace":"▦",profile:"◎",organisation:"⌘",projects:"◇",resources:"▤",operations:"▣",documents:"▧",announcements:"✦",chat:"◉",settings:"⚙"};
 
 const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
@@ -689,9 +689,24 @@ function ensureRolePageView(name) {
   view.dataset.rolePageKey = currentRole + ":" + name;
   view.setAttribute("aria-label", roleName + " — " + label);
 
+  if (currentRole === "admin" && name === "department-assignments") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">ORGANISATION · PEOPLE ALLOCATION</div><h1>Department Assignments</h1><p class="muted">Assign active MIG members to departments. This workflow changes department scope only; it does not grant or change roles or administrator privileges.</p></div>' +
+      '<section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Active member assignments</h2><button class="primary-link" type="button" data-refresh-department-assignments>Refresh register</button></div><div id="adminDepartmentAssignments" class="role-workbench-list"><div class="empty-state">Loading authorised assignment records…</div></div></section>';
+    host.append(view);
+    return view;
+  }
+
   if (currentRole === "department_director" && name === "department-members") {
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">DEPARTMENT LEADERSHIP · TEAM DIRECTORY</div><h1>Department Members</h1><p class="muted">A limited directory of active members assigned to your own department. Personal email addresses and private profile fields are not exposed.</p></div>' +
       '<section class="surface role-workbench-panel"><div class="role-workbench-panel-heading"><div><span class="eyebrow">YOUR ASSIGNED DEPARTMENT</span><h2 id="directorMembersDepartment">Loading department…</h2><p class="muted">Only active members in your assigned department are listed.</p></div><span class="role-workbench-count" id="directorMembersCount">—</span></div><div id="directorDepartmentMembers" class="role-workbench-list"><div class="empty-state">Loading department members…</div></div><button class="primary-link" type="button" data-refresh-department-members>Refresh directory</button></section>';
+    host.append(view);
+    return view;
+  }
+
+  if (currentRole === "department_director" && name === "department-reports") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">DEPARTMENT LEADERSHIP · PERFORMANCE & ACCOUNTABILITY</div><h1>Department Reports</h1><p class="muted">Submit periodic reports covering objectives, completed work, pending work, blockers and support required. Reports are visible only to your department and the Founder.</p></div>' +
+      '<form id="directorDepartmentReportForm" class="surface module-form"><h2>Prepare a department report</h2><label for="directorReportTitle">Report title</label><input id="directorReportTitle" name="title" maxlength="120" required placeholder="e.g. Engineering monthly report"><label for="directorReportPeriod">Reporting period</label><input id="directorReportPeriod" name="reportingPeriod" maxlength="60" required placeholder="e.g. December 2026"><label for="directorReportSummary">Executive summary</label><textarea id="directorReportSummary" name="summary" maxlength="3000" rows="3" required></textarea><label for="directorReportObjectives">Objective progress</label><textarea id="directorReportObjectives" name="objectives" maxlength="2000" rows="3" required></textarea><label for="directorReportCompleted">Completed work</label><textarea id="directorReportCompleted" name="completedWork" maxlength="2000" rows="3" required></textarea><label for="directorReportPending">Pending work and next steps</label><textarea id="directorReportPending" name="pendingWork" maxlength="2000" rows="3" required></textarea><label for="directorReportBlockers">Blockers and risks (optional)</label><textarea id="directorReportBlockers" name="blockers" maxlength="2000" rows="2"></textarea><label for="directorReportSupport">Support required (optional)</label><textarea id="directorReportSupport" name="supportNeeded" maxlength="1500" rows="2"></textarea><button class="primary-link" type="submit">Submit department report</button></form>' +
+      '<section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Submitted reports</h2><button class="primary-link" type="button" data-refresh-department-reports>Refresh reports</button></div><div id="directorDepartmentReports" class="role-workbench-list"><div class="empty-state">Loading department reports…</div></div></section>';
     host.append(view);
     return view;
   }
@@ -1189,6 +1204,88 @@ async function loadHRWorkforceOverview() {
   }
 }
 
+async function callMigCallable(name, data = {}) {
+  if (!auth?.currentUser) throw new Error("Sign in again before continuing.");
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch("https://europe-west1-modern-innovation-group.cloudfunctions.net/" + encodeURIComponent(name), {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ data })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.error) throw new Error(payload.error?.message || "The secure MIG workflow could not complete this request.");
+  return payload.result || {};
+}
+
+async function loadDepartmentAssignments() {
+  if (currentRole !== "admin" || !auth?.currentUser) return;
+  const target = $("adminDepartmentAssignments");
+  if (!target) return;
+  target.innerHTML = '<div class="empty-state">Loading active member assignments…</div>';
+  try {
+    const result = await callMigCallable("listDepartmentAssignments");
+    const departments = Array.isArray(result.departments) ? result.departments : [];
+    const members = Array.isArray(result.members) ? result.members : [];
+    const optionsFor = selected => '<option value="">Unassigned</option>' + departments.map(item => '<option value="' + escapeHtml(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escapeHtml(item.name) + '</option>').join("");
+    target.innerHTML = members.length ? members.map(member =>
+      '<form class="role-work-item department-assignment-form" data-department-assignment-uid="' + escapeHtml(member.uid) + '"><div><h3>' + escapeHtml(member.displayName) + '</h3><small>' + escapeHtml(String(member.role || "unassigned").replaceAll("_", " ")) + '</small></div><label>Department<select name="departmentId">' + optionsFor(member.departmentId) + '</select></label><button class="table-action" type="submit">Save assignment</button></form>'
+    ).join("") : '<div class="empty-state">No active members are available for assignment.</div>';
+  } catch (error) {
+    console.error("Department assignment register failed:", error);
+    target.innerHTML = '<div class="empty-state"><h3>Assignments unavailable</h3><p>' + escapeHtml(error.message || "Check Administrator access.") + '</p></div>';
+  }
+}
+
+async function saveDepartmentAssignment(form) {
+  if (currentRole !== "admin" || !form?.dataset.departmentAssignmentUid) return;
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    await callMigCallable("updateMemberDepartment", { uid: form.dataset.departmentAssignmentUid, departmentId: String(new FormData(form).get("departmentId") || "") });
+    showMessage("Department assignment saved. The member's role and administrator access were not changed.");
+    await loadDepartmentAssignments();
+  } catch (error) {
+    console.error("Department assignment update failed:", error);
+    showMessage(error.message || "Department assignment could not be saved.");
+  } finally { if (button) button.disabled = false; }
+}
+
+async function loadDepartmentReports() {
+  if (currentRole !== "department_director" || !auth?.currentUser) return;
+  const target = $("directorDepartmentReports");
+  if (!target) return;
+  target.innerHTML = '<div class="empty-state">Loading submitted reports…</div>';
+  try {
+    const result = await callMigCallable("listDepartmentReports");
+    const reports = Array.isArray(result.reports) ? result.reports : [];
+    target.innerHTML = reports.length ? reports.map(report =>
+      '<article class="role-work-item"><div><h3>' + escapeHtml(report.title || "Department report") + '</h3><small>' + escapeHtml(report.reportingPeriod || "Period not specified") + ' · Submitted by ' + escapeHtml(report.submittedByName || "Department Director") + '</small><p><strong>Summary:</strong> ' + escapeHtml(report.summary || "") + '</p><p><strong>Objectives:</strong> ' + escapeHtml(report.objectives || "") + '</p><p><strong>Completed:</strong> ' + escapeHtml(report.completedWork || "") + '</p><p><strong>Pending:</strong> ' + escapeHtml(report.pendingWork || "") + '</p>' + (report.blockers ? '<p><strong>Blockers:</strong> ' + escapeHtml(report.blockers) + '</p>' : '') + (report.supportNeeded ? '<p><strong>Support required:</strong> ' + escapeHtml(report.supportNeeded) + '</p>' : '') + '</div></article>'
+    ).join("") : '<div class="empty-state"><h3>No reports submitted yet</h3><p>Submit the first report using the form above.</p></div>';
+  } catch (error) {
+    console.error("Department reports unavailable:", error);
+    target.innerHTML = '<div class="empty-state"><h3>Reports unavailable</h3><p>' + escapeHtml(error.message || "Check your Department Director access.") + '</p></div>';
+  }
+}
+
+async function submitDepartmentReport(event) {
+  event.preventDefault();
+  if (currentRole !== "department_director") return;
+  const form = event.target;
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  const data = new FormData(form);
+  const report = Object.fromEntries(["title","reportingPeriod","summary","objectives","completedWork","pendingWork","blockers","supportNeeded"].map(key => [key, String(data.get(key) || "").trim()]));
+  try {
+    await callMigCallable("submitDepartmentReport", report);
+    form.reset();
+    showMessage("Department report submitted to the restricted reporting register.");
+    await loadDepartmentReports();
+  } catch (error) {
+    console.error("Department report submission failed:", error);
+    showMessage(error.message || "The report could not be submitted.");
+  } finally { if (button) button.disabled = false; }
+}
+
 async function loadDepartmentMembers() {
   if (currentRole !== "department_director" || !auth?.currentUser) return;
   const target = $("directorDepartmentMembers");
@@ -1515,6 +1612,8 @@ function setView(name) {
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
   if (currentRole === "department_director" && name === "department-tasks") loadDepartmentTasks();
+  if (currentRole === "department_director" && name === "department-reports") loadDepartmentReports();
+  if (currentRole === "admin" && name === "department-assignments") loadDepartmentAssignments();
   if (name === "projects") loadProjects();
   if ((name === "organisation" || name === "departments") && (isFounder || isOrgAdmin)) loadDepartments();
   if (currentRole === "hr_manager" && ["overview","workforce-overview"].includes(name)) loadHRWorkforceOverview();
@@ -3583,6 +3682,15 @@ async function handleSignOut() {
 $("signOutSidebar")?.addEventListener("click", handleSignOut);
 $("signOutHeader")?.addEventListener("click", handleSignOut);
 $("signOutSuspended")?.addEventListener("click", handleSignOut);
+document.addEventListener("submit", event => {
+  const assignment = event.target.closest("[data-department-assignment-uid]");
+  if (assignment) { event.preventDefault(); saveDepartmentAssignment(assignment); return; }
+  if (event.target?.id === "directorDepartmentReportForm") submitDepartmentReport(event);
+});
+document.addEventListener("click", event => {
+  if (event.target.closest("[data-refresh-department-assignments]")) loadDepartmentAssignments();
+  if (event.target.closest("[data-refresh-department-reports]")) loadDepartmentReports();
+});
 document.addEventListener("submit",event=>{
   const form=event.target.closest("[data-founder-record-form]");
   if(!form)return;

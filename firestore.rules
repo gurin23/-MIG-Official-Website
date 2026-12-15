@@ -466,6 +466,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Department reports are written only by the trusted callable backend.
+    // A Director can read reports for their assigned department; the Founder
+    // can read the organisation-wide register.
+    match /departmentReports/{reportId} {
+      allow get, list: if isFounder()
+        || isDepartmentDirectorFor(resource.data.departmentId);
+      allow create, update, delete: if false;
+    }
+
     // Subsidiary register is Founder-only until scoped manager permissions exist.
     match /subsidiaries/{subsidiaryId} {
       allow get, list: if isFounder();
