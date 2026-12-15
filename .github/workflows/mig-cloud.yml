@@ -1,0 +1,35 @@
+name: MIG Cloud Foundation
+
+on:
+  pull_request:
+    paths:
+      - "mig-cloud/**"
+      - ".github/workflows/mig-cloud.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mig-cloud/**"
+      - ".github/workflows/mig-cloud.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mig-cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Check server syntax
+        run: node --check src/server.mjs
+      - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://mig_app:local-ci-placeholder@localhost:5432/mig_cloud?schema=public
+        run: npx prisma validate

@@ -1,0 +1,26 @@
+{
+  "name": "mig-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent backend foundation for Modern Innovation Group",
+  "engines": { "node": ">=22 <25" },
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "start": "node src/server.mjs",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "prisma": "^6.19.0",
+    "zod": "^3.24.2"
+  }
+}
