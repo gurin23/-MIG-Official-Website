@@ -205,3 +205,16 @@ test("Leadership register validates active members, reporting loops and current 
   assert.match(source, /getDoc\(doc\(db,"subsidiaries",businessUnitId\)\)/);
   assert.match(source, /Platform permissions were not changed/);
 });
+
+
+test("Founder Organisation Chart renders a reporting tree from current verified appointments only", () => {
+  assert.match(source, /id="orgChartReportingTree"/);
+  assert.match(source, /where\("section","==","leadership_directory"\)/);
+  assert.match(source, /row\.status==="active" && row\.appointmentType==="formal_leadership"/);
+  assert.match(source, /activeProfileByUid\.has\(row\.memberUid\)/);
+  assert.match(source, /const appointmentByUid = new Map\(appointmentRows\.map/);
+  assert.match(source, /const renderAppointmentNode = \(row,path=new Set\(\)\)/);
+  assert.match(source, /Reporting cycle detected/);
+  assert.match(source, /legacy or incomplete reporting cycle/);
+  assert.match(source, /No active formal appointments are available for the reporting tree/);
+});

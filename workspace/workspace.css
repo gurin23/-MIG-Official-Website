@@ -841,3 +841,15 @@ html{scroll-padding-top:24px}
 .workhub-quicklinks button:hover{border-color:#8050bb}
 @media(max-width:850px){.workhub-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.workhub-columns{grid-template-columns:1fr}.workhub-toolbar{align-items:flex-start;flex-direction:column}.workhub-metric{padding:13px}.workhub-metric strong{font-size:23px}}
+
+
+/* Founder Organisation Chart — verified leadership reporting tree */
+.reporting-tree{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.reporting-tree ul{list-style:none;margin:10px 0 0 18px;padding:0 0 0 16px;border-left:1px solid var(--mig-line);display:grid;gap:10px}
+.reporting-tree-node,.reporting-tree-orphan{min-width:0}
+.reporting-tree-node>.role-work-item{border-left:3px solid var(--mig-accent,#8050bb)}
+.reporting-tree-node .role-work-item h3{margin-bottom:5px}
+.reporting-tree-node .role-work-item strong{display:block;font-size:12px;margin-bottom:5px}
+.reporting-tree-node .role-work-item p{overflow-wrap:anywhere}
+.reporting-tree-orphan{padding:10px;border:1px dashed var(--mig-line);border-radius:12px}
+.reporting-tree-orphan>p{font-size:11px;margin:0 0 8px}
