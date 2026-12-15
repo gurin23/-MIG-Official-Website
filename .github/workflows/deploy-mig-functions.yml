@@ -1,4 +1,4 @@
-name: Deploy MIG Cloud Functions
+name: Validate MIG Cloud Functions (Spark-safe)
 
 on:
   push:
@@ -13,12 +13,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: mig-cloud-functions
-  cancel-in-progress: false
+  group: mig-cloud-functions-validation
+  cancel-in-progress: true
 
 jobs:
-  deploy:
-    name: Validate and deploy trusted MIG functions
+  validate:
+    name: Install and validate trusted MIG functions source
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -31,19 +31,14 @@ jobs:
 
       - name: Install function dependencies
         working-directory: functions
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Check function syntax
         working-directory: functions
         run: npm run lint
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIG }}
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-
-      - name: Deploy MIG Cloud Functions
-        run: firebase deploy --only functions --project modern-innovation-group --non-interactive
+      - name: Confirm deployment is intentionally disabled on Spark
+        run: |
+          echo "Validation passed. No Firebase deployment was attempted."
+          echo "Cloud Functions deployment is intentionally disabled while MIG remains on Firebase Spark."
+          echo "Use a Spark-compatible backend design for production operations; do not enable paid billing automatically."
