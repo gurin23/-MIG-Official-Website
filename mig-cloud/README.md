@@ -1,49 +1,52 @@
-# MIG Cloud — Member authentication preview
+# MIG Cloud — Firebase Authentication integration preview
 
-Independent backend for Modern Innovation Group. This increment adds a pending membership application flow, secure password hashing, server-side sessions, role-scoped approval and audit records. It does **not** replace the live Firebase website yet.
+MIG Cloud is the backend for Modern Innovation Group. Firebase Authentication handles identity and sign-in; MIG Cloud verifies Firebase ID tokens and PostgreSQL controls membership status, roles, approvals and audit records.
 
 ## Requirements
 - Windows 11
 - Docker Desktop with WSL 2
-- Node.js 22 LTS for local development
+- Node.js 22–24
+- A Firebase Admin service identity for the project \`modern-innovation-group\`
 
-## Start locally
-1. Copy `.env.example` to `.env`.
-2. Generate a strong random database password and set it in `.env`. Never commit `.env`.
-3. From this directory:
-   ```powershell
-   docker compose up -d --build
-   docker compose exec api npx prisma migrate deploy
-   ```
-4. Confirm `/health/live`, `/health/ready`, and `/api/v1/system` respond on localhost.
+## Configure locally
+1. Copy \`.env.example\` to \`.env\` and set the database password.
+2. Set \`FIREBASE_PROJECT_ID=modern-innovation-group\`.
+3. Configure Application Default Credentials for Firebase Admin. In Docker, mount the service-account file read-only and set \`GOOGLE_APPLICATION_CREDENTIALS\` to its container path. Never commit the JSON key, place it in the image, or paste it into chat.
+4. Keep the API bound to \`127.0.0.1:4000\`; do not expose the port publicly or configure router port forwarding.
 
-## One-time Founder bootstrap
-Only after the database is running and the migration is applied, set these variables in the current PowerShell session:
-```powershell
-$env:MIG_BOOTSTRAP_EMAIL="your-founder-email"
-$env:MIG_BOOTSTRAP_NAME="Founder name"
-$env:MIG_BOOTSTRAP_PASSWORD="a-unique-password-of-at-least-12-characters"
+## Start and migrate
+From the \`mig-cloud\` directory:
+\`\`\`powershell
+docker compose up -d --build
+docker compose exec api npx prisma migrate deploy
+docker compose exec api npx prisma generate
+\`\`\`
+Check \`/health/live\`, \`/health/ready\`, and \`/api/v1/system\` on localhost.
+
+## One-time Founder identity bootstrap
+The Founder must first have a Firebase account with a verified email. Set the UID from the Firebase Console (do not share it in chat):
+\`\`\`powershell
+$env:MIG_BOOTSTRAP_FIREBASE_UID="YOUR_FIREBASE_UID"
+$env:MIG_BOOTSTRAP_NAME="Founder display name"
 npm run admin:bootstrap
-Remove-Item Env:MIG_BOOTSTRAP_PASSWORD
-Remove-Item Env:MIG_BOOTSTRAP_EMAIL
+Remove-Item Env:MIG_BOOTSTRAP_FIREBASE_UID
 Remove-Item Env:MIG_BOOTSTRAP_NAME
-```
-The script refuses to create a second Founder or overwrite an existing account. Do not put bootstrap credentials in GitHub, source files, screenshots, or chat messages.
+\`\`\`
+The script validates the identity through Firebase Admin, refuses to replace a different Founder, and links only the explicitly supplied Firebase UID. Do not bootstrap from an email match alone.
 
-## API preview
-- `POST /api/v1/auth/register`: creates a PENDING application; never assigns privileged roles.
-- `POST /api/v1/auth/login`: creates an HttpOnly session cookie only for ACTIVE accounts.
-- `GET /api/v1/auth/me`: returns the current authenticated account.
-- `POST /api/v1/auth/logout`: revokes the current session.
-- `GET /api/v1/admin/membership-applications`: Founder/Administrator only.
-- `PATCH /api/v1/admin/membership-applications/:id`: approve or reject; approval may assign only Department Director, Project Manager, Employee, HR Manager, Finance Manager or Viewer.
+## API
+All authenticated requests use \`Authorization: Bearer <Firebase ID token>\`.
+- \`POST /api/v1/auth/register\`: submits a PENDING application for the verified Firebase identity. Body fields: \`fullName\`, \`joinReason\`, \`preferredDepartment\`, \`skills\`, \`availability\`.
+- \`GET /api/v1/auth/me\`: returns the MIG membership record and its status.
+- \`POST /api/v1/auth/logout\`: identity confirmation endpoint; the browser must call Firebase client \`signOut()\` to sign out.
+- \`GET /api/v1/admin/membership-applications\`: Founder/Administrator only.
+- \`PATCH /api/v1/admin/membership-applications/:id\`: approve or reject; approval may assign only Department Director, Project Manager, Employee, HR Manager, Finance Manager or Viewer.
 
-Passwords are hashed with bcrypt. Raw session tokens are never stored; only SHA-256 hashes are persisted. Sessions are revocable and expire after seven days. Browser sessions use HttpOnly cookies. Production requires HTTPS and the exact website origin in `CORS_ORIGINS`.
+Firebase verifies credentials and token validity. PostgreSQL is authoritative for MIG roles and account status. A valid Firebase login does not grant MIG membership or administrative privileges. Email-only matching never grants a role.
 
-## Important release gates
-- This API is still local-only. Do not expose port 4000 or configure router port forwarding.
-- Do not switch the live website to this API until Docker runtime tests, registration/login/approval end-to-end tests, backup/restore checks and HTTPS tunnel configuration pass.
-- The existing Firebase authentication and data remain unchanged during this preview. Existing Firebase accounts are not automatically migrated; a deliberate password-reset/account-linking plan is required.
-- Email verification and password reset delivery are not implemented yet. Do not treat a submitted email address as verified.
-- Do not collect unnecessary personal information from applicants. Limit application access to authorised MIG administrators.
-- Back up the database before applying production migrations.
+## Release gates
+- This is a preview, not a production cutover.
+- Existing Firebase Auth users are not automatically provisioned or granted roles. Use explicit UID linking and review every privileged account.
+- Existing password hashes and session rows are retained for rollback/audit, but the new API does not accept legacy password sessions.
+- Do not switch the live website to this API until frontend integration, Firebase token verification, authorization tests, backup/restore, monitoring and HTTPS tunnel checks pass.
+- Keep the live Firebase website unchanged until those gates are complete.
