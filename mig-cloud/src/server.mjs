@@ -74,10 +74,19 @@ function clearSessionCookie(res) {
   res.setHeader("Set-Cookie", `${cookieName}=; HttpOnly; Path=/; Max-Age=0${secure}`);
 }
 function requireAllowedOrigin(req, res, next) {
+  const safeMethods = ["GET", "HEAD", "OPTIONS"];
+  if (safeMethods.includes(req.method)) return next();
+
   const origin = req.get("origin");
-  if (origin && !allowedOrigins.includes(origin)) {
-    return res.status(403).json({ error: { code: "ORIGIN_NOT_ALLOWED", message: "This website origin is not allowed." } });
+  if (!origin || !allowedOrigins.includes(origin)) {
+    return res.status(403).json({
+      error: {
+        code: "ORIGIN_NOT_ALLOWED",
+        message: "A valid, approved website origin is required for this request."
+      }
+    });
   }
+
   next();
 }
 app.use("/api/v1", requireAllowedOrigin);
@@ -217,26 +226,58 @@ const decisionSchema = z.object({
 app.patch("/api/v1/admin/membership-applications/:id", authenticate, requireAdministrator, async (req, res, next) => {
   const parsed = decisionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: { code: "INVALID_DECISION", message: "Choose APPROVE or REJECT and, when approving, a permitted member role." } });
-  try {
-    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
-    if (!target || target.status !== "PENDING") return res.status(404).json({ error: { code: "APPLICATION_NOT_FOUND", message: "This pending application was not found." } });
-    if (parsed.data.decision === "APPROVE" && !parsed.data.role) {
-      return res.status(400).json({ error: { code: "ROLE_REQUIRED", message: "Choose a member role before approving." } });
-    }
-    const updated = await prisma.user.update({
-      where: { id: target.id },
-      data: parsed.data.decision === "APPROVE"
-        ? { status: "ACTIVE", role: parsed.data.role, approvedAt: new Date(), approvedById: req.auth.user.id }
-        : { status: "DISABLED", approvedAt: new Date(), approvedById: req.auth.user.id },
-      select: { id: true, email: true, displayName: true, status: true, role: true }
-    });
-    await prisma.auditLog.create({
-      data: { actorId: req.auth.user.id, action: parsed.data.decision === "APPROVE" ? "MEMBERSHIP_APPLICATION_APPROVED" : "MEMBERSHIP_APPLICATION_REJECTED", entityType: "USER", entityId: target.id, metadata: { role: updated.role } }
-    });
-    res.json({ user: updated });
-  } catch (error) { next(error); }
-});
 
+  if (parsed.data.decision === "APPROVE" && !parsed.data.role) {
+    return res.status(400).json({ error: { code: "ROLE_REQUIRED", message: "Choose a member role before approving." } });
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const data = parsed.data.decision === "APPROVE"
+        ? { status: "ACTIVE", role: parsed.data.role, approvedAt: new Date(), approvedById: req.auth.user.id }
+        : { status: "DISABLED", approvedAt: new Date(), approvedById: req.auth.user.id };
+
+      const changed = await tx.user.updateMany({
+        where: { id: req.params.id, status: "PENDING" },
+        data
+      });
+
+      if (changed.count !== 1) return null;
+
+      const updated = await tx.user.findUnique({
+        where: { id: req.params.id },
+        select: { id: true, email: true, displayName: true, status: true, role: true }
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: req.auth.user.id,
+          action: parsed.data.decision === "APPROVE"
+            ? "MEMBERSHIP_APPLICATION_APPROVED"
+            : "MEMBERSHIP_APPLICATION_REJECTED",
+          entityType: "USER",
+          entityId: req.params.id,
+          metadata: { role: updated.role }
+        }
+      });
+
+      return updated;
+    });
+
+    if (!result) {
+      return res.status(404).json({
+        error: {
+          code: "APPLICATION_NOT_FOUND",
+          message: "This pending application was not found."
+        }
+      });
+    }
+
+    res.json({ user: result });
+  } catch (error) {
+    next(error);
+  }
+});
 app.use((_req, res) => {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } });
 });
