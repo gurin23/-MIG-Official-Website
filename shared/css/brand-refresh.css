@@ -425,3 +425,30 @@ body:has(.app-layout) button:focus-visible,body:has(.app-layout) a:focus-visible
 @media(prefers-reduced-motion:reduce){
   .app-layout *, .app *{transition:none!important;animation:none!important}
 }
+
+
+/* Final workspace consistency: remove legacy violet active/focus accents. */
+body:has(.app-layout) .nav-list{
+  scrollbar-color:rgba(85,214,194,.32) transparent;
+}
+body:has(.app-layout) .nav-list::-webkit-scrollbar-thumb{
+  background:rgba(85,214,194,.32);
+}
+body:has(.app-layout) .nav-item.active{
+  box-shadow:inset 3px 0 0 #55d6c2!important;
+  background:#164b50!important;
+  border-color:#246a69!important;
+}
+body:has(.app-layout) .nav-item.active span{color:#79e0d1!important}
+body:has(.app-layout) .nav-item:hover{
+  background:#1a3b4c!important;
+  border-color:#286174!important;
+}
+body:has(.app-layout) .nav-item:focus-visible,
+body:has(.app-layout) .signout:focus-visible{
+  outline:2px solid #55d6c2!important;
+  outline-offset:2px;
+}
+body:has(.app-layout) input,
+body:has(.app-layout) select,
+body:has(.app-layout) textarea{accent-color:#0f9b8e}
