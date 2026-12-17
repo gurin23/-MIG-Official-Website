@@ -1,12 +1,18 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification,reload,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig,firebaseReady } from "../firebase-config.js";
 const ADMIN_EMAIL="ibrahimgurinmuhammad@gmail.com";
 const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.search).get("mode")==="register"?"register":"login";let confirmation=null,recaptcha=null,auth=null,db=null,registrationInProgress=false;
 function msg(s){$("message").textContent=s}
-function setMode(next){mode=next;$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
+function setMode(next){mode=next;$("verificationRow").classList.add("hidden");$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user) {
+  if (user.email && !user.emailVerified) {
+    $("verificationRow").classList.remove("hidden");
+    msg("Please verify your email address using the link we sent before accessing your MIG workspace.");
+    return;
+  }
+  $("verificationRow").classList.add("hidden");
   try {
     const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
     const isAdmin =
@@ -55,6 +61,20 @@ function errorText(e){
  return (map[e.code]||e.message||"Unknown Firebase error.")+" [Code: "+(e.code||"no-code")+"]";
 }
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
+$("resendVerification").onclick=async()=>{
+ const user=auth?.currentUser;
+ if(!user){msg("Please sign in again to request a verification email.");return;}
+ const button=$("resendVerification");button.disabled=true;button.textContent="Sending...";
+ try{await sendEmailVerification(user);msg("A new verification link has been sent. Check your inbox and spam folder.");}
+ catch(err){console.error("MIG email verification error:",err);msg(errorText(err));}
+ finally{button.disabled=false;button.textContent="Resend verification email";}
+};
+$("checkVerification").onclick=async()=>{
+ const user=auth?.currentUser;
+ if(!user){msg("Please sign in again after verifying your email.");return;}
+ try{await reload(user);if(user.emailVerified){$("verificationRow").classList.add("hidden");await routeUser(user);}else{msg("Your email is not verified yet. Open the verification link in your inbox, then try again.");}}
+ catch(err){console.error(err);msg(errorText(err));}
+};
 $("forgotPassword").onclick=async()=>{
  const email=$("email").value.trim();
  if(!email){msg("Enter your email address above first, then select Forgot password.");$("email").focus();return;}
@@ -104,12 +124,14 @@ $("emailForm").addEventListener("submit",async e=>{
     skills:$("skills").value.trim(),availability:$("availability").value},
     createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   });
-  msg("Application submitted. Your membership is pending Founder approval.");
+  await sendEmailVerification(credential.user);
+  await signOut(auth);
   registrationInProgress=false;
-  location.replace("../member/");
+  setMode("login");
+  msg("Your account has been created and your membership application is pending approval. We sent a verification link to your email. Verify it, then sign in.");
  }
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
- }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);msg(errorText(err));}
+ }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);if(auth.currentUser?.email&&!auth.currentUser.emailVerified){$("verificationRow").classList.remove("hidden");msg("Your account may already have been created, but verification did not complete. Use Resend verification email below.");}else{msg(errorText(err));}}
  finally{submit.disabled=false;submit.textContent=old;}
 });
 $("googleBtn").onclick=async()=>{
