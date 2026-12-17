@@ -73,7 +73,7 @@ body{background:#f3f0e9!important;color:#252a29!important}
 <section class="application-card" aria-live="polite"><strong id="applicationHeading">Membership application</strong><p id="applicationCopy">Your account is being checked by MIG leadership. You will receive access after approval.</p><div class="application-step"><i></i><span id="applicationStep">Application received · awaiting review</span></div></section><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import{getAuth,onAuthStateChanged,signOut,updateProfile,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import{getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import{getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import{firebaseConfig,firebaseReady}from'../firebase-config.js';
 const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
 const $=id=>document.getElementById(id);
@@ -141,6 +141,8 @@ if(!firebaseReady){
    $('applicationHeading').textContent=membershipStatus==='pending'?'Your application is under review':membershipStatus==='rejected'?'Application not approved':membershipStatus==='suspended'?'Account access is paused':'Membership status';
    $('applicationCopy').textContent=membershipStatus==='pending'?'Your application has been received. The Founder will review your membership before workspace access is granted.':membershipStatus==='rejected'?'Your membership request was not approved. Contact MIG through its official public contact channel if you need clarification.':membershipStatus==='suspended'?'Your account is currently restricted. Contact MIG leadership for clarification.':'Your membership status is being confirmed.';
    $('applicationStep').textContent=membershipStatus==='pending'?'Application received · awaiting Founder review':membershipStatus==='rejected'?'Review completed · access not granted':membershipStatus==='suspended'?'Access restricted · review required':'Status not confirmed';
+   if(membershipStatus==='pending') startFounderContact(user,profile,db);
+   else if($('founderContact')) $('founderContact').hidden=true;
   }catch(error){
    console.error('MIG membership profile setup failed at '+membershipStep+':',error);
    $('provider').textContent=error.code==='permission-denied'
@@ -148,6 +150,42 @@ if(!firebaseReady){
     : 'Membership status could not be checked while '+membershipStep+'. Please refresh.';
   }
  });
+
+let founderContactUnsubscribe=null;
+function startFounderContact(user,profile,db){
+ const panel=$('founderContact'),list=$('founderContactMessages'),form=$('founderContactForm');
+ if(!panel||!list||!form)return;
+ panel.hidden=false;
+ const conversationRef=doc(db,'founderConversations',user.uid);
+ const displayName=String(profile.displayName||user.displayName||'MIG applicant').slice(0,120);
+ const email=String(user.email||'').toLowerCase().slice(0,254);
+ (async()=>{
+  try{
+   const existing=await getDoc(conversationRef);
+   if(!existing.exists()) await setDoc(conversationRef,{applicantUid:user.uid,applicantName:displayName,applicantEmail:email,status:'open',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   if(founderContactUnsubscribe)founderContactUnsubscribe();
+   founderContactUnsubscribe=onSnapshot(query(collection(db,'founderConversations',user.uid,'messages'),orderBy('createdAt','asc'),limit(100)),snapshot=>{
+    list.innerHTML=snapshot.empty?'<p class="muted">No messages yet. You can send the Founder your first message here.</p>':snapshot.docs.map(item=>{
+     const msg=item.data(),mine=msg.senderUid===user.uid,when=msg.createdAt?.toDate?msg.createdAt.toDate().toLocaleString():'';
+     return '<article style="padding:12px;border:1px solid var(--mig-line);border-radius:12px;background:'+(mine?'var(--mig-panel)':'#eee8dc')+'"><strong>'+(mine?'You':'Founder')+'</strong><small style="float:right;color:var(--mig-muted)">'+when+'</small><p style="margin:8px 0 0;white-space:pre-wrap">'+escapeText(msg.text||'')+'</p></article>';
+    }).join('');
+    list.scrollTop=list.scrollHeight;
+   },error=>{$('founderContactStatus').textContent='Private messages are temporarily unavailable. Please refresh later.';console.error('Founder contact listener:',error);});
+   form.onsubmit=async event=>{
+    event.preventDefault();const input=$('founderContactInput'),button=$('founderContactSend'),text=input.value.trim();
+    if(!text||text.length>3000)return;
+    button.disabled=true;
+    try{
+     await addDoc(collection(db,'founderConversations',user.uid,'messages'),{text,senderUid:user.uid,senderName:displayName,senderRole:'applicant',createdAt:serverTimestamp()});
+     await setDoc(conversationRef,{updatedAt:serverTimestamp(),lastMessage:text,lastMessageAt:serverTimestamp(),lastSenderUid:user.uid},{merge:true});
+     input.value='';
+    }catch(error){console.error('Applicant message send failed:',error);$('founderContactStatus').textContent='Your message could not be sent. Please try again.';}
+    finally{button.disabled=false;}
+   };
+  }catch(error){console.error('Founder contact setup failed:',error);$('founderContactStatus').textContent='The private Founder inbox is not available yet. Please try again later.';}
+ })();
+}
+function escapeText(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
  $('logout').onclick=()=>signOut(auth).then(()=>location.replace('../platform/'+(useEmulators?'?emulator=1':'')));
 }
 </script></body></html>
