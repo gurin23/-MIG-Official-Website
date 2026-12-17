@@ -7,6 +7,7 @@ import { PrismaClient } from "@prisma/client";
 import { initializeApp, applicationDefault, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
+import { MEMBER_ASSIGNABLE_ROLES, isActiveMember, hasAdministratorAccess } from "./access-policy.mjs";
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error("FIREBASE_PROJECT_ID must be configured.");
@@ -20,11 +21,6 @@ const port = Number(process.env.PORT || 4000);
 const host = process.env.HOST || "127.0.0.1";
 const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .split(",").map((value) => value.trim()).filter(Boolean);
-const memberRoles = [
-  "DEPARTMENT_DIRECTOR", "PROJECT_MANAGER", "EMPLOYEE",
-  "HR_MANAGER", "FINANCE_MANAGER", "VIEWER"
-];
-
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({
@@ -87,7 +83,7 @@ async function loadMember(req, res, next) {
   } catch (error) { next(error); }
 }
 function requireActiveMember(req, res, next) {
-  if (req.auth?.user?.status !== "ACTIVE") {
+  if (!isActiveMember(req.auth?.user)) {
     const pending = req.auth?.user?.status === "PENDING";
     return res.status(403).json({ error: {
       code: pending ? "MEMBERSHIP_PENDING" : "ACCOUNT_UNAVAILABLE",
@@ -97,7 +93,7 @@ function requireActiveMember(req, res, next) {
   next();
 }
 function requireAdministrator(req, res, next) {
-  if (!["FOUNDER", "ADMINISTRATOR"].includes(req.auth?.user?.role)) {
+  if (!hasAdministratorAccess(req.auth?.user)) {
     return res.status(403).json({ error: { code: "FORBIDDEN", message: "Administrator access is required." } });
   }
   next();
@@ -197,7 +193,7 @@ app.get("/api/v1/admin/membership-applications", authenticate, loadMember, requi
 
 const decisionSchema = z.object({
   decision: z.enum(["APPROVE", "REJECT"]),
-  role: z.enum(memberRoles).optional()
+  role: z.enum(MEMBER_ASSIGNABLE_ROLES).optional()
 });
 app.patch("/api/v1/admin/membership-applications/:id", authenticate, loadMember, requireActiveMember, requireAdministrator, async (req, res, next) => {
   const parsed = decisionSchema.safeParse(req.body);
