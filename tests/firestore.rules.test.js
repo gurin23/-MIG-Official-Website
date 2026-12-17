@@ -494,6 +494,43 @@ describe("MIG Firestore Stage 4 security rules", () => {
     }));
   });
 
+  it("allows pending applicants to message only the Founder through their own private inbox", async () => {
+    const applicantUid = "pending-applicant";
+    const applicantDb = userDb(applicantUid, "applicant@example.test");
+    const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
+    const otherApplicantDb = userDb("other-applicant", "other-applicant@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", applicantUid), {uid:applicantUid,email:"applicant@example.test",displayName:"Applicant",status:"pending"});
+      await adminSetDoc(adminDoc(db, "userProfiles", "other-applicant"), {uid:"other-applicant",email:"other-applicant@example.test",displayName:"Other Applicant",status:"pending"});
+    });
+    const conversation = doc(applicantDb, "founderConversations", applicantUid);
+    await assertSucceeds(setDoc(conversation, {applicantUid,applicantName:"Applicant",applicantEmail:"applicant@example.test",status:"open",createdAt:new Date(),updatedAt:new Date()}));
+    await assertSucceeds(getDoc(conversation));
+    await assertFails(getDoc(doc(otherApplicantDb, "founderConversations", applicantUid)));
+    await assertFails(getDocs(collection(otherApplicantDb, "founderConversations")));
+    await assertSucceeds(addDoc(collection(applicantDb, "founderConversations", applicantUid, "messages"), {text:"Hello Founder",senderUid:applicantUid,senderName:"Applicant",senderRole:"applicant",createdAt:new Date()}));
+    const messages = await getDocs(collection(founderDb, "founderConversations", applicantUid, "messages"));
+    assert.equal(messages.size, 1);
+    await assertSucceeds(addDoc(collection(founderDb, "founderConversations", applicantUid, "messages"), {text:"Thank you for contacting MIG.",senderUid:FOUNDER_UID,senderName:"Founder",senderRole:"founder",createdAt:new Date()}));
+    await assertFails(addDoc(collection(otherApplicantDb, "founderConversations", applicantUid, "messages"), {text:"Intrusion",senderUid:"other-applicant",senderName:"Other Applicant",senderRole:"applicant",createdAt:new Date()}));
+    await assertFails(getDoc(doc(applicantDb, "chatRooms", "general")));
+    await assertFails(setDoc(doc(applicantDb, "chatRooms", "fake-direct"), {type:"direct",members:[applicantUid,FOUNDER_UID],createdBy:applicantUid,createdAt:new Date()}));
+  });
+
+  it("does not allow approved members or suspended applicants to use the applicant inbox", async () => {
+    const memberDb = userDb(MEMBER_UID, "member@example.test");
+    const suspendedDb = userDb("suspended-applicant", "suspended@example.test");
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const { setDoc: adminSetDoc, doc: adminDoc } = require("firebase/firestore");
+      await adminSetDoc(adminDoc(db, "userProfiles", "suspended-applicant"), {uid:"suspended-applicant",email:"suspended@example.test",displayName:"Suspended",status:"suspended"});
+    });
+    await assertFails(setDoc(doc(memberDb, "founderConversations", MEMBER_UID), {applicantUid:MEMBER_UID,applicantName:"Member",applicantEmail:"member@example.test",status:"open",createdAt:new Date(),updatedAt:new Date()}));
+    await assertFails(setDoc(doc(suspendedDb, "founderConversations", "suspended-applicant"), {applicantUid:"suspended-applicant",applicantName:"Suspended",applicantEmail:"suspended@example.test",status:"open",createdAt:new Date(),updatedAt:new Date()}));
+  });
+
   it("restricts chat rooms and messages to approved room participants", async () => {
     const founderDb = userDb(FOUNDER_UID, FOUNDER_EMAIL);
     const memberDb = userDb(MEMBER_UID, "member@example.test");

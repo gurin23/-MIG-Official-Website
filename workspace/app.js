@@ -51,7 +51,7 @@ const ROLE_NAVIGATION = {
   admin: [
     ["MY WORK", [["work-hub","My Work"]]],
     ["ORGANISATION", [["overview","Administrator Overview"],["departments","Departments"],["department-assignments","Department Assignments"],["projects","Project Register"],["resources","Resource Library"]]],
-    ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"]]],
+    ["COMMUNICATION", [["announcements","Announcements"],["chat","Internal Communications"],["founder-inbox","New Member Inbox"]]],
     ["ACCOUNT", [["profile","My Profile"],["settings","Security & Access"],["sign-out","Sign Out"]]]
   ],
   department_director: [
@@ -105,6 +105,7 @@ const FOUNDER_MODULES = {
   "subsidiaries": {title:"Business Units",description:"Create and maintain MIG group business units. This register is Founder-controlled until scoped subsidiary management permissions are implemented.",section:"subsidiaries"},
   "organisation-chart": {title:"Organisation Chart",description:"Live overview of MIG business units, departments and verified leadership assignments. This page reads existing records and does not invent reporting relationships.",section:"organisation_chart"},
   "all-tasks": {title:"All Tasks",description:"Organisation task oversight. Operational task assignments remain in the Tasks & Calendar module.",section:"founder_task_register"},
+  "founder-inbox": {title:"New Member Inbox",description:"Private conversations with pending membership applicants.",section:"founder_inbox"},
   "reports-analytics": {title:"Reports & Analytics",description:"Register formal reports and analytical findings for the Founder Office.",section:"reports_analytics"},
   "policies-constitution": {title:"Policies & Constitution",description:"Maintain official policy and constitutional document records and their approved links.",section:"policies_constitution"},
   "approvals": {title:"Approvals",description:"Record approval requests, decisions and supporting notes. This register does not replace any separately enforced approval workflow.",section:"approvals"},
@@ -150,6 +151,11 @@ function ensureFounderModuleView(name) {
   view = document.createElement("section");
   view.className = "view";
   view.id = "view-" + name;
+  if (name === "founder-inbox") {
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER COMMUNICATION</div><h1>New Member Inbox</h1><p class="muted">Private conversations with pending applicants. Only the Founder and the applicant can access each conversation.</p></div><div class="founder-inbox-layout"><aside class="surface founder-inbox-list"><div class="module-toolbar"><h2>Applications</h2><button class="table-action" id="refreshFounderInbox" type="button">Refresh</button></div><div id="founderInboxConversations" class="role-workbench-list"><div class="empty-state">Loading applicant conversations…</div></div></aside><section class="surface founder-inbox-thread"><header><span class="eyebrow" id="founderInboxApplicantStatus">SELECT A CONVERSATION</span><h2 id="founderInboxApplicantName">New Member</h2><p class="muted" id="founderInboxApplicantEmail">Choose an applicant to read and reply.</p></header><div id="founderInboxMessages" class="founder-inbox-messages"><div class="empty-state">No conversation selected.</div></div><form id="founderInboxReplyForm" class="founder-inbox-reply" hidden><textarea id="founderInboxReply" rows="3" maxlength="3000" required placeholder="Write a reply to this applicant…"></textarea><button class="primary-link" id="founderInboxSend" type="submit">Send reply</button></form></section></div>';
+    host.append(view);
+    return view;
+  }
   if (name === "organisation-chart") {
     view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER EXECUTIVE OFFICE</div><h1>Organisation Chart</h1><p class="muted">A live view of the MIG group, its registered business units, departments and current leadership assignments. Reporting lines appear only where the underlying records support them.</p></div>' + founderRelatedNavigation(name) + '<div class="role-workbench-grid"><article class="surface role-workbench-panel"><span class="eyebrow">BUSINESS UNITS</span><h2 id="orgChartBusinessCount">—</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">DEPARTMENTS</span><h2 id="orgChartDepartmentCount">—</h2></article><article class="surface role-workbench-panel"><span class="eyebrow">ACTIVE LEADERS</span><h2 id="orgChartLeaderCount">—</h2></article></div><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>MIG Group</h2><span class="muted">Parent organisation</span></div><div id="orgChartBusinessUnits" class="role-workbench-list"><div class="empty-state">Loading business units…</div></div></section><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Corporate Departments</h2><button class="primary-link" type="button" data-view="organisation">Manage departments</button></div><div id="orgChartDepartments" class="role-workbench-list"><div class="empty-state">Loading departments…</div></div></section><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Leadership Directory</h2><button class="primary-link" type="button" data-view="founder">Manage membership</button></div><div id="orgChartLeaders" class="role-workbench-list"><div class="empty-state">Loading leadership assignments…</div></div></section><section class="surface role-workbench-panel"><div class="module-toolbar"><h2>Current reporting tree</h2><span class="muted">Verified active appointments only</span></div><div id="orgChartReportingTree" class="role-workbench-list"><div class="empty-state">Loading current reporting lines…</div></div></section><p class="muted">This chart reflects saved MIG records. A department director is identified by an active member profile with the Department Director role and matching department assignment. It does not assume that a business unit owns a department unless that relationship is explicitly recorded.</p>';
     host.append(view);
@@ -1859,6 +1865,7 @@ function setView(name) {
   if (name === "documents") loadDocuments();
   if (name === "announcements") loadAnnouncements();
   if (name === "chat") loadChat();
+  if (name === "founder-inbox" && isFounder) loadFounderInbox();
   if (target.classList.contains("role-page-view")) loadRolePageWorkbench(name);
   if (currentRole === "department_director" && name === "department-reviews") loadDepartmentProjectReviews();
 }
@@ -3549,6 +3556,53 @@ async function handleChatMessageAction(event) {
   }
 }
 
+
+let founderInboxUnsubscribe=null,founderInboxMessagesUnsubscribe=null,founderInboxCache=[],activeFounderConversation=null;
+function stopFounderInboxMessages(){if(founderInboxMessagesUnsubscribe)founderInboxMessagesUnsubscribe();founderInboxMessagesUnsubscribe=null;}
+function loadFounderInbox(){
+ if(!isFounder||!db)return;
+ const target=$('founderInboxConversations');if(!target)return;
+ if(founderInboxUnsubscribe)founderInboxUnsubscribe();
+ target.innerHTML='<div class="empty-state">Loading applicant conversations…</div>';
+ founderInboxUnsubscribe=onSnapshot(query(collection(db,'founderConversations'),orderBy('updatedAt','desc'),limit(100)),snapshot=>{
+  founderInboxCache=snapshot.docs.map(item=>({id:item.id,...item.data()}));renderFounderInboxConversations();
+ },error=>{console.error('Founder inbox list failed:',error);target.innerHTML='<div class="empty-state">Inbox unavailable. Check Firestore permissions.</div>';});
+}
+function renderFounderInboxConversations(){
+ const target=$('founderInboxConversations');if(!target)return;
+ if(!founderInboxCache.length){target.innerHTML='<div class="empty-state">No applicant messages yet.</div>';return;}
+ target.innerHTML=founderInboxCache.map(item=>{
+  const active=activeFounderConversation?.id===item.id;
+  return '<button type="button" class="chat-room '+(active?'active':'')+'" data-founder-conversation="'+escapeHtml(item.id)+'"><span class="chat-room-icon">✉</span><span class="chat-room-copy"><strong>'+escapeHtml(item.applicantName||'MIG applicant')+'</strong><small>'+escapeHtml(item.lastMessage||'No message preview')+' · '+escapeHtml(item.status||'open')+'</small></span></button>';
+ }).join('');
+}
+function openFounderConversation(uid){
+ const conversation=founderInboxCache.find(item=>item.id===uid);if(!conversation)return;
+ stopFounderInboxMessages();activeFounderConversation=conversation;renderFounderInboxConversations();
+ $('founderInboxApplicantStatus').textContent=String(conversation.status||'open').toUpperCase();
+ $('founderInboxApplicantName').textContent=conversation.applicantName||'MIG applicant';
+ $('founderInboxApplicantEmail').textContent=conversation.applicantEmail||'No email address';
+ $('founderInboxReplyForm').hidden=conversation.status==='closed';
+ $('founderInboxMessages').innerHTML='<div class="empty-state">Loading messages…</div>';
+ founderInboxMessagesUnsubscribe=onSnapshot(query(collection(db,'founderConversations',uid,'messages'),orderBy('createdAt','asc'),limit(100)),snapshot=>{
+  $('founderInboxMessages').innerHTML=snapshot.empty?'<div class="empty-state">The applicant has not sent a message yet.</div>':snapshot.docs.map(item=>{
+   const msg=item.data(),mine=msg.senderUid===auth.currentUser.uid;
+   return '<article class="chat-message '+(mine?'mine':'')+'"><div class="chat-message-meta"><strong>'+escapeHtml(msg.senderName||(mine?'Founder':'Applicant'))+'</strong><time>'+escapeHtml(chatTime(msg.createdAt))+'</time></div><p class="chat-message-text">'+escapeHtml(msg.text||'')+'</p></article>';
+  }).join('');
+ },error=>{console.error('Founder inbox messages failed:',error);$('founderInboxMessages').innerHTML='<div class="empty-state">Messages could not be loaded.</div>';});
+}
+async function sendFounderInboxReply(event){
+ event.preventDefault();if(!isFounder||!activeFounderConversation)return;
+ const input=$('founderInboxReply'),button=$('founderInboxSend'),textValue=input.value.trim();if(!textValue||textValue.length>3000)return;
+ button.disabled=true;
+ try{
+  await addDoc(collection(db,'founderConversations',activeFounderConversation.id,'messages'),{text:textValue,senderUid:auth.currentUser.uid,senderName:auth.currentUser.displayName||'MIG Founder',senderRole:'founder',createdAt:serverTimestamp()});
+  await updateDoc(doc(db,'founderConversations',activeFounderConversation.id),{updatedAt:serverTimestamp(),lastMessage:textValue,lastMessageAt:serverTimestamp(),lastSenderUid:auth.currentUser.uid,status:'open'});
+  input.value='';
+ }catch(error){console.error('Founder reply failed:',error);showMessage('Reply could not be sent. Check the conversation permissions.');}
+ finally{button.disabled=false;}
+}
+
 function formatOperationDate(value) {
   if (!value) return "Date not set";
   const date = value.toDate ? value.toDate() : new Date(value);
@@ -4142,6 +4196,8 @@ $("refreshAnnouncements").addEventListener("click",loadAnnouncements);
 $("announcementList").addEventListener("click",handleAnnouncementAction);
 $("closeAnnouncement").addEventListener("click",dismissAnnouncement);
 $("acknowledgeAnnouncement").addEventListener("click",dismissAnnouncement);
+document.addEventListener('click',event=>{const conversation=event.target.closest('[data-founder-conversation]');if(conversation)openFounderConversation(conversation.dataset.founderConversation);if(event.target.closest('#refreshFounderInbox'))loadFounderInbox();});
+document.addEventListener('submit',event=>{if(event.target?.id==='founderInboxReplyForm')sendFounderInboxReply(event);});
 $("chatRoomSearch")?.addEventListener("input",renderChatRooms);
 $("chatComposer").addEventListener("submit",sendChatMessage);
 $("chatMessages").addEventListener("click",handleChatMessageAction);

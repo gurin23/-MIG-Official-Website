@@ -113,6 +113,62 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Private applicant-to-Founder inbox. Pending applicants can only access
+    // their own conversation; only the verified Founder can list all inboxes.
+    match /founderConversations/{applicantUid} {
+      function isConversationOwner() {
+        return signedIn() && request.auth.uid == applicantUid;
+      }
+      function isPendingConversationOwner() {
+        return isConversationOwner()
+          && exists(/databases/$(database)/documents/userProfiles/$(applicantUid))
+          && get(/databases/$(database)/documents/userProfiles/$(applicantUid)).data.status == 'pending';
+      }
+      allow get: if isFounder() || isConversationOwner();
+      allow list: if isFounder();
+      allow create: if isPendingConversationOwner()
+        && request.resource.data.keys().hasAll(['applicantUid','applicantName','applicantEmail','status','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['applicantUid','applicantName','applicantEmail','status','createdAt','updatedAt','lastMessage','lastMessageAt','lastSenderUid'])
+        && request.resource.data.applicantUid == applicantUid
+        && request.resource.data.applicantName is string
+        && request.resource.data.applicantName.size() <= 120
+        && request.resource.data.applicantEmail is string
+        && request.resource.data.applicantEmail.size() <= 254
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if isFounder()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','lastMessage','lastMessageAt','lastSenderUid'])
+        && request.resource.data.status in ['open','closed']
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function canReadConversation() {
+          return isFounder() || isConversationOwner();
+        }
+        function canSendApplicantMessage() {
+          return isPendingConversationOwner()
+            && get(/databases/$(database)/documents/founderConversations/$(applicantUid)).data.status == 'open';
+        }
+        allow get, list: if canReadConversation();
+        allow create: if (canSendApplicantMessage() || isFounder())
+          && request.resource.data.keys().hasAll(['text','senderUid','senderName','senderRole','createdAt'])
+          && request.resource.data.keys().hasOnly(['text','senderUid','senderName','senderRole','createdAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 3000
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.senderName is string
+          && request.resource.data.senderName.size() <= 120
+          && request.resource.data.senderRole in ['applicant','founder']
+          && ((request.resource.data.senderRole == 'applicant' && canSendApplicantMessage())
+            || (request.resource.data.senderRole == 'founder' && isFounder()))
+          && request.resource.data.createdAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+
     // Published announcements are visible to approved members and the Founder.
     // Only the verified Founder can publish or change official announcements.
     match /announcements/{announcementId} {

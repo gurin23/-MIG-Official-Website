@@ -1099,3 +1099,48 @@ html{scroll-padding-top:24px}
 @media(max-width:760px){
   #roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid{grid-template-columns:1fr}
 }
+
+
+/* MIG visual refresh: warm ivory, graphite and restrained brass. */
+:root{--mig-bg:#f3f0e9;--mig-surface:#fffdf8;--mig-line:#ded8cb;--mig-text:#252a29;--mig-muted:#70756f;--mig-accent:#a87943}
+body:has(.app-layout){background:#f3f0e9!important;color:#252a29!important}
+.app-layout{background:#f3f0e9!important}
+.sidebar,.sidebar.founder-sidebar{background:#202725!important;border-color:#303a35!important;color:#f5f1e8!important}
+.brand-symbol{background:linear-gradient(145deg,#e7d5b8,#b78a55)!important;color:#282a26!important}
+.brand strong,.brand small,.workspace-label{color:#eee8dc!important}
+.nav-item{color:#d4d7d0!important}
+.nav-item:hover,.nav-item.active{background:#35413b!important;border-color:#566457!important;color:#fff!important;box-shadow:inset 3px 0 #c49a66!important}
+.nav-item.active span{color:#e2c49a!important}
+.content-area{background:#f3f0e9!important}
+.topbar{background:#fffdf8!important;border-color:#ded8cb!important;color:#252a29!important}
+.welcome,.role-dashboard-intro{background:linear-gradient(120deg,#eee7da,#fffdf8)!important;border-color:#ded4c3!important}
+.page-heading h1,.section-heading h2,.welcome h1{color:#252a29!important}
+.eyebrow,.workspace-label+.eyebrow{color:#9a7042!important}
+.workspace-card,.surface,.notice,.profile-panel,.detail-panel,.panel,.card{background:#fffdf8!important;border-color:#e2dccf!important;color:#252a29!important}
+.workspace-card:hover,.card:hover{border-color:#c7a77d!important;box-shadow:0 12px 28px #40351f12!important}
+.primary-link,.primary-button,.table-action.primary{background:#35443b!important;border-color:#35443b!important;color:#fff!important}
+.signout,.mobile-menu{background:#303a35!important;border-color:#58645b!important;color:#f7f2e8!important}
+.security-note{background:#303a35!important;border-color:#566158!important;color:#f7f2e8!important}
+.security-note span{color:#d0d5cd!important}
+input,select,textarea{background:#fffefa!important;border-color:#d8d2c6!important;color:#252a29!important}
+label,.muted,.section-heading p,.workspace-card small,.notice p{color:#70756f!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a87943!important;outline-offset:3px}
+.chat-layout{--chat-bg:#f4f0e8;--chat-panel:#fffdf8;--chat-line:#e3dccf;--chat-ink:#252a29;--chat-muted:#73776f;--chat-accent:#9a7042;background:#fffdf8;border-color:#ded8cb;box-shadow:0 16px 42px #39301e10}
+.chat-room-search{background:#f5f1e9;border-color:#e3dccf}
+.chat-room:hover,.chat-room.active{background:#f2ece1}
+.chat-room-icon{background:#eee4d4;color:#8b6338}
+.chat-header,.chat-composer,.chat-footnote{background:#fffdf8}
+.chat-messages{background:#f5f2ec}
+.chat-message{background:#fffdf8;border-color:#e4ded2}
+.chat-message.mine{background:#eee9df;border-color:#ded3c2}
+.chat-message-meta strong,.chat-message-actions button{color:#8b6338}
+.chat-composer textarea{background:#f7f4ee;border-color:#ded8cb}
+.chat-composer button{background:#35443b}
+.chat-start-form input,.chat-start-form select{background:#fffefa;border-color:#ded8cb}
+.chat-start-form .primary-link{background:#35443b}
+.chat-start-form .table-action{background:#eee8dc;color:#65533d}
+.chat-live{background:#edf0e9;color:#52654e}
+@media(prefers-reduced-motion:reduce){.workspace-card,.card{transition:none!important}}
+
+/* Private Founder inbox layout */
+.founder-inbox-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.5fr);gap:16px;min-height:560px}.founder-inbox-list,.founder-inbox-thread{padding:18px;min-width:0}.founder-inbox-thread{display:flex;flex-direction:column;min-height:560px}.founder-inbox-thread header{padding-bottom:14px;border-bottom:1px solid var(--mig-line)}.founder-inbox-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow:auto;max-height:460px;padding:18px 4px}.founder-inbox-reply{display:grid;gap:10px;border-top:1px solid var(--mig-line);padding-top:14px}.founder-inbox-reply textarea{width:100%;padding:12px;border:1px solid var(--mig-line);border-radius:12px;background:var(--mig-panel);color:var(--mig-text);font:inherit}@media(max-width:850px){.founder-inbox-layout{grid-template-columns:1fr}.founder-inbox-thread{min-height:440px}}

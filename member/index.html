@@ -38,11 +38,30 @@ body{overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .profile-edit{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--mig-line)}.profile-edit h3{margin:0}.profile-edit label{font-size:12px;color:var(--mig-muted)}.profile-edit input{width:100%;padding:12px;border:1px solid var(--mig-line);border-radius:10px;background:#0d0a18;color:var(--mig-text);font:inherit}.profile-edit .btn{justify-self:start}.profile-edit p{font-size:11px;margin:0}
+
+/* Member space refresh */
+:root{color-scheme:light;--mig-bg:#f3f0e9;--mig-panel:#fffdf8;--mig-line:#ded8cb;--mig-text:#252a29;--mig-muted:#70756f;--mig-accent:#9a7042}
+body{background:#f3f0e9!important;color:#252a29!important}
+.shell{max-width:1180px}
+.top{border-color:#ded8cb}
+.brand,.eyebrow{color:#9a7042}
+.panel,.tile{background:#fffdf8;border-color:#e2dccf;color:#252a29}
+.tile p,.muted{color:#70756f}
+.btn,.link{background:#35443b;border-color:#35443b;color:#fff}
+.avatar{background:linear-gradient(145deg,#e7d5b8,#b78a55);color:#282a26}
+.status{background:#f1eadf;color:#76572f}
+.panel:hover,.tile:hover{transform:translateY(-2px);box-shadow:0 12px 28px #40351f12;border-color:#c7a77d}
+.application-card{margin-top:18px;padding:17px;border:1px solid #e3dccf;border-radius:14px;background:#f7f3eb}
+.application-card strong{display:block;color:#292e2b}
+.application-card p{margin:5px 0 0;color:#70756f;font-size:13px}
+.application-step{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12px;color:#656b64}
+.application-step i{width:8px;height:8px;border-radius:50%;background:#b78a55}
+@media(max-width:720px){.panel,.tile{padding:18px}}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
 <link rel="stylesheet" href="../shared/css/brand-refresh.css?v=20261217-unified-brand-2">
-<link rel="stylesheet" href="../shared/css/green-theme.css?v=20261217-green-2">
+<link rel="stylesheet" href="../shared/css/green-theme.css?v=20261217-green-2"><style id="member-theme-overrides">body{background:#f3f0e9!important;color:#252a29!important}.shell{max-width:1180px}.top{border-color:#ded8cb}.brand,.eyebrow{color:#9a7042}.panel,.tile{background:#fffdf8!important;border-color:#e2dccf!important;color:#252a29}.tile p,.muted{color:#70756f}.btn,.link{background:#35443b;border-color:#35443b;color:#fff}.avatar{background:linear-gradient(145deg,#e7d5b8,#b78a55);color:#282a26}.status{background:#f1eadf;color:#76572f}.application-card{margin-top:18px;padding:17px;border:1px solid #e3dccf;border-radius:14px;background:#f7f3eb}.application-card strong{display:block;color:#292e2b}.application-card p{margin:5px 0 0;color:#70756f;font-size:13px}.application-step{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12px;color:#656b64}.application-step i{width:8px;height:8px;border-radius:50%;background:#b78a55}#founderContact{background:#fffdf8!important;border-color:#ded8cb!important}#founderContact textarea{background:#f7f4ee!important;color:#252a29!important;border-color:#ded8cb!important}@media(max-width:720px){.panel,.tile{padding:18px}}</style>
 </head><body><main class="shell"><header class="top"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><button class="btn" id="logout">Sign out</button></header><section class="hero"><div class="eyebrow">MEMBER SPACE</div><h1>Welcome to MIG.</h1><p class="muted">Your starting point for organisation information, learning and collaboration.</p></section><div class="layout"><section class="panel"><h2>Your account</h2><p class="muted">Your signed-in identity and access status.</p><div class="profile"><div class="avatar" id="avatar">M</div><div><strong id="identity">Loading account…</strong><div class="muted" id="provider">Verifying membership</div></div></div>
 <form id="profileForm" class="profile-edit">
 <h3>Personal profile</h3>
@@ -51,10 +70,10 @@ body{overflow-x:hidden}
 <button class="btn" id="saveProfile" type="submit">Save profile</button>
 <p id="profileMessage" class="muted" role="status">You can update your display name here.</p>
 </form>
-<span class="status">Member access</span><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
+<section class="application-card" aria-live="polite"><strong id="applicationHeading">Membership application</strong><p id="applicationCopy">Your account is being checked by MIG leadership. You will receive access after approval.</p><div class="application-step"><i></i><span id="applicationStep">Application received · awaiting review</span></div></section><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import{getAuth,onAuthStateChanged,signOut,updateProfile,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import{getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import{getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import{firebaseConfig,firebaseReady}from'../firebase-config.js';
 const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
 const $=id=>document.getElementById(id);
@@ -117,7 +136,13 @@ if(!firebaseReady){
    if($('profileName')) $('profileName').value=profile?.displayName||user.displayName||'';
    $('identity').textContent=identity;
    $('avatar').textContent=identity.slice(0,1).toUpperCase();
-   $('provider').textContent=profile?.status==='pending'?'Membership awaiting Founder approval':profile?.status==='rejected'?'Your membership request was not approved':profile?.status==='suspended'?'Your membership is currently suspended':'Member account · access not yet approved';
+   const membershipStatus=profile?.status||'pending';
+   $('provider').textContent=membershipStatus==='pending'?'Membership awaiting Founder approval':membershipStatus==='rejected'?'Your membership request was not approved':membershipStatus==='suspended'?'Your membership is currently suspended':'Member account · access not yet approved';
+   $('applicationHeading').textContent=membershipStatus==='pending'?'Your application is under review':membershipStatus==='rejected'?'Application not approved':membershipStatus==='suspended'?'Account access is paused':'Membership status';
+   $('applicationCopy').textContent=membershipStatus==='pending'?'Your application has been received. The Founder will review your membership before workspace access is granted.':membershipStatus==='rejected'?'Your membership request was not approved. Contact MIG through its official public contact channel if you need clarification.':membershipStatus==='suspended'?'Your account is currently restricted. Contact MIG leadership for clarification.':'Your membership status is being confirmed.';
+   $('applicationStep').textContent=membershipStatus==='pending'?'Application received · awaiting Founder review':membershipStatus==='rejected'?'Review completed · access not granted':membershipStatus==='suspended'?'Access restricted · review required':'Status not confirmed';
+   if(membershipStatus==='pending') startFounderContact(user,profile,db);
+   else if($('founderContact')) $('founderContact').hidden=true;
   }catch(error){
    console.error('MIG membership profile setup failed at '+membershipStep+':',error);
    $('provider').textContent=error.code==='permission-denied'
@@ -125,6 +150,42 @@ if(!firebaseReady){
     : 'Membership status could not be checked while '+membershipStep+'. Please refresh.';
   }
  });
+
+let founderContactUnsubscribe=null;
+function startFounderContact(user,profile,db){
+ const panel=$('founderContact'),list=$('founderContactMessages'),form=$('founderContactForm');
+ if(!panel||!list||!form)return;
+ panel.hidden=false;
+ const conversationRef=doc(db,'founderConversations',user.uid);
+ const displayName=String(profile.displayName||user.displayName||'MIG applicant').slice(0,120);
+ const email=String(user.email||'').toLowerCase().slice(0,254);
+ (async()=>{
+  try{
+   const existing=await getDoc(conversationRef);
+   if(!existing.exists()) await setDoc(conversationRef,{applicantUid:user.uid,applicantName:displayName,applicantEmail:email,status:'open',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   if(founderContactUnsubscribe)founderContactUnsubscribe();
+   founderContactUnsubscribe=onSnapshot(query(collection(db,'founderConversations',user.uid,'messages'),orderBy('createdAt','asc'),limit(100)),snapshot=>{
+    list.innerHTML=snapshot.empty?'<p class="muted">No messages yet. You can send the Founder your first message here.</p>':snapshot.docs.map(item=>{
+     const msg=item.data(),mine=msg.senderUid===user.uid,when=msg.createdAt?.toDate?msg.createdAt.toDate().toLocaleString():'';
+     return '<article style="padding:12px;border:1px solid var(--mig-line);border-radius:12px;background:'+(mine?'var(--mig-panel)':'#eee8dc')+'"><strong>'+(mine?'You':'Founder')+'</strong><small style="float:right;color:var(--mig-muted)">'+when+'</small><p style="margin:8px 0 0;white-space:pre-wrap">'+escapeText(msg.text||'')+'</p></article>';
+    }).join('');
+    list.scrollTop=list.scrollHeight;
+   },error=>{$('founderContactStatus').textContent='Private messages are temporarily unavailable. Please refresh later.';console.error('Founder contact listener:',error);});
+   form.onsubmit=async event=>{
+    event.preventDefault();const input=$('founderContactInput'),button=$('founderContactSend'),text=input.value.trim();
+    if(!text||text.length>3000)return;
+    button.disabled=true;
+    try{
+     await addDoc(collection(db,'founderConversations',user.uid,'messages'),{text,senderUid:user.uid,senderName:displayName,senderRole:'applicant',createdAt:serverTimestamp()});
+     await setDoc(conversationRef,{updatedAt:serverTimestamp(),lastMessage:text,lastMessageAt:serverTimestamp(),lastSenderUid:user.uid},{merge:true});
+     input.value='';
+    }catch(error){console.error('Applicant message send failed:',error);$('founderContactStatus').textContent='Your message could not be sent. Please try again.';}
+    finally{button.disabled=false;}
+   };
+  }catch(error){console.error('Founder contact setup failed:',error);$('founderContactStatus').textContent='The private Founder inbox is not available yet. Please try again later.';}
+ })();
+}
+function escapeText(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
  $('logout').onclick=()=>signOut(auth).then(()=>location.replace('../platform/'+(useEmulators?'?emulator=1':'')));
 }
 </script></body></html>
