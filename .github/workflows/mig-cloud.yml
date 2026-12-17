@@ -43,10 +43,13 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Check server and bootstrap syntax
+      - name: Check server, policy and bootstrap syntax
         run: |
           node --check src/server.mjs
+          node --check src/access-policy.mjs
           node --check scripts/bootstrap-founder.mjs
+      - name: Run access-control unit tests
+        run: npm test
       - name: Validate Prisma schema and generate client
         run: |
           npx prisma validate
