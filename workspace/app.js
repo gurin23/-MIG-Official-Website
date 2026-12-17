@@ -1894,7 +1894,8 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
   $("settingsProvider").textContent = "Account security managed by MIG";
   $("settingsUid").textContent = user.uid;
-  setOptionalHidden("founderNav", !isFounder);\n  setOptionalHidden("adminMemberDeletionSection", !isAdmin || isFounder);
+  setOptionalHidden("founderNav", !isFounder);
+  setOptionalHidden("adminMemberDeletionSection", !isAdmin || isFounder);
   $("workspace").classList.toggle("founder-mode", isFounder);
   setOptionalHidden("sidebar", isFounder);
   setOptionalHidden("founderSidebar", !isFounder);
@@ -4057,7 +4058,10 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
-document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });\ndocument.addEventListener("click", event => { const button = event.target.closest("[data-admin-delete-member]"); if (button) { const member = adminDeletionMemberCache.find(item => item.uid === button.dataset.adminDeleteMember); deleteMemberAccountFromFounderPanel(button.dataset.adminDeleteMember, button, member); } });\ndocument.addEventListener("click", event => { if (event.target.closest("#refreshAdminMemberAccounts")) loadAdminMemberDeletionDirectory(); });\ndocument.addEventListener("input", event => { if (event.target.id === "adminMemberSearch") renderAdminMemberDeletionRows(); });
+document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });
+document.addEventListener("click", event => { const button = event.target.closest("[data-admin-delete-member]"); if (button) { const member = adminDeletionMemberCache.find(item => item.uid === button.dataset.adminDeleteMember); deleteMemberAccountFromFounderPanel(button.dataset.adminDeleteMember, button, member); } });
+document.addEventListener("click", event => { if (event.target.closest("#refreshAdminMemberAccounts")) loadAdminMemberDeletionDirectory(); });
+document.addEventListener("input", event => { if (event.target.id === "adminMemberSearch") renderAdminMemberDeletionRows(); });
 document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-tasks]")) loadDepartmentTasks(); });
 document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); if (event.target.matches("[data-finance-transaction-form]")) saveFinanceTransaction(event); if (event.target.matches("[data-finance-budget-form]")) saveFinanceBudget(event); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
