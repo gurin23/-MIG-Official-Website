@@ -211,81 +211,58 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
 async function deleteMemberAccount(actor, data, env) {
   const uid = typeof data.uid === "string" ? data.uid.trim() : "";
   const confirmUid = typeof data.confirmUid === "string" ? data.confirmUid.trim() : "";
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || confirmUid !== uid) {
-    throw fail("invalid_argument", "A valid member UID and exact UID confirmation are required.");
-  }
-  if (uid === actor.uid) throw fail("permission_denied", "The Founder cannot delete their own signed-in account here.", 403);
-
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || confirmUid !== uid) throw fail("invalid_argument", "A valid member UID and exact UID confirmation are required.");
+  if (uid === actor.uid) throw fail("permission_denied", "You cannot delete your own signed-in account here.", 403);
   const token = await getGoogleAccessToken(env);
   const transaction = await beginTransaction(token);
-  try {
-    const founderName = docName("admins", actor.uid);
-    const profileName = docName("userProfiles", uid);
-    const targetAdminName = docName("admins", uid);
-    const docs = await batchGet(token, transaction, [founderName, profileName, targetAdminName]);
-    const founder = foundDocument(docs, founderName);
-    const founderFields = founder?.fields || {};
-    if (actor.email !== FOUNDER_EMAIL
-      || founderFields.active?.booleanValue !== true
-      || String(founderFields.email?.stringValue || "").toLowerCase() !== actor.email) {
-      throw fail("permission_denied", "Verified Founder authority is required to delete member accounts.", 403);
-    }
-    const profile = foundDocument(docs, profileName);
-    if (!profile) throw fail("not_found", "The MIG member profile no longer exists.", 404);
-    const fields = profile.fields || {};
-    const email = String(fields.email?.stringValue || "").trim().toLowerCase();
-    const targetAdmin = foundDocument(docs, targetAdminName);
-    if (targetAdmin?.fields?.active?.booleanValue === true) {
-      throw fail("protected_account", "Active Administrator accounts are protected. Revoke Administrator access through the approved governance process first.", 409);
-    }
-    if (email === FOUNDER_EMAIL) throw fail("protected_account", "The Founder account is protected.", 409);
+  const access = await requireOrganisationAdminMarker(token, actor, transaction);
+  const profileName = docName("userProfiles", uid);
+  const targetAdminName = docName("admins", uid);
+  const docs = await batchGet(token, transaction, [profileName, targetAdminName]);
+  const profile = foundDocument(docs, profileName);
+  if (!profile) throw fail("not_found", "The MIG member profile no longer exists.", 404);
+  const fields = profile.fields || {};
+  const email = String(fields.email?.stringValue || "").trim().toLowerCase();
+  const targetAdmin = foundDocument(docs, targetAdminName);
+  const targetAdminActive = targetAdmin?.fields?.active?.booleanValue === true;
+  const targetAdminEmail = String(targetAdmin?.fields?.email?.stringValue || "").trim().toLowerCase();
+  if (email === FOUNDER_EMAIL || targetAdminEmail === FOUNDER_EMAIL) throw fail("protected_account", "The Founder account is protected and cannot be deleted through member management.", 409);
+  if (access.administrator && targetAdminActive) throw fail("protected_account", "Administrators cannot delete another active Administrator account. Ask the Founder to manage that account.", 409);
 
-    // Remove the Firebase Authentication identity first. A missing Auth user is
-    // acceptable here because this operation also cleans up orphaned profiles.
-    const authDelete = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:delete", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ localId: uid })
-    });
-    const authPayload = await authDelete.json().catch(() => ({}));
-    const authCode = String(authPayload?.error?.message || "");
-    if (!authDelete.ok && !/USER_NOT_FOUND|USER_DISABLED/i.test(authCode)) {
-      throw fail("auth_delete_failed", "Firebase Authentication could not delete this account. The MIG profile was left unchanged.", 502);
-    }
-
-    const before = {
-      displayName: stringValue(fields.displayName?.stringValue || ""),
-      email: stringValue(email),
-      status: stringValue(fields.status?.stringValue || "unknown"),
-      role: stringValue(fields.role?.stringValue || "")
-    };
-    const auditName = docName("auditLogs", crypto.randomUUID());
-    const writes = [
-      { delete: profileName, currentDocument: { exists: true } },
-      ...(targetAdmin ? [{ delete: targetAdminName }] : []),
-      {
-        update: {
-          name: auditName,
-          fields: {
-            actorUid: stringValue(actor.uid),
-            targetUid: stringValue(uid),
-            targetType: stringValue("member"),
-            targetId: stringValue(uid),
-            action: stringValue("member.deleted"),
-            before: mapValue(before),
-            after: { nullValue: null },
-            createdAt: timestampValue(new Date().toISOString())
-          }
-        },
-        currentDocument: { exists: false }
-      }
-    ];
-    await firestoreRequest(":commit", token, { transaction, writes });
-    return { ok: true, uid, authAccountDeleted: authDelete.ok, profileDeleted: true };
-  } finally {
-    // Firestore transactions are short-lived; an uncommitted transaction is
-    // automatically discarded by Google if a prior check or Auth call fails.
+  // Delete Auth first. USER_NOT_FOUND is safe for orphan-profile cleanup;
+  // USER_DISABLED is not: the identity still exists and must not be orphaned.
+  const authDelete = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:delete", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ localId: uid })
+  });
+  const authPayload = await authDelete.json().catch(() => ({}));
+  const authCode = String(authPayload?.error?.message || "");
+  if (!authDelete.ok && !/USER_NOT_FOUND/i.test(authCode)) {
+    const permissionFailure = /PERMISSION_DENIED|INSUFFICIENT_PERMISSION|AUTHORIZATION_PERMISSION_DENIED/i.test(authCode);
+    throw fail(permissionFailure ? "firebase_auth_permission_denied" : "auth_delete_failed",
+      permissionFailure ? "The Cloudflare service account lacks Firebase Authentication user-deletion permission. Grant it the Firebase Authentication Admin role, then retry." : "Firebase Authentication could not delete this account. The MIG profile was left unchanged.",
+      permissionFailure ? 403 : 502);
   }
+  const before = {
+    displayName: stringValue(fields.displayName?.stringValue || ""),
+    email: stringValue(email),
+    status: stringValue(fields.status?.stringValue || "unknown"),
+    role: stringValue(fields.role?.stringValue || "")
+  };
+  const auditName = docName("auditLogs", crypto.randomUUID());
+  const writes = [
+    { delete: profileName, currentDocument: { exists: true } },
+    ...(targetAdmin ? [{ delete: targetAdminName }] : []),
+    { update: { name: auditName, fields: {
+      actorUid: stringValue(actor.uid), targetUid: stringValue(uid),
+      targetType: stringValue("member"), targetId: stringValue(uid),
+      action: stringValue("member.deleted"), before: mapValue(before),
+      after: { nullValue: null }, createdAt: timestampValue(new Date().toISOString())
+    } }, currentDocument: { exists: false } }
+  ];
+  await firestoreRequest(":commit", token, { transaction, writes });
+  return { ok: true, uid, authAccountDeleted: authDelete.ok, profileDeleted: true, actorRole: access.founder ? "founder" : "administrator" };
 }
 
 async function deleteChatMessage(actor, data, env) {
@@ -518,6 +495,21 @@ async function requireOrganisationAdminMarker(token, actor, transaction = null) 
   const administrator = active && actor.email !== FOUNDER_EMAIL && readString(fields, "accessLevel") === "administrator";
   if (!founder && !administrator) throw fail("permission_denied", "Active Founder or Administrator access is required.", 403);
   return { founder, administrator };
+}
+
+async function listMemberAccountsForDeletion(actor, env) {
+  await requireOrganisationAdminMarker(await getGoogleAccessToken(env), actor);
+  const token = await getGoogleAccessToken(env);
+  const result = await firestoreRequest(":runQuery", token, {
+    structuredQuery: { from: [{ collectionId: "userProfiles" }], limit: 200,
+      select: { fields: [{ fieldPath: "displayName" }, { fieldPath: "email" }, { fieldPath: "status" }, { fieldPath: "role" }] } }
+  });
+  const members = (Array.isArray(result) ? result : []).filter(row => row.document?.name).map(row => {
+    const fields = row.document.fields || {};
+    return { uid: row.document.name.split("/").pop(), displayName: readString(fields, "displayName"),
+      email: readString(fields, "email"), status: readString(fields, "status") || "pending", role: readString(fields, "role") };
+  });
+  return { members };
 }
 
 async function listChatMembers(actor, env) {
@@ -1299,7 +1291,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/deleteMemberAccount", "/api/admin/deleteChatMessage", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/deleteMemberAccount", "/api/admin/listMemberAccountsForDeletion", "/api/admin/deleteChatMessage", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -1316,6 +1308,8 @@ export default {
       const actor = await verifyFirebaseUser(request, env);
       const result = url.pathname === "/api/admin/deleteMemberAccount"
         ? await deleteMemberAccount(actor, payload.data, env)
+        : url.pathname === "/api/admin/listMemberAccountsForDeletion"
+          ? await listMemberAccountsForDeletion(actor, env)
         : url.pathname === "/api/admin/deleteChatMessage"
           ? await deleteChatMessage(actor, payload.data, env)
         : url.pathname === "/api/admin/listChatMembers"
