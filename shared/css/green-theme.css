@@ -76,3 +76,23 @@ body:has(.app) .search-result:hover{background:#e3f2e6!important}
 body:has(.app) button:focus-visible,body:has(.app) a:focus-visible,body:has(.app) input:focus-visible,body:has(.app) select:focus-visible,body:has(.app) textarea:focus-visible{outline:2px solid #23834a!important;outline-offset:3px}
 @media(max-width:900px){body:has(.app-layout) .sidebar{background:#123b2a!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Member portal and authentication screens */
+body:has(.shell){background:#eaf5ec!important;color:#173b29!important}
+body:has(.shell) .top{border-color:#c6dfcc!important}
+body:has(.shell) .brand,body:has(.shell) .eyebrow{color:#23834a!important}
+body:has(.shell) .brand small,body:has(.shell) .muted{color:#587463!important}
+body:has(.shell) .btn,body:has(.shell) .link{background:#e3f2e6!important;border-color:#b8d8c0!important;color:#205b35!important}
+body:has(.shell) .panel,body:has(.shell) .tile{background:#f8fff9!important;border-color:#c6dfcc!important;color:#173b29!important}
+body:has(.shell) .tile p{color:#587463!important}
+body:has(.shell) .avatar{background:linear-gradient(145deg,#b9e8c2,#62bd7c)!important;color:#123b2a!important}
+body:has(.shell) .status{background:#d6f0dc!important;color:#176638!important}
+body:has(#emailForm){background:linear-gradient(135deg,#e2f2e5,#f8fff9)!important;color:#173b29!important}
+body:has(#emailForm) .card{background:#f8fff9!important;border-color:#c6dfcc!important;box-shadow:0 24px 70px #1d57341a!important}
+body:has(#emailForm) .brand,body:has(#emailForm) .back{color:#23834a!important}
+body:has(#emailForm) .brand small,body:has(#emailForm) .muted{color:#587463!important}
+body:has(#emailForm) .tabs button,body:has(#emailForm) .btn{background:#e3f2e6!important;border-color:#b8d8c0!important;color:#205b35!important}
+body:has(#emailForm) .tabs button.active,body:has(#emailForm) .btn.primary{background:#23834a!important;border-color:#23834a!important;color:#fff!important}
+body:has(#emailForm) .field label{color:#315c40!important}
+body:has(#emailForm) .field input,body:has(#emailForm) textarea,body:has(#emailForm) select{background:#fff!important;border-color:#bfd8c5!important;color:#173b29!important}
+body:has(#emailForm) .message{color:#805616!important}
