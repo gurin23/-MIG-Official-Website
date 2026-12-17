@@ -32,6 +32,7 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .forgot-link{display:inline-block;border:0;background:transparent;color:#23834a;font:inherit;font-size:13px;font-weight:600;line-height:1.4;padding:9px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.forgot-link:hover{color:#176638}#forgotPasswordRow{text-align:right;margin-top:2px}
+.terms-consent{margin:16px 0;padding:13px;border:1px solid #35445b;border-radius:12px;background:#0b1422}.terms-consent label{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:#e5eaf3}.terms-consent input{margin-top:4px;accent-color:#2f9b68}.terms-consent a{color:#a9dfbd;text-decoration:underline}.terms-consent p{margin:8px 0 0}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
@@ -62,6 +63,7 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 <div class="field"><label for="skills">Skills and experience</label><textarea id="skills" rows="2" maxlength="1200" placeholder="What can you contribute? (optional)" style="width:100%;padding:12px;border:1px solid #35445b;border-radius:10px;background:#0b1422;color:white;font:inherit"></textarea></div>
 <div class="field"><label for="availability">Availability</label><select id="availability" style="width:100%;padding:12px;border:1px solid #35445b;border-radius:10px;background:#0b1422;color:white;font:inherit"><option value="">Select availability</option><option>Part-time</option><option>Full-time</option><option>Flexible / weekends</option></select></div>
 </div>
+<div class="terms-consent"><label for="termsAgreement"><input id="termsAgreement" type="checkbox"> I have read and agree to the <a href="../terms/" target="_blank" rel="noopener">MIG Terms &amp; Conditions</a>.</label><p class="muted">Your agreement version and acceptance time will be saved with your membership application.</p></div>
 <button class="btn primary" type="submit" id="emailSubmit">Login</button>
 </form>
 <div class="separator">OR</div><button class="btn" id="googleBtn" type="button">Continue with Google</button>
@@ -74,4 +76,4 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
  <div class="verification-actions"><button class="btn" id="resendVerification" type="button">Resend verification email</button><button class="btn primary" id="checkVerification" type="button">I've verified my email</button></div>
  <p class="verification-footnote">MIG will never ask you to share your password or verification link with another person.</p>
 </section><a class="back" href="../">← Back to MIG website</a></main>
-<script type="module" src="./auth.js?v=20261217-email-verify-2"></script></body></html>
+<script type="module" src="./auth.js?v=20261217-terms-1"></script></body></html>
