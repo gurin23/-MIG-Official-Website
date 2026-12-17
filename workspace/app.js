@@ -3268,7 +3268,7 @@ function renderActiveChatMessages() {
     return `<article class="chat-message ${mine?"mine":""}" data-message-id="${escapeHtml(item.id)}">
       <div class="chat-message-meta"><strong>${escapeHtml(m.senderName||"MIG member")}</strong><time>${escapeHtml(chatTime(m.createdAt))}</time>${m.editedAt?'<span class="chat-edited">edited</span>':""}</div>
       <p class="chat-message-text">${escapeHtml(m.text||"")}</p>
-      ${mine?'<div class="chat-message-actions"><button type="button" data-edit-message="'+escapeHtml(item.id)+'">Edit</button><button type="button" data-delete-message="'+escapeHtml(item.id)+'">Delete</button></div>':""}
+      ${mine || isOrgAdmin?'<div class="chat-message-actions">'+(mine?'<button type="button" data-edit-message="'+escapeHtml(item.id)+'">Edit</button>':"")+'<button type="button" data-delete-message="'+escapeHtml(item.id)+'">'+(isOrgAdmin&&!mine?'Moderate · Delete':'Delete')+'</button></div>':""}
       ${seen?'<small class="chat-read-status">Seen</small>':""}
     </article>`;
   }).join("");
@@ -3308,7 +3308,9 @@ async function loadChat() {
     }
     await loadChatMemberDirectory();
     $("generalRoomButton").onclick = () => openChatRoom("general",generalSnap.data());
-    const roomsQuery = query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
+    const roomsQuery = isOrgAdmin
+      ? query(collection(db,"chatRooms"),limit(100))
+      : query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
     if (chatRoomsUnsubscribe) chatRoomsUnsubscribe();
     chatRoomsUnsubscribe = onSnapshot(roomsQuery, roomSnap => {
       chatRoomsCache = roomSnap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
@@ -3476,7 +3478,10 @@ async function startDirectChat(event) {
   }
 }
 async function loadChatRoomList(){
-  const snap=await getDocs(query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50)));
+  const roomsQuery=isOrgAdmin
+    ? query(collection(db,"chatRooms"),limit(100))
+    : query(collection(db,"chatRooms"),where("members","array-contains",auth.currentUser.uid),limit(50));
+  const snap=await getDocs(roomsQuery);
   chatRoomsCache=snap.docs.map(item=>({id:item.id,...item.data()})).filter(room=>room.type!=="public");
   renderChatRooms();
   await Promise.all(chatRoomsCache.map(async room=>{
@@ -3572,8 +3577,15 @@ async function handleChatMessageAction(event) {
     try{await updateDoc(ref,{text:next.trim(),updatedAt:serverTimestamp(),editedAt:serverTimestamp()});}
     catch(error){console.error("MIG message edit failed:",error);showMessage("Message could not be edited.");}
   }else if(window.confirm("Permanently delete this message? This cannot be undone.")){
-    try{await deleteDoc(ref);showMessage("Message permanently deleted.");}
-    catch(error){console.error("MIG message deletion failed:",error);showMessage("Message could not be deleted.");}
+    try{
+      if(isOrgAdmin){
+        await callMigAdminFunction("deleteChatMessage",{roomId:activeChatRoom.id,messageId:id,confirmDelete:true});
+        showMessage("Message permanently deleted by MIG moderation.");
+      }else{
+        await deleteDoc(ref);
+        showMessage("Message permanently deleted.");
+      }
+    }catch(error){console.error("MIG message deletion failed:",error);showMessage(error.message||"Message could not be deleted.");}
   }
 }
 
