@@ -1079,3 +1079,23 @@ html{scroll-padding-top:24px}
   #roleWorkspaceModules[data-role="admin"] .role-dashboard-grid .role-module{min-height:0;padding:18px}
   #roleWorkspaceModules[data-role="admin"] .role-dashboard-intro{padding:18px}
 }
+
+
+/* Administrator overview follow-up: keep the intro above the cards and preserve readable card widths. */
+#roleWorkspaceModules[data-role="admin"] > .role-dashboard-intro{
+  display:block;grid-column:1 / -1;width:100%;max-width:none;box-sizing:border-box;
+  margin:0 0 20px;
+}
+#roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid{
+  display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;
+}
+#roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid > .role-module{
+  width:100%;min-width:0;box-sizing:border-box;overflow-wrap:break-word;
+}
+#roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid > .role-module strong,
+#roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid > .role-module small{
+  max-width:100%;word-break:normal;overflow-wrap:break-word;
+}
+@media(max-width:760px){
+  #roleWorkspaceModules[data-role="admin"] > .role-dashboard-grid{grid-template-columns:1fr}
+}
