@@ -1159,3 +1159,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .founder-inbox-toolbar{align-items:center}.founder-inbox-toolbar h2{margin:0}.founder-inbox-toolbar p{margin:4px 0 0;font-size:11px}.founder-inbox-conversation{position:relative;align-items:center}.founder-inbox-conversation .chat-room-copy{flex:1}.founder-unread-badge{flex:0 0 auto;padding:4px 7px;border-radius:99px;background:#e8f3e9;color:#28633b;font-size:9px;font-weight:900;letter-spacing:.06em}
 @media(max-width:900px){.chat-layout{grid-template-columns:minmax(0,1fr);min-height:0}.chat-sidebar{border-right:0;border-bottom:1px solid #e3dccf}.chat-main{min-height:560px}.chat-messages{min-height:320px}}
 @media(max-width:560px){.chat-sidebar,.chat-main{padding:15px}.chat-message{max-width:92%}.chat-composer{align-items:stretch;flex-direction:column}.chat-composer button{width:100%}}
+
+/* Work Hub theme consistency: remove legacy purple/near-black controls. */
+.workhub-toolbar{
+  background:linear-gradient(110deg,#e4f3e9 0%,#f7fbf7 100%)!important;
+  border-color:#cbded0!important;color:#526b5c!important;
+}
+.workhub-live-dot{background:#2f9b68!important;box-shadow:0 0 0 4px #2f9b681c!important}
+.workhub-metric{background:#fffdf8!important;border:1px solid #d9e5da!important;border-radius:16px!important}
+.workhub-metric span,.workhub-metric small{color:#65766a!important}
+.workhub-metric strong{color:#174b35!important}
+.workhub-section .table-action{
+  background:#edf6ef!important;border:1px solid #c9dfce!important;color:#24583b!important;
+  border-radius:10px!important;font-weight:650!important;
+}
+.workhub-section .table-action:hover{background:#deefe2!important;border-color:#9fc8a9!important}
+.workhub-item{background:#fffdf8!important;border-color:#d9e5da!important}
+.workhub-item h3{color:#1c3e2e!important}
+.workhub-item p,.workhub-item-meta{color:#65766a!important}
+.workhub-item select{
+  background:#fff!important;color:#243d30!important;border:1px solid #cbded0!important;
+}
+.workhub-status{background:#e5f2e8!important;color:#286442!important}
+.workhub-status.overdue{background:#fff0e9!important;color:#9a492f!important}
+.workhub-status.completed{background:#e2f3e8!important;color:#21633f!important}
+.workhub-quicklinks button{
+  background:#e5f2e8!important;border:1px solid #c5ddcb!important;color:#24583b!important;
+  border-radius:11px!important;font-weight:650!important;transition:background .16s,border-color .16s,transform .16s;
+}
+.workhub-quicklinks button:hover{
+  background:#d7ebdc!important;border-color:#9fc8a9!important;color:#174b35!important;transform:translateY(-1px);
+}
+.workhub-quicklinks button:focus-visible,.workhub-section .table-action:focus-visible{
+  outline:2px solid #39865a!important;outline-offset:3px;
+}
+@media(max-width:680px){.workhub-quicklinks button{width:100%;justify-content:center}}
