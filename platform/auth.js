@@ -120,7 +120,7 @@ $("emailForm").addEventListener("submit",async e=>{
   const credential=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
   await setDoc(doc(db,"userProfiles",credential.user.uid),{
     uid:credential.user.uid,displayName:fullName,email:credential.user.email?.toLowerCase()||"",
-    status:"pending",emailVerified:false,application:{joinReason,preferredDepartment:$("preferredDepartment").value,
+    status:"pending",application:{joinReason,preferredDepartment:$("preferredDepartment").value,
     skills:$("skills").value.trim(),availability:$("availability").value},
     createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   });
@@ -131,7 +131,7 @@ $("emailForm").addEventListener("submit",async e=>{
   msg("Your account has been created and your membership application is pending approval. We sent a verification link to your email. Verify it, then sign in.");
  }
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
- }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);msg(errorText(err));}
+ }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);if(auth.currentUser?.email&&!auth.currentUser.emailVerified){$("verificationRow").classList.remove("hidden");msg("Your account may already have been created, but verification did not complete. Use Resend verification email below.");}else{msg(errorText(err));}}
  finally{submit.disabled=false;submit.textContent=old;}
 });
 $("googleBtn").onclick=async()=>{
