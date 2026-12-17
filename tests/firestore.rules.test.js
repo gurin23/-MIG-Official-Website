@@ -273,8 +273,13 @@ describe("MIG Firestore Stage 4 security rules", () => {
       email: "new@example.test",
       displayName: "New User",
       status: "pending",
+      termsAcceptance: { accepted: true, version: "1.0", acceptedAt: new Date() },
       createdAt: new Date(),
       updatedAt: new Date()
+    }));
+    await assertFails(setDoc(doc(db, "userProfiles", "no-terms"), {
+      uid: "no-terms", email: "new@example.test", displayName: "No Terms",
+      status: "pending", createdAt: new Date(), updatedAt: new Date()
     }));
     await assertFails(setDoc(doc(db, "userProfiles", "someone-else"), {
       uid: "someone-else",
@@ -299,7 +304,7 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const db = userDb("applicant-uid", "applicant@example.test");
     await assertSucceeds(setDoc(doc(db, "userProfiles", "applicant-uid"), {
       uid: "applicant-uid", email: "applicant@example.test", displayName: "Applicant",
-      status: "pending", application: {
+      status: "pending", termsAcceptance: { accepted: true, version: "1.0", acceptedAt: new Date() }, application: {
         joinReason: "I want to contribute to MIG projects.",
         preferredDepartment: "Technology & Engineering",
         skills: "Basic web development",

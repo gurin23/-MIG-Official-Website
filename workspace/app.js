@@ -2233,6 +2233,7 @@ function renderMemberRows() {
     } else if (!protectedAccount && member.status === "suspended") {
       actions = `<button class="table-action approve" data-action="reactivate" data-uid="${uid}">Reactivate</button>`;
     }
+    if (isFounder && !protectedAccount) actions += `<button class="table-action reject" data-action="delete-account" data-uid="${uid}">Delete account</button>`;
     return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small>${member.application ? `<details class="application-review"><summary>View application</summary><p><strong>Reason:</strong> ${escapeHtml(member.application.joinReason || "Not supplied")}</p><p><strong>Department:</strong> ${escapeHtml(member.application.preferredDepartment || "Not specified")}</p><p><strong>Skills:</strong> ${escapeHtml(member.application.skills || "Not supplied")}</p><p><strong>Availability:</strong> ${escapeHtml(member.application.availability || "Not specified")}</p></details>` : ""}</td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
   }).join("");
 }
@@ -2286,6 +2287,27 @@ async function revokeAdministratorAppointment(uid, button) {
   if (!isFounder || !uid || !window.confirm('Revoke this member’s Administrator access? Their ordinary membership remains unchanged.')) return; button.disabled = true;
   try { await callFounderAdminGateway('/api/admin/setAdministratorAccess', { uid, active: false }); showMessage('Administrator access revoked and recorded.'); await loadAdministratorDirectory(); }
   catch (error) { showMessage(error.message || 'Administrator access could not be revoked.'); button.disabled = false; }
+}
+
+async function deleteMemberAccountFromFounderPanel(uid, button) {
+  if (!isFounder || !uid || uid === auth?.currentUser?.uid) return;
+  const member = memberCache.find(item => item.uid === uid);
+  if (!member) { showMessage("This member is no longer in the directory. Refresh and try again."); return; }
+  const email = String(member.email || "").trim().toLowerCase();
+  if (!email) { showMessage("This profile has no email address, so safe confirmation is not possible."); return; }
+  if (!window.confirm("Permanently delete " + (member.displayName || email) + " from Firebase Authentication and MIG? This cannot be undone.")) return;
+  const typed = window.prompt("Type the member's exact email address to confirm deletion:\n" + email);
+  if (typed === null || typed.trim().toLowerCase() !== email) { showMessage("Deletion cancelled. The email did not match."); return; }
+  button.disabled = true;
+  try {
+    await callFounderAdminGateway("/api/admin/deleteMemberAccount", { uid, confirmEmail: email });
+    showMessage("Firebase account and MIG member profile deleted. Historical messages and audit records are retained.");
+    await loadFounderPanel();
+  } catch (error) {
+    console.error("MIG member account deletion failed:", error);
+    showMessage(error.message || "The member account could not be deleted.");
+    button.disabled = false;
+  }
 }
 
 async function loadFounderPanel() {
@@ -4176,6 +4198,7 @@ $("projectTeamSelected").addEventListener("click", event => {
 });
 $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
+  if (button?.dataset.action === "delete-account") { deleteMemberAccountFromFounderPanel(button.dataset.uid, button); return; }
   if (button) runMemberAction(button);
 });
 $("myAssignedTaskList")?.addEventListener("submit", saveMyTaskProgress);

@@ -208,6 +208,87 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
   await firestoreRequest(":commit", token, { transaction, writes });
 }
 
+async function deleteMemberAccount(actor, data, env) {
+  const uid = typeof data.uid === "string" ? data.uid.trim() : "";
+  const confirmEmail = typeof data.confirmEmail === "string" ? data.confirmEmail.trim().toLowerCase() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !confirmEmail) {
+    throw fail("invalid_argument", "A valid member UID and exact email confirmation are required.");
+  }
+  if (uid === actor.uid) throw fail("permission_denied", "The Founder cannot delete their own signed-in account here.", 403);
+
+  const token = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(token);
+  try {
+    const founderName = docName("admins", actor.uid);
+    const profileName = docName("userProfiles", uid);
+    const targetAdminName = docName("admins", uid);
+    const docs = await batchGet(token, transaction, [founderName, profileName, targetAdminName]);
+    const founder = foundDocument(docs, founderName);
+    const founderFields = founder?.fields || {};
+    if (actor.email !== FOUNDER_EMAIL
+      || founderFields.active?.booleanValue !== true
+      || String(founderFields.email?.stringValue || "").toLowerCase() !== actor.email) {
+      throw fail("permission_denied", "Verified Founder authority is required to delete member accounts.", 403);
+    }
+    const profile = foundDocument(docs, profileName);
+    if (!profile) throw fail("not_found", "The MIG member profile no longer exists.", 404);
+    const fields = profile.fields || {};
+    const email = String(fields.email?.stringValue || "").trim().toLowerCase();
+    if (!email || email !== confirmEmail) throw fail("confirmation_mismatch", "The confirmation email does not match this member profile.", 409);
+    const targetAdmin = foundDocument(docs, targetAdminName);
+    if (targetAdmin?.fields?.active?.booleanValue === true) {
+      throw fail("protected_account", "Active Administrator accounts are protected. Revoke Administrator access through the approved governance process first.", 409);
+    }
+    if (email === FOUNDER_EMAIL) throw fail("protected_account", "The Founder account is protected.", 409);
+
+    // Remove the Firebase Authentication identity first. A missing Auth user is
+    // acceptable here because this operation also cleans up orphaned profiles.
+    const authDelete = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + PROJECT_ID + "/accounts:delete", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ localId: uid })
+    });
+    const authPayload = await authDelete.json().catch(() => ({}));
+    const authCode = String(authPayload?.error?.message || "");
+    if (!authDelete.ok && !/USER_NOT_FOUND|USER_DISABLED/i.test(authCode)) {
+      throw fail("auth_delete_failed", "Firebase Authentication could not delete this account. The MIG profile was left unchanged.", 502);
+    }
+
+    const before = {
+      displayName: stringValue(fields.displayName?.stringValue || ""),
+      email: stringValue(email),
+      status: stringValue(fields.status?.stringValue || "unknown"),
+      role: stringValue(fields.role?.stringValue || "")
+    };
+    const auditName = docName("auditLogs", crypto.randomUUID());
+    const writes = [
+      { delete: profileName, currentDocument: { exists: true } },
+      ...(targetAdmin ? [{ delete: targetAdminName }] : []),
+      {
+        update: {
+          name: auditName,
+          fields: {
+            actorUid: stringValue(actor.uid),
+            targetUid: stringValue(uid),
+            targetType: stringValue("member"),
+            targetId: stringValue(uid),
+            action: stringValue("member.deleted"),
+            before: mapValue(before),
+            after: { nullValue: null },
+            createdAt: timestampValue(new Date().toISOString())
+          }
+        },
+        currentDocument: { exists: false }
+      }
+    ];
+    await firestoreRequest(":commit", token, { transaction, writes });
+    return { ok: true, uid, authAccountDeleted: authDelete.ok, profileDeleted: true };
+  } finally {
+    // Firestore transactions are short-lived; an uncommitted transaction is
+    // automatically discarded by Google if a prior check or Auth call fails.
+  }
+}
+
 async function deleteOrganisationRecord(actor, data, env) {
   const kind = typeof data.kind === "string" ? data.kind : "";
   const id = typeof data.id === "string" ? data.id.trim() : "";
@@ -1183,7 +1264,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/deleteMemberAccount", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -1198,7 +1279,9 @@ export default {
     }
     try {
       const actor = await verifyFirebaseUser(request, env);
-      const result = url.pathname === "/api/admin/listChatMembers"
+      const result = url.pathname === "/api/admin/deleteMemberAccount"
+        ? await deleteMemberAccount(actor, payload.data, env)
+        : url.pathname === "/api/admin/listChatMembers"
         ? await listChatMembers(actor, env)
         : url.pathname === "/api/admin/deleteOrganisationRecord"
           ? await deleteOrganisationRecord(actor, payload.data, env)

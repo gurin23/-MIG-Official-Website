@@ -58,7 +58,7 @@ service cloud.firestore {
           'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt', 'application'
+          'uid', 'displayName', 'email', 'status', 'createdAt', 'updatedAt', 'application', 'termsAcceptance'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
@@ -66,6 +66,11 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 254
         && request.resource.data.status == 'pending'
+        && request.resource.data.termsAcceptance is map
+        && request.resource.data.termsAcceptance.keys().hasOnly(['accepted', 'version', 'acceptedAt'])
+        && request.resource.data.termsAcceptance.accepted == true
+        && request.resource.data.termsAcceptance.version == '1.0'
+        && request.resource.data.termsAcceptance.acceptedAt is timestamp
         && (!('application' in request.resource.data)
           || (request.resource.data.application is map
             && request.resource.data.application.keys().hasOnly(['joinReason', 'preferredDepartment', 'skills', 'availability'])
