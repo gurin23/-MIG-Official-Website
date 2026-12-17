@@ -1993,6 +1993,7 @@ function renderRoleWorkspace(role) {
   };
   const layout = layouts[role];
   if (!layout) return;
+  $("roleWorkspaceModules").dataset.role = role;
   $("roleWorkspaceTitle").textContent = layout.heading;
   $("roleWorkspaceIntro").textContent = layout.intro;
   $("roleWorkspaceModules").innerHTML =
