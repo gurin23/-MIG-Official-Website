@@ -24,6 +24,10 @@ services:
       PORT: 4000
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in mig-cloud/.env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Set FIREBASE_PROJECT_ID in mig-cloud/.env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+    volumes:
+      - ${FIREBASE_ADMIN_CREDENTIALS_PATH:?Set FIREBASE_ADMIN_CREDENTIALS_PATH to the local service-account JSON path}:/run/secrets/firebase-admin.json:ro
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
