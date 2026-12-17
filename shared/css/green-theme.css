@@ -1,0 +1,98 @@
+/* MIG Green Identity — shared site-wide theme */
+:root{color-scheme:light;--mig-bg:#eaf5ec;--mig-surface:#f8fff9;--mig-surface-raised:#fff;--mig-surface-soft:#dff0e3;--mig-border:#c6dfcc;--mig-text:#173b29;--mig-muted:#587463;--mig-accent:#72c98a;--mig-accent-strong:#23834a;--mig-success:#23834a;--mig-warning:#94651a;--mig-danger:#b33c42;--mig-focus:0 0 0 3px #72c98a55}
+html{background:#eaf5ec;color-scheme:light}body{background:#eaf5ec!important;color:#173b29!important}::selection{background:#bde7c7;color:#123b27}
+body:has(.hero) header{background:#123b2aee!important;border-color:#28563b!important}
+body:has(.hero) .brand-mark{background:linear-gradient(145deg,#b9e8c2,#62bd7c)!important;color:#123b2a!important}
+body:has(.hero) .links{color:#d5ead9!important}body:has(.hero) .links a:hover{color:#fff!important}
+body:has(.hero) .nav-cta,body:has(.hero) .button:not(.secondary){background:#23834a!important;color:#fff!important}
+body:has(.hero) .button.secondary{border-color:#79b88a!important;color:#1d5734!important;background:#f6fff7!important}
+body:has(.hero) .hero{background:radial-gradient(ellipse at 78% 0,#9bd9a955,transparent 43%),linear-gradient(135deg,#e1f2e4,#f6fff7)!important}
+body:has(.hero) .hero h1 span{color:#23834a!important}
+body:has(.hero) .eyebrow,body:has(.hero) .tag,body:has(.hero) .hero-note span:before{color:#23834a!important}
+body:has(.hero) section{border-color:#d2e7d6!important}
+body:has(.hero) .card,body:has(.hero) .statement{background:#f8fff9!important;border-color:#c6dfcc!important}
+body:has(.hero) .card:hover{border-color:#55a96d!important}
+body:has(.hero) .contact{background:linear-gradient(120deg,#d8efdd,#f8fff9)!important;border-color:#9acba5!important}
+body:has(.hero) .pill-list span{background:#e3f3e6!important;color:#285b39!important}
+body:has(.hero) .footer{padding:28px 0;background:#123b2a!important;color:#d5ead9!important;border-color:#28563b!important}
+body:has(.hero) .links.open{background:#123b2a!important}
+body:has(.app-layout) .app-layout{background:#eaf5ec!important;color:#173b29!important}
+body:has(.app-layout) .sidebar,body:has(.app-layout) .sidebar.founder-sidebar{background:#123b2a!important;border-color:#28563b!important;color:#effaf1!important}
+body:has(.app-layout) .brand-symbol{background:linear-gradient(145deg,#b9e8c2,#62bd7c)!important;color:#123b2a!important}
+body:has(.app-layout) .brand strong,body:has(.app-layout) .brand small,body:has(.app-layout) .workspace-label{color:#e1f2e4!important}
+body:has(.app-layout) .nav-item{color:#d2e8d7!important}
+body:has(.app-layout) .nav-item:hover,body:has(.app-layout) .nav-item.active{background:#24583a!important;border-color:#4c8c5e!important;color:#fff!important;box-shadow:inset 3px 0 0 #9cdbab!important}
+body:has(.app-layout) .nav-item.active span{color:#bce9c5!important}
+body:has(.app-layout) .topbar{background:#f8fff9!important;border-color:#c6dfcc!important;color:#173b29!important}
+body:has(.app-layout) .content-area{background:#eaf5ec!important}
+body:has(.app-layout) .welcome{background:linear-gradient(120deg,#d8efdd,#f8fff9)!important;border-color:#a9d4b2!important}
+body:has(.app-layout) .welcome h1,body:has(.app-layout) .page-heading h1,body:has(.app-layout) .section-heading h2{color:#173b29!important}
+body:has(.app-layout) .eyebrow{color:#23834a!important}
+body:has(.app-layout) .role-pill{background:#dff0e3!important;border-color:#acd5b5!important;color:#205b35!important}
+body:has(.app-layout) .workspace-card,body:has(.app-layout) .surface,body:has(.app-layout) .notice,body:has(.app-layout) .gate-card,body:has(.app-layout) .profile-panel,body:has(.app-layout) .detail-panel{background:#f8fff9!important;border-color:#c6dfcc!important;color:#173b29!important}
+body:has(.app-layout) .workspace-card:hover{border-color:#55a96d!important;box-shadow:0 12px 28px #1d57341a!important}
+body:has(.app-layout) .card-icon,body:has(.app-layout) .brand-mark,body:has(.app-layout) .role-workbench-count{background:#dff0e3!important;color:#23834a!important}
+body:has(.app-layout) .primary-link{background:#23834a!important;color:#fff!important}
+body:has(.app-layout) .signout,body:has(.app-layout) .mobile-menu{background:#19452f!important;border-color:#4b7657!important;color:#f2fff4!important}
+body:has(.app-layout) .security-note{background:#19452f!important;border-color:#376548!important;color:#effaf1!important}
+body:has(.app-layout) .security-note span{color:#c6dfcc!important}
+body:has(.app-layout) .muted,body:has(.app-layout) .section-heading p,body:has(.app-layout) .workspace-card small,body:has(.app-layout) .notice p{color:#587463!important}
+body:has(.app-layout) input,body:has(.app-layout) select,body:has(.app-layout) textarea{background:#fff!important;border-color:#bfd8c5!important;color:#173b29!important}
+body:has(.app-layout) label{color:#315c40!important}
+body:has(.app-layout) table{background:#f8fff9!important}
+body:has(.app-layout) th{background:#e3f2e6!important;color:#42664e!important;border-color:#d2e7d6!important}
+body:has(.app-layout) td{color:#344c39!important;border-color:#e0eee3!important}
+body:has(.app-layout) .toast{background:#19452f!important;color:#fff!important;border-color:#4b9b62!important}
+body:has(.app-layout) .sidebar-backdrop{background:#123b2a99!important}
+body:has(.app-layout) button:focus-visible,body:has(.app-layout) a:focus-visible,body:has(.app-layout) input:focus-visible,body:has(.app-layout) select:focus-visible,body:has(.app-layout) textarea:focus-visible{outline:2px solid #23834a!important;outline-offset:3px}
+body:has(.app) .app,body:has(.app) .frame,body:has(.app) .workspace,body:has(.app) .mainarea,body:has(.app) .view{background:#eaf5ec!important;color:#173b29!important}
+body:has(.app) .frame,body:has(.app) .workspace{border-color:#c6dfcc!important;box-shadow:none!important}
+body:has(.app) .topbar,body:has(.app) .rail{background:#123b2a!important;border-color:#28563b!important}
+body:has(.app) .topnav{background:#19452f!important;border-color:#376548!important}
+body:has(.app) .topnav button{color:#d2e8d7!important}
+body:has(.app) .topnav button.active,body:has(.app) .rail button.active,body:has(.app) .rail button:hover{background:#2a6742!important;border-color:#5a9b6b!important;color:#fff!important;box-shadow:inset 0 0 0 1px #78bd88!important}
+body:has(.app) .top-title,body:has(.app) .heading h1,body:has(.app) .heading h2,body:has(.app) .card h3,body:has(.app) .panel-head h2{color:#173b29!important}
+body:has(.app) .kicker{color:#23834a!important}
+body:has(.app) .avatar{background:linear-gradient(145deg,#b9e8c2,#62bd7c)!important;color:#123b2a!important}
+body:has(.app) .circle-btn,body:has(.app) .btn{background:#e3f2e6!important;border-color:#b8d8c0!important;color:#205b35!important}
+body:has(.app) .btn.primary{background:#23834a!important;border-color:#23834a!important;color:#fff!important}
+body:has(.app) .stat,body:has(.app) .panel,body:has(.app) .card,body:has(.app) .deptrow,body:has(.app) .recordrow,body:has(.app) .modal,body:has(.app) .search-dialog{background:#f8fff9!important;border-color:#c6dfcc!important;color:#173b29!important}
+body:has(.app) .stat:first-child{background:linear-gradient(135deg,#cdebd3,#eaf7ed)!important;border-color:#9acba5!important}
+body:has(.app) .stat-label,body:has(.app) .stat-foot,body:has(.app) .chart-foot,body:has(.app) .analytics-copy,body:has(.app) .panel-head p,body:has(.app) .task small,body:has(.app) .taskmeta,body:has(.app) .barlabel,body:has(.app) .card p{color:#587463!important}
+body:has(.app) .ai-panel{background:linear-gradient(135deg,#1b5735,#2d7b49)!important;border-color:#4b9860!important;color:#f4fff5!important}
+body:has(.app) .ai-panel *{color:#f4fff5}
+body:has(.app) .ai-input{border-color:#9ccfa7!important}body:has(.app) .ai-input button{background:#bce9c5!important;color:#16432b!important}
+body:has(.app) .field,body:has(.app) .formfield input,body:has(.app) .formfield select,body:has(.app) .formfield textarea,body:has(.app) input,body:has(.app) select,body:has(.app) textarea{background:#fff!important;border-color:#bfd8c5!important;color:#173b29!important}
+body:has(.app) .note{background:#e3f2e6!important;border-color:#bfdcc5!important;color:#315c40!important}
+body:has(.app) .symbol,body:has(.app) .stat-icon{background:#dff0e3!important;color:#23834a!important}
+body:has(.app) .status{background:#e3f2e6!important;color:#315c40!important}
+body:has(.app) .status.active{background:#d6f0dc!important;color:#176638!important}
+body:has(.app) .status.review{background:#fff1cf!important;color:#805616!important}
+body:has(.app) .progress{background:#d7e8db!important}body:has(.app) .progress i{background:linear-gradient(90deg,#23834a,#72c98a)!important}
+body:has(.app) th{color:#42664e!important;background:#e3f2e6!important}body:has(.app) td{color:#294c35!important}
+body:has(.app) .modalhead,body:has(.app) .modalfoot,body:has(.app) th,body:has(.app) td,body:has(.app) .task{border-color:#d2e7d6!important}
+body:has(.app) .toast{background:#19452f!important;color:#fff!important}
+body:has(.app) .search-result:hover{background:#e3f2e6!important}
+body:has(.app) button:focus-visible,body:has(.app) a:focus-visible,body:has(.app) input:focus-visible,body:has(.app) select:focus-visible,body:has(.app) textarea:focus-visible{outline:2px solid #23834a!important;outline-offset:3px}
+@media(max-width:900px){body:has(.app-layout) .sidebar{background:#123b2a!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Member portal and authentication screens */
+body:has(.shell){background:#eaf5ec!important;color:#173b29!important}
+body:has(.shell) .top{border-color:#c6dfcc!important}
+body:has(.shell) .brand,body:has(.shell) .eyebrow{color:#23834a!important}
+body:has(.shell) .brand small,body:has(.shell) .muted{color:#587463!important}
+body:has(.shell) .btn,body:has(.shell) .link{background:#e3f2e6!important;border-color:#b8d8c0!important;color:#205b35!important}
+body:has(.shell) .panel,body:has(.shell) .tile{background:#f8fff9!important;border-color:#c6dfcc!important;color:#173b29!important}
+body:has(.shell) .tile p{color:#587463!important}
+body:has(.shell) .avatar{background:linear-gradient(145deg,#b9e8c2,#62bd7c)!important;color:#123b2a!important}
+body:has(.shell) .status{background:#d6f0dc!important;color:#176638!important}
+body:has(#emailForm){background:linear-gradient(135deg,#e2f2e5,#f8fff9)!important;color:#173b29!important}
+body:has(#emailForm) .card{background:#f8fff9!important;border-color:#c6dfcc!important;box-shadow:0 24px 70px #1d57341a!important}
+body:has(#emailForm) .brand,body:has(#emailForm) .back{color:#23834a!important}
+body:has(#emailForm) .brand small,body:has(#emailForm) .muted{color:#587463!important}
+body:has(#emailForm) .tabs button,body:has(#emailForm) .btn{background:#e3f2e6!important;border-color:#b8d8c0!important;color:#205b35!important}
+body:has(#emailForm) .tabs button.active,body:has(#emailForm) .btn.primary{background:#23834a!important;border-color:#23834a!important;color:#fff!important}
+body:has(#emailForm) .field label{color:#315c40!important}
+body:has(#emailForm) .field input,body:has(#emailForm) textarea,body:has(#emailForm) select{background:#fff!important;border-color:#bfd8c5!important;color:#173b29!important}
+body:has(#emailForm) .message{color:#805616!important}
