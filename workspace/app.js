@@ -3232,6 +3232,12 @@ function chatTime(value) {
   const date = value && typeof value.toDate === "function" ? value.toDate() : new Date(value || Date.now());
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 }
+function chatRoomDisplayTitle(room) {
+  if (room?.type !== "direct") return room?.title || "Conversation";
+  const otherUid = (Array.isArray(room.members) ? room.members : []).find(uid => uid !== auth?.currentUser?.uid);
+  const person = chatMemberCache.find(member => member.uid === otherUid);
+  return person?.displayName || person?.name || person?.email || "MIG member";
+}
 function chatRoomIdFor(uidA,uidB) {
   return "dm_" + [uidA,uidB].sort().map(value => encodeURIComponent(value)).join("_");
 }
@@ -3334,7 +3340,7 @@ function renderChatRooms() {
     return;
   }
   target.innerHTML=rooms.map(room=>{
-    const title=escapeHtml(room.title||"Conversation");
+    const title=escapeHtml(chatRoomDisplayTitle(room));
     const kind=room.type==="direct"?"Private conversation":"Group room";
     const preview=room.lastMessageText?escapeHtml(room.lastMessageText):kind;
     const previewTime=room.lastMessageAt?escapeHtml(chatTime(room.lastMessageAt)):"";
@@ -3350,9 +3356,9 @@ async function openChatRoom(roomId,roomData) {
   } catch (error) {
     console.warn("MIG could not remember the selected chat room:", error);
   }
-  $("chatRoomTitle").textContent=(roomData.type==="public"?"# ":"")+ (roomData.title||"Conversation");
+  $("chatRoomTitle").textContent=(roomData.type==="public"?"# ":"")+ chatRoomDisplayTitle(roomData);
   $("chatRoomType").textContent=roomData.type==="public"?"GENERAL ROOM":roomData.type==="direct"?"PRIVATE CHAT":"GROUP CHAT";
-  $("chatRoomDescription").textContent=roomData.description||(roomData.type==="direct"?"Private conversation between MIG members.":"A shared MIG conversation.");
+  $("chatRoomDescription").textContent=roomData.description||(roomData.type==="direct"?"Private chat with "+chatRoomDisplayTitle(roomData)+".":"A shared MIG conversation.");
   $("generalRoomButton").classList.toggle("active",roomId==="general");
   renderChatRooms();
   $("chatMessages").innerHTML='<div class="empty-state">Loading messages…</div>';
