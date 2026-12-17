@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,RecaptchaVerifier,signInWithPhoneNumber,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig,firebaseReady } from "../firebase-config.js";
 const ADMIN_EMAIL="ibrahimgurinmuhammad@gmail.com";
 const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.search).get("mode")==="register"?"register":"login";let confirmation=null,recaptcha=null,auth=null,db=null,registrationInProgress=false;
 function msg(s){$("message").textContent=s}
-function setMode(next){mode=next;$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
+function setMode(next){mode=next;$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user) {
   try {
     const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
@@ -28,6 +28,8 @@ function errorText(e){
  const map={
  "auth/invalid-credential":"The email or password is incorrect. If this is a new account, choose Register first.",
  "auth/wrong-password":"The password is incorrect. Try again or use password reset.",
+ "auth/user-disabled":"This account has been disabled. Contact the MIG administrator.",
+ "auth/invalid-continue-uri":"The password reset link configuration is invalid. Contact MIG support.",
  "auth/user-not-found":"No account exists for this email. Choose Register to create one.",
  "auth/email-already-in-use":"An account already exists with this email. Choose Login instead.",
  "auth/weak-password":"Choose a stronger password with at least 6 characters.",
@@ -53,6 +55,19 @@ function errorText(e){
  return (map[e.code]||e.message||"Unknown Firebase error.")+" [Code: "+(e.code||"no-code")+"]";
 }
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
+$("forgotPassword").onclick=async()=>{
+ const email=$("email").value.trim();
+ if(!email){msg("Enter your email address above first, then select Forgot password.");$("email").focus();return;}
+ if(!auth){msg("Firebase did not initialise. Reload the page and try again.");return;}
+ const button=$("forgotPassword");button.disabled=true;button.textContent="Sending reset email...";
+ try{
+  await sendPasswordResetEmail(auth,email);
+  msg("If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
+ }catch(err){
+  console.error("MIG password reset error:",err);
+  msg(errorText(err));
+ }finally{button.disabled=false;button.textContent="Forgot password?";}
+};
 if(!firebaseReady){msg("Firebase configuration is incomplete. Configure firebase-config.js before registering or signing in.");$("emailSubmit").disabled=$("googleBtn").disabled=$("sendCode").disabled=true;}
 else {
   const app = initializeApp(firebaseConfig);
