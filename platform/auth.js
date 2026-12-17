@@ -65,14 +65,14 @@ $("resendVerification").onclick=async()=>{
  const user=auth?.currentUser;
  if(!user){msg("Please sign in again to request a verification email.");return;}
  const button=$("resendVerification");button.disabled=true;button.textContent="Sending...";
- try{await sendEmailVerification(user);msg("A new verification link has been sent. Check your inbox and spam folder.");}
+ try{await sendEmailVerification(user);msg("A new secure email-verification link has been sent. Open it, then return here and select “I've verified my email”. Check Spam/Junk if it does not arrive.");}
  catch(err){console.error("MIG email verification error:",err);msg(errorText(err));}
  finally{button.disabled=false;button.textContent="Resend verification email";}
 };
 $("checkVerification").onclick=async()=>{
  const user=auth?.currentUser;
  if(!user){msg("Please sign in again after verifying your email.");return;}
- try{await reload(user);if(user.emailVerified){$("verificationRow").classList.add("hidden");await routeUser(user);}else{msg("Your email is not verified yet. Open the verification link in your inbox, then try again.");}}
+ try{await reload(user);if(user.emailVerified){$("verificationRow").classList.add("hidden");await routeUser(user);}else{msg("Your email is still unverified. Open the secure verification link in your inbox first, then return and try again.");}}
  catch(err){console.error(err);msg(errorText(err));}
 };
 $("forgotPassword").onclick=async()=>{
@@ -128,7 +128,7 @@ $("emailForm").addEventListener("submit",async e=>{
   await signOut(auth);
   registrationInProgress=false;
   setMode("login");
-  msg("Your account has been created and your membership application is pending approval. We sent a verification link to your email. Verify it, then sign in.");
+  msg("Your account has been created and your membership application is pending approval. We sent a secure verification link to your email. Open that link to verify your address, then sign in. This link is not a numeric OTP code.");
  }
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
  }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);if(auth.currentUser?.email&&!auth.currentUser.emailVerified){$("verificationRow").classList.remove("hidden");msg("Your account may already have been created, but verification did not complete. Use Resend verification email below.");}else{msg(errorText(err));}}
