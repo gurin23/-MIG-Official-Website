@@ -4,8 +4,9 @@ import { getFirestore,doc,getDoc,setDoc,serverTimestamp,connectFirestoreEmulator
 import { firebaseConfig,firebaseReady } from "../firebase-config.js";
 const ADMIN_EMAIL="ibrahimgurinmuhammad@gmail.com";
 const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.search).get("mode")==="register"?"register":"login";let confirmation=null,recaptcha=null,auth=null,db=null,registrationInProgress=false;
+const TERMS_VERSION="1.0";
 function msg(s){$("message").textContent=s}
-function setMode(next){mode=next;$("verificationRow").classList.add("hidden");$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
+function setMode(next){mode=next;$("verificationRow").classList.add("hidden");$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("termsAgreement").required=mode==="register";$("termsAgreement").checked=false;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user) {
   if (user.email && !user.emailVerified) {
     $("verificationRow").classList.remove("hidden");
@@ -117,10 +118,11 @@ $("emailForm").addEventListener("submit",async e=>{
   registrationInProgress=true;
   const fullName=$("fullName").value.trim(),joinReason=$("joinReason").value.trim();
   if(!fullName||!joinReason)throw new Error("Enter your full name and explain why you want to join MIG.");
+  if(!$("termsAgreement").checked)throw new Error("You must read and agree to the MIG Terms & Conditions before creating an account.");
   const credential=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
   await setDoc(doc(db,"userProfiles",credential.user.uid),{
     uid:credential.user.uid,displayName:fullName,email:credential.user.email?.toLowerCase()||"",
-    status:"pending",application:{joinReason,preferredDepartment:$("preferredDepartment").value,
+    status:"pending",termsAcceptance:{accepted:true,version:TERMS_VERSION,acceptedAt:serverTimestamp()},application:{joinReason,preferredDepartment:$("preferredDepartment").value,
     skills:$("skills").value.trim(),availability:$("availability").value},
     createdAt:serverTimestamp(),updatedAt:serverTimestamp()
   });
@@ -135,12 +137,13 @@ $("emailForm").addEventListener("submit",async e=>{
  finally{submit.disabled=false;submit.textContent=old;}
 });
 $("googleBtn").onclick=async()=>{
+ if(mode==="register"){msg("To create a new MIG account, complete the registration form and agree to the Terms & Conditions first.");return;}
  if(!auth){msg("Firebase did not initialise. Check firebase-config.js and reload.");return;}
  const btn=$("googleBtn");btn.disabled=true;btn.textContent="Opening Google sign-in...";
  try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,provider);}
  catch(err){console.error("MIG Google sign-in error:",err);msg(errorText(err));}
  finally{btn.disabled=false;btn.textContent="Continue with Google";}
 };
-$("sendCode").onclick=async()=>{try{if(recaptcha){recaptcha.clear();recaptcha=null;}recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});await recaptcha.render();confirmation=await signInWithPhoneNumber(auth,$("phone").value.trim(),recaptcha);$("otpArea").classList.remove("hidden");msg("Code sent. Enter the SMS code to continue.");}catch(e){msg(errorText(e));}};
+$("sendCode").onclick=async()=>{try{if(mode==="register")throw new Error("Phone sign-in is available for existing accounts only. Use the registration form and accept the Terms & Conditions to create a new account.");if(recaptcha){recaptcha.clear();recaptcha=null;}recaptcha=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});await recaptcha.render();confirmation=await signInWithPhoneNumber(auth,$("phone").value.trim(),recaptcha);$("otpArea").classList.remove("hidden");msg("Code sent. Enter the SMS code to continue.");}catch(e){msg(errorText(e));}};
 $("verifyCode").onclick=async()=>{try{if(!confirmation)throw new Error("Request a code first.");await confirmation.confirm($("otp").value.trim());}catch(e){msg(e.code?errorText(e):e.message);}};
 setMode(mode);
