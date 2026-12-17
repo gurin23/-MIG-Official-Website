@@ -4198,7 +4198,8 @@ $("projectTeamSelected").addEventListener("click", event => {
 });
 $("memberRows").addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
-  if (button?.dataset.action === "delete-account") { deleteMemberAccountFromFounderPanel(button.dataset.uid, button); return; }\n  if (button) runMemberAction(button);
+  if (button?.dataset.action === "delete-account") { deleteMemberAccountFromFounderPanel(button.dataset.uid, button); return; }
+  if (button) runMemberAction(button);
 });
 $("myAssignedTaskList")?.addEventListener("submit", saveMyTaskProgress);
 $("taskForm")?.addEventListener("submit",createTask);
