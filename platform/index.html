@@ -31,6 +31,7 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
+.forgot-link{display:inline-block;border:0;background:transparent;color:#23834a;font:inherit;font-size:13px;font-weight:600;line-height:1.4;padding:9px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.forgot-link:hover{color:#176638}#forgotPasswordRow{text-align:right;margin-top:2px}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
@@ -38,7 +39,7 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 <link rel="stylesheet" href="../shared/css/green-theme.css?v=20261217-green-2">
 </head><body><main class="card"><a class="brand" href="../">MIG<small>MODERN INNOVATION GROUP</small></a><h1 id="title">Welcome back</h1><p class="muted" id="subtitle">Sign in to your MIG account. Your access level determines which workspace opens.</p>
 <div class="tabs"><button id="loginTab" class="active" type="button">Login</button><button id="registerTab" type="button">Register</button></div>
-<form id="emailForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" minlength="6" autocomplete="current-password" required></div><button class="btn primary" type="submit" id="emailSubmit">Login</button><div id="applicationFields" class="hidden">
+<form id="emailForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" minlength="6" autocomplete="current-password" required></div><button class="btn primary" type="submit" id="emailSubmit">Login</button><div id="forgotPasswordRow"><button class="forgot-link" id="forgotPassword" type="button">Forgot password?</button></div><div id="applicationFields" class="hidden">
 <div class="field"><label for="fullName">Full name</label><input id="fullName" maxlength="120" autocomplete="name" placeholder="Your full name"></div>
 <div class="field"><label for="joinReason">Why do you want to join MIG?</label><textarea id="joinReason" rows="3" maxlength="1500" placeholder="Tell us why you want to join..." style="width:100%;padding:12px;border:1px solid #35445b;border-radius:10px;background:#0b1422;color:white;font:inherit"></textarea></div>
 <div class="field"><label for="preferredDepartment">Preferred department</label><select id="preferredDepartment" style="width:100%;padding:12px;border:1px solid #35445b;border-radius:10px;background:#0b1422;color:white;font:inherit"><option value="">Not sure yet</option><option>Technology & Engineering</option><option>Research & Innovation</option><option>Operations</option><option>Communications</option><option>Finance</option><option>Human Resources</option><option>Learning & Development</option></select></div>
@@ -48,4 +49,4 @@ body{width:100%;min-height:100svh;padding:clamp(12px,4vw,28px);overflow-x:hidden
 </form>
 <div class="separator">OR</div><button class="btn" id="googleBtn" type="button">Continue with Google</button>
 <div class="separator">Phone verification</div><div class="field"><label for="phone">Phone number (include country code)</label><input id="phone" type="tel" placeholder="+234..." autocomplete="tel"></div><button class="btn" id="sendCode" type="button">Send SMS code</button><div id="otpArea" class="hidden"><div class="field"><label for="otp">Verification code</label><input id="otp" inputmode="numeric" autocomplete="one-time-code"></div><button class="btn primary" id="verifyCode" type="button">Verify and continue</button></div><div id="recaptcha-container"></div><p class="message" id="message" role="status"></p><a class="back" href="../">← Back to MIG website</a></main>
-<script type="module" src="./auth.js"></script></body></html>
+<script type="module" src="./auth.js?v=20261217-password-reset-1"></script></body></html>
