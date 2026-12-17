@@ -210,9 +210,9 @@ async function commitDeleteAndAudit(token, transaction, deleteNames, actor, kind
 
 async function deleteMemberAccount(actor, data, env) {
   const uid = typeof data.uid === "string" ? data.uid.trim() : "";
-  const confirmEmail = typeof data.confirmEmail === "string" ? data.confirmEmail.trim().toLowerCase() : "";
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !confirmEmail) {
-    throw fail("invalid_argument", "A valid member UID and exact email confirmation are required.");
+  const confirmUid = typeof data.confirmUid === "string" ? data.confirmUid.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || confirmUid !== uid) {
+    throw fail("invalid_argument", "A valid member UID and exact UID confirmation are required.");
   }
   if (uid === actor.uid) throw fail("permission_denied", "The Founder cannot delete their own signed-in account here.", 403);
 
@@ -234,7 +234,6 @@ async function deleteMemberAccount(actor, data, env) {
     if (!profile) throw fail("not_found", "The MIG member profile no longer exists.", 404);
     const fields = profile.fields || {};
     const email = String(fields.email?.stringValue || "").trim().toLowerCase();
-    if (!email || email !== confirmEmail) throw fail("confirmation_mismatch", "The confirmation email does not match this member profile.", 409);
     const targetAdmin = foundDocument(docs, targetAdminName);
     if (targetAdmin?.fields?.active?.booleanValue === true) {
       throw fail("protected_account", "Active Administrator accounts are protected. Revoke Administrator access through the approved governance process first.", 409);
