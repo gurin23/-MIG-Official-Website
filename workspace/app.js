@@ -1848,7 +1848,7 @@ function setView(name) {
   if (FOUNDER_MODULES[name]) loadFounderModuleRecords(name);
   if (name === "all-tasks") loadTasks();
   if (name === "projects" && isFounder && !["loading","ready"].includes(memberDirectoryState)) loadFounderPanel();
-  if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); }
+  if (name === "my-workspace") { loadMyProjects(); loadMyAssignedTasks(); if (isOrgAdmin && !isFounder) loadAdminMemberDeletionDirectory(); }
   if (name === "work-hub") loadWorkHub();
   if (currentRole === "project_manager" && name === "task-centre") loadProjectManagerTaskWorkbench(name);
   if (currentRole === "department_director" && name === "department-members") loadDepartmentMembers();
@@ -1894,7 +1894,7 @@ function setAccount(user, isAdmin, isFounder, profile) {
   $("settingsEmail").textContent = user.email || user.phoneNumber || "Not available";
   $("settingsProvider").textContent = "Account security managed by MIG";
   $("settingsUid").textContent = user.uid;
-  setOptionalHidden("founderNav", !isFounder);
+  setOptionalHidden("founderNav", !isFounder);\n  setOptionalHidden("adminMemberDeletionSection", !isAdmin || isFounder);
   $("workspace").classList.toggle("founder-mode", isFounder);
   setOptionalHidden("sidebar", isFounder);
   setOptionalHidden("founderSidebar", !isFounder);
@@ -2233,7 +2233,7 @@ function renderMemberRows() {
     } else if (!protectedAccount && member.status === "suspended") {
       actions = `<button class="table-action approve" data-action="reactivate" data-uid="${uid}">Reactivate</button>`;
     }
-    if (isFounder && !protectedAccount) actions += `<button class="table-action reject" data-action="delete-account" data-uid="${uid}">Delete account</button>`;
+    if ((isFounder || isOrgAdmin) && !protectedAccount) actions += `<button class="table-action reject" data-action="delete-account" data-uid="${uid}">Delete account</button>`;
     return `<tr data-member="${uid}"><td><strong>${escapeHtml(member.displayName || "Unnamed account")}</strong><small>${escapeHtml(member.email)}</small><small class="uid-short">${uid}</small>${member.application ? `<details class="application-review"><summary>View application</summary><p><strong>Reason:</strong> ${escapeHtml(member.application.joinReason || "Not supplied")}</p><p><strong>Department:</strong> ${escapeHtml(member.application.preferredDepartment || "Not specified")}</p><p><strong>Skills:</strong> ${escapeHtml(member.application.skills || "Not supplied")}</p><p><strong>Availability:</strong> ${escapeHtml(member.application.availability || "Not specified")}</p></details>` : ""}</td><td><span class="status-chip status-${status}">${status}</span></td><td><select class="member-role" aria-label="Role for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${roleOptions(member.role)}</select></td><td><select class="member-department" aria-label="Department for ${escapeHtml(member.email)}" ${member.status==="pending"||member.status==="active"?"":"disabled"}>${departmentOptions(member.departmentId)}</select></td><td class="action-cell">${actions}</td></tr>`;
   }).join("");
 }
@@ -2289,11 +2289,11 @@ async function revokeAdministratorAppointment(uid, button) {
   catch (error) { showMessage(error.message || 'Administrator access could not be revoked.'); button.disabled = false; }
 }
 
-async function deleteMemberAccountFromFounderPanel(uid, button) {
-  if (!isFounder || !uid || uid === auth?.currentUser?.uid) return;
-  const member = memberCache.find(item => item.uid === uid);
+async function deleteMemberAccountFromFounderPanel(uid, button, suppliedMember = null) {
+  if ((!isFounder && !isOrgAdmin) || !uid || uid === auth?.currentUser?.uid) return;
+  const member = suppliedMember || memberCache.find(item => item.uid === uid);
   if (!member) { showMessage("This member is no longer in the directory. Refresh and try again."); return; }
-  const displayName = String(member.displayName || "this member").trim();
+  const displayName = String(member.displayName || member.email || "this member").trim();
   if (!window.confirm("Permanently delete " + displayName + " from Firebase Authentication and MIG? This cannot be undone.")) return;
   const typed = window.prompt("Type this member's exact Firebase UID to confirm deletion:\n" + uid);
   if (typed === null || typed.trim() !== uid) { showMessage("Deletion cancelled. The UID did not match."); return; }
@@ -2301,12 +2301,38 @@ async function deleteMemberAccountFromFounderPanel(uid, button) {
   try {
     await callFounderAdminGateway("/api/admin/deleteMemberAccount", { uid, confirmUid: uid });
     showMessage("Firebase account and MIG member profile deleted. Historical messages and audit records are retained.");
-    await loadFounderPanel();
+    if (isFounder) await loadFounderPanel(); else await loadAdminMemberDeletionDirectory();
   } catch (error) {
     console.error("MIG member account deletion failed:", error);
     showMessage(error.message || "The member account could not be deleted.");
     button.disabled = false;
   }
+}
+let adminDeletionMemberCache = [];
+async function loadAdminMemberDeletionDirectory() {
+  const host = $("adminMemberAccountRows");
+  if (!host || !isOrgAdmin || isFounder) return;
+  host.innerHTML = '<tr><td colspan="4">Loading member accounts…</td></tr>';
+  try {
+    const result = await callFounderAdminGateway("/api/admin/listMemberAccountsForDeletion");
+    adminDeletionMemberCache = Array.isArray(result.members) ? result.members : [];
+    renderAdminMemberDeletionRows();
+  } catch (error) {
+    console.error("Administrator member directory failed:", error);
+    host.innerHTML = '<tr><td colspan="4">Member accounts could not be loaded. Check backend permissions and retry.</td></tr>';
+  }
+}
+function renderAdminMemberDeletionRows() {
+  const host = $("adminMemberAccountRows");
+  if (!host) return;
+  const query = String($("adminMemberSearch")?.value || "").trim().toLowerCase();
+  const members = adminDeletionMemberCache.filter(member =>
+    !query || [member.displayName, member.email, member.uid, member.status, member.role].join(" ").toLowerCase().includes(query)
+  );
+  host.innerHTML = members.length ? members.map(member => {
+    const uid = escapeHtml(member.uid);
+    return '<tr><td><strong>' + escapeHtml(member.displayName || "Unnamed account") + '</strong><small>' + escapeHtml(member.email || "Phone-based / no email") + '</small><small class="uid-short">' + uid + '</small></td><td>' + escapeHtml(member.status) + '</td><td>' + escapeHtml(String(member.role || "Member").replaceAll("_"," ")) + '</td><td><button type="button" class="table-action reject" data-admin-delete-member="' + uid + '">Delete account</button></td></tr>';
+  }).join("") : '<tr><td colspan="4">No member accounts match this search.</td></tr>';
 }
 
 async function loadFounderPanel() {
@@ -4031,7 +4057,7 @@ async function start() {
   }
 }
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-view]"); if (button) setView(button.dataset.view); });
-document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });
+document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-members]")) loadDepartmentMembers(); });\ndocument.addEventListener("click", event => { const button = event.target.closest("[data-admin-delete-member]"); if (button) { const member = adminDeletionMemberCache.find(item => item.uid === button.dataset.adminDeleteMember); deleteMemberAccountFromFounderPanel(button.dataset.adminDeleteMember, button, member); } });\ndocument.addEventListener("click", event => { if (event.target.closest("#refreshAdminMemberAccounts")) loadAdminMemberDeletionDirectory(); });\ndocument.addEventListener("input", event => { if (event.target.id === "adminMemberSearch") renderAdminMemberDeletionRows(); });
 document.addEventListener("click", event => { if (event.target.closest("[data-refresh-department-tasks]")) loadDepartmentTasks(); });
 document.addEventListener("submit", event => { if (event.target.matches("[data-pm-task-form]")) createProjectManagerTask(event); if (event.target.matches("#leaveRequestForm")) submitLeaveRequest(event); if (event.target.matches("[data-finance-transaction-form]")) saveFinanceTransaction(event); if (event.target.matches("[data-finance-budget-form]")) saveFinanceBudget(event); });
 document.addEventListener("click", event => { const button = event.target.closest("[data-leave-decision]"); if (button) decideLeaveRequest(button); });
