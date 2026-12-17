@@ -57,6 +57,8 @@ body{background:#f3f0e9!important;color:#252a29!important}
 .application-step{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:12px;color:#656b64}
 .application-step i{width:8px;height:8px;border-radius:50%;background:#b78a55}
 @media(max-width:720px){.panel,.tile{padding:18px}}
+
+.noticeboard-panel{min-height:100%;display:flex;flex-direction:column;gap:16px}.noticeboard-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.noticeboard-heading h2{margin:4px 0}.noticeboard-heading p{margin:0;font-size:13px}.live-indicator{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:99px;background:#edf4ed;color:#466b4e;font-size:10px;font-weight:800;letter-spacing:.08em}.live-indicator i{width:7px;height:7px;border-radius:50%;background:#3d9a61;box-shadow:0 0 0 4px #3d9a6120}.member-notice-list{display:grid;gap:10px;max-height:440px;overflow:auto;padding-right:3px}.notice-empty{padding:18px;border:1px dashed #d9d2c5;border-radius:12px;color:#70756f;font-size:13px}.member-notice-item{padding:14px;border:1px solid #e3dccf;border-radius:13px;background:#fffefa}.member-notice-item.important{border-left:4px solid #b78a55;background:#fbf6ed}.member-notice-meta{display:flex;justify-content:space-between;gap:10px;align-items:center}.member-notice-meta strong{font-size:13px}.member-notice-meta span{font-size:9px;font-weight:800;color:#8b6338;letter-spacing:.08em}.member-notice-item p{margin:8px 0;color:#4f5751;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.member-notice-item time{font-size:10px;color:#85877f}.founder-contact{margin-top:16px;padding:18px;border:1px solid #d9d2c5;border-radius:16px;background:#fffdf8}.founder-contact-heading h2{margin:4px 0}.founder-contact-heading p{margin:0;font-size:12px}.founder-contact-messages{display:grid;gap:10px;max-height:280px;overflow:auto;padding:14px 0}.founder-contact-form{display:grid;gap:8px;border-top:1px solid #e3dccf;padding-top:13px}.founder-contact-form label{font-size:12px;color:#626b63}.founder-contact-form textarea{width:100%;padding:12px;border:1px solid #ded8cb;border-radius:11px;background:#f7f4ee;color:#252a29;font:inherit;resize:vertical}.founder-contact-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.founder-contact-footer small{font-size:10px;color:#70756f}@media(max-width:720px){.founder-contact-footer{align-items:stretch;flex-direction:column}.founder-contact-footer .btn{width:100%}.noticeboard-heading{flex-direction:column}}
 </style><link rel="stylesheet" href="../shared/css/design-system.css">
 <script defer src="../shared/js/routes.js"></script>
 <script defer src="../shared/js/components.js"></script>
@@ -70,10 +72,10 @@ body{background:#f3f0e9!important;color:#252a29!important}
 <button class="btn" id="saveProfile" type="submit">Save profile</button>
 <p id="profileMessage" class="muted" role="status">You can update your display name here.</p>
 </form>
-<section class="application-card" aria-live="polite"><strong id="applicationHeading">Membership application</strong><p id="applicationCopy">Your account is being checked by MIG leadership. You will receive access after approval.</p><div class="application-step"><i></i><span id="applicationStep">Application received · awaiting review</span></div></section><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel"><h2>Member noticeboard</h2><p class="muted">This space is ready for official announcements and member updates. Live publishing will be connected to Firestore in a later release.</p></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
+<section class="application-card" aria-live="polite"><strong id="applicationHeading">Membership application</strong><p id="applicationCopy">Your account is being checked by MIG leadership. You will receive access after approval.</p><div class="application-step"><i></i><span id="applicationStep">Application received · awaiting review</span></div></section><section id="founderContact" class="founder-contact" hidden><div class="founder-contact-heading"><span class="eyebrow">DIRECT FOUNDER CONTACT</span><h2>Message the Founder</h2><p class="muted">Your messages are private. Only you and the MIG Founder can read this conversation.</p></div><div id="founderContactMessages" class="founder-contact-messages" aria-live="polite"><p class="muted">Loading your private conversation…</p></div><form id="founderContactForm" class="founder-contact-form"><label for="founderContactInput">Your message</label><textarea id="founderContactInput" rows="3" maxlength="3000" required placeholder="Introduce yourself or ask the Founder a question…"></textarea><div class="founder-contact-footer"><small id="founderContactStatus" role="status">The Founder will see your message in the New Member Inbox.</small><button class="btn" id="founderContactSend" type="submit">Send to Founder</button></div></form></section><div class="actions"><a class="link" href="../#ecosystem">Explore MIG projects</a><a class="link" href="../#organisation">Organisation structure</a></div></section><section class="panel noticeboard-panel"><div class="noticeboard-heading"><div><span class="eyebrow">MIG UPDATES</span><h2>Member noticeboard</h2><p class="muted">Official announcements from MIG leadership.</p></div><span class="live-indicator"><i></i> LIVE</span></div><div id="memberNoticeboardList" class="member-notice-list" aria-live="polite"><div class="notice-empty">Connecting to MIG updates…</div></div></section></div><div class="grid"><article class="tile"><h3>Projects & products</h3><p>Explore the MIG portfolio and follow the development roadmap.</p></article><article class="tile"><h3>Learning & development</h3><p>Discover learning initiatives and future training opportunities.</p></article><article class="tile"><h3>Teams & departments</h3><p>Understand the proposed functions and organisation structure.</p></article><article class="tile"><h3>Policies & resources</h3><p>Access organisation guidelines and resources as they become available.</p></article></div><footer class="foot">MIG — Modern Innovation Group · Member experience</footer></main><script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import{getAuth,onAuthStateChanged,signOut,updateProfile,connectAuthEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import{getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection,query,orderBy,limit,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import{getFirestore,doc,getDoc,setDoc,addDoc,onSnapshot,collection,query,where,orderBy,limit,serverTimestamp,connectFirestoreEmulator}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import{firebaseConfig,firebaseReady}from'../firebase-config.js';
 const ADMIN_EMAIL='ibrahimgurinmuhammad@gmail.com';
 const $=id=>document.getElementById(id);
@@ -142,6 +144,7 @@ if(!firebaseReady){
    $('applicationCopy').textContent=membershipStatus==='pending'?'Your application has been received. The Founder will review your membership before workspace access is granted.':membershipStatus==='rejected'?'Your membership request was not approved. Contact MIG through its official public contact channel if you need clarification.':membershipStatus==='suspended'?'Your account is currently restricted. Contact MIG leadership for clarification.':'Your membership status is being confirmed.';
    $('applicationStep').textContent=membershipStatus==='pending'?'Application received · awaiting Founder review':membershipStatus==='rejected'?'Review completed · access not granted':membershipStatus==='suspended'?'Access restricted · review required':'Status not confirmed';
    if(membershipStatus==='pending') startFounderContact(user,profile,db);
+   if(membershipStatus==='pending'||membershipStatus==='active') startLiveNoticeboard(db,membershipStatus);
    else if($('founderContact')) $('founderContact').hidden=true;
   }catch(error){
    console.error('MIG membership profile setup failed at '+membershipStep+':',error);
@@ -151,6 +154,24 @@ if(!firebaseReady){
   }
  });
 
+let memberNoticeboardUnsubscribe=null;
+function noticeDate(value){
+ const date=value?.toDate?value.toDate():new Date(value||0);
+ return Number.isNaN(date.getTime())?'Recently':date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+}
+function startLiveNoticeboard(db,status){
+ const target=$('memberNoticeboardList');if(!target)return;
+ if(memberNoticeboardUnsubscribe)memberNoticeboardUnsubscribe();
+ if(status!=='active'){target.innerHTML='<div class="notice-empty">Official member announcements become available after your membership is approved.</div>';return;}
+ target.innerHTML='<div class="notice-empty">Loading official MIG announcements…</div>';
+ memberNoticeboardUnsubscribe=onSnapshot(query(collection(db,'announcements'),where('published','==',true),orderBy('createdAt','desc'),limit(10)),snapshot=>{
+  if(snapshot.empty){target.innerHTML='<div class="notice-empty">No announcements have been published yet. New updates will appear here automatically.</div>';return;}
+  target.innerHTML=snapshot.docs.map(item=>{
+   const data=item.data();
+   return '<article class="member-notice-item '+(data.important?'important':'')+'"><div class="member-notice-meta"><strong>'+escapeText(data.title||'MIG update')+'</strong>'+(data.important?'<span>IMPORTANT</span>':'')+'</div><p>'+escapeText(data.message||'')+'</p><time>'+escapeText(noticeDate(data.createdAt))+'</time></article>';
+  }).join('');
+ },error=>{console.error('Member noticeboard listener failed:',error);target.innerHTML='<div class="notice-empty">MIG updates could not load. Please refresh later.</div>';});
+}
 let founderContactUnsubscribe=null;
 function startFounderContact(user,profile,db){
  const panel=$('founderContact'),list=$('founderContactMessages'),form=$('founderContactForm');

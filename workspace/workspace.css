@@ -1144,3 +1144,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Private Founder inbox layout */
 .founder-inbox-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.5fr);gap:16px;min-height:560px}.founder-inbox-list,.founder-inbox-thread{padding:18px;min-width:0}.founder-inbox-thread{display:flex;flex-direction:column;min-height:560px}.founder-inbox-thread header{padding-bottom:14px;border-bottom:1px solid var(--mig-line)}.founder-inbox-messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow:auto;max-height:460px;padding:18px 4px}.founder-inbox-reply{display:grid;gap:10px;border-top:1px solid var(--mig-line);padding-top:14px}.founder-inbox-reply textarea{width:100%;padding:12px;border:1px solid var(--mig-line);border-radius:12px;background:var(--mig-panel);color:var(--mig-text);font:inherit}@media(max-width:850px){.founder-inbox-layout{grid-template-columns:1fr}.founder-inbox-thread{min-height:440px}}
+
+/* Communication centre refresh: clearer, calmer live conversation layout. */
+.chat-layout{grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:0;min-height:680px;border-radius:20px;overflow:hidden}
+.chat-sidebar{background:#fffdf8;border-right:1px solid #e3dccf;gap:16px;padding:22px}
+.chat-main{background:#fffdf8;min-height:680px;padding:22px}
+.chat-room-list{gap:7px}.chat-room{padding:13px;border-radius:14px;transition:background .18s,border-color .18s}.chat-room.active{background:#edf3ec;border-color:#d5e2d3}
+.chat-room-icon{width:40px;height:40px;flex-basis:40px;border-radius:13px;background:#e9f0e8;color:#34543c}
+.chat-header{padding-bottom:18px}.chat-header h2{font-size:20px}
+.chat-messages{flex:1;min-height:400px;max-height:unset;padding:24px 12px;background:linear-gradient(180deg,#f8f7f2,#f3f4ef);border-radius:16px;margin:16px 0}
+.chat-message{max-width:min(78%,680px);padding:13px 16px;border-radius:16px 16px 16px 5px;background:#fff;border-color:#e5e6dd;box-shadow:0 4px 14px #24302008}
+.chat-message.mine{background:#e8f2e9;border-color:#d2e2d4;border-radius:16px 16px 5px 16px}
+.chat-composer{gap:12px;padding-top:16px}.chat-composer textarea{min-height:54px;padding:14px 16px;border-radius:14px;background:#f8f8f4}.chat-composer button{min-width:96px;border-radius:12px}
+.founder-inbox-toolbar{align-items:center}.founder-inbox-toolbar h2{margin:0}.founder-inbox-toolbar p{margin:4px 0 0;font-size:11px}.founder-inbox-conversation{position:relative;align-items:center}.founder-inbox-conversation .chat-room-copy{flex:1}.founder-unread-badge{flex:0 0 auto;padding:4px 7px;border-radius:99px;background:#e8f3e9;color:#28633b;font-size:9px;font-weight:900;letter-spacing:.06em}
+@media(max-width:900px){.chat-layout{grid-template-columns:minmax(0,1fr);min-height:0}.chat-sidebar{border-right:0;border-bottom:1px solid #e3dccf}.chat-main{min-height:560px}.chat-messages{min-height:320px}}
+@media(max-width:560px){.chat-sidebar,.chat-main{padding:15px}.chat-message{max-width:92%}.chat-composer{align-items:stretch;flex-direction:column}.chat-composer button{width:100%}}

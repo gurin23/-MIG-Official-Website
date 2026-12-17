@@ -173,7 +173,10 @@ service cloud.firestore {
     // Only the verified Founder can publish or change official announcements.
     match /announcements/{announcementId} {
       allow get, list: if isFounder()
-        || (isActiveMember() && resource.data.published == true);
+        || (resource.data.published == true && (isActiveMember()
+          || (signedIn()
+            && exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid))
+            && get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data.status == 'pending')));
       allow create: if isFounder()
         && request.resource.data.keys().hasAll([
           'title', 'message', 'important', 'published', 'createdBy', 'createdAt', 'updatedAt'

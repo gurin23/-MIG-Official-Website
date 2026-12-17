@@ -152,7 +152,7 @@ function ensureFounderModuleView(name) {
   view.className = "view";
   view.id = "view-" + name;
   if (name === "founder-inbox") {
-    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER COMMUNICATION</div><h1>New Member Inbox</h1><p class="muted">Private conversations with pending applicants. Only the Founder and the applicant can access each conversation.</p></div><div class="founder-inbox-layout"><aside class="surface founder-inbox-list"><div class="module-toolbar"><h2>Applications</h2><button class="table-action" id="refreshFounderInbox" type="button">Refresh</button></div><div id="founderInboxConversations" class="role-workbench-list"><div class="empty-state">Loading applicant conversations…</div></div></aside><section class="surface founder-inbox-thread"><header><span class="eyebrow" id="founderInboxApplicantStatus">SELECT A CONVERSATION</span><h2 id="founderInboxApplicantName">New Member</h2><p class="muted" id="founderInboxApplicantEmail">Choose an applicant to read and reply.</p></header><div id="founderInboxMessages" class="founder-inbox-messages"><div class="empty-state">No conversation selected.</div></div><form id="founderInboxReplyForm" class="founder-inbox-reply" hidden><textarea id="founderInboxReply" rows="3" maxlength="3000" required placeholder="Write a reply to this applicant…"></textarea><button class="primary-link" id="founderInboxSend" type="submit">Send reply</button></form></section></div>';
+    view.innerHTML = '<div class="page-heading"><div class="eyebrow">FOUNDER COMMUNICATION</div><h1>New Member Inbox</h1><p class="muted">Private conversations with pending applicants. Only the Founder and the applicant can access each conversation.</p></div><div class="founder-inbox-layout"><aside class="surface founder-inbox-list"><div class="module-toolbar founder-inbox-toolbar"><div><h2>Applicant messages</h2><p class="muted" id="founderInboxUnreadCount">Live inbox · waiting for messages</p></div><button class="table-action" id="refreshFounderInbox" type="button">Refresh</button></div><div id="founderInboxConversations" class="role-workbench-list"><div class="empty-state">Loading applicant conversations…</div></div></aside><section class="surface founder-inbox-thread"><header><span class="eyebrow" id="founderInboxApplicantStatus">SELECT A CONVERSATION</span><h2 id="founderInboxApplicantName">New Member</h2><p class="muted" id="founderInboxApplicantEmail">Choose an applicant to read and reply.</p></header><div id="founderInboxMessages" class="founder-inbox-messages"><div class="empty-state">No conversation selected.</div></div><form id="founderInboxReplyForm" class="founder-inbox-reply" hidden><textarea id="founderInboxReply" rows="3" maxlength="3000" required placeholder="Write a reply to this applicant…"></textarea><button class="primary-link" id="founderInboxSend" type="submit">Send reply</button></form></section></div>';
     host.append(view);
     return view;
   }
@@ -3570,10 +3570,14 @@ function loadFounderInbox(){
 }
 function renderFounderInboxConversations(){
  const target=$('founderInboxConversations');if(!target)return;
- if(!founderInboxCache.length){target.innerHTML='<div class="empty-state">No applicant messages yet.</div>';return;}
+ const unread=founderInboxCache.filter(item=>item.lastSenderUid!==auth?.currentUser?.uid&&item.status!=='closed'&&item.lastMessage).length;
+ const unreadTarget=$('founderInboxUnreadCount');
+ if(unreadTarget)unreadTarget.textContent=unread?unread+' applicant conversation'+(unread===1?'':'s')+' need your attention':'All caught up · live updates enabled';
+ if(!founderInboxCache.length){target.innerHTML='<div class="empty-state">No applicant messages yet. New members can contact you from their Member Space.</div>';return;}
  target.innerHTML=founderInboxCache.map(item=>{
   const active=activeFounderConversation?.id===item.id;
-  return '<button type="button" class="chat-room '+(active?'active':'')+'" data-founder-conversation="'+escapeHtml(item.id)+'"><span class="chat-room-icon">✉</span><span class="chat-room-copy"><strong>'+escapeHtml(item.applicantName||'MIG applicant')+'</strong><small>'+escapeHtml(item.lastMessage||'No message preview')+' · '+escapeHtml(item.status||'open')+'</small></span></button>';
+  const unreadMessage=item.lastSenderUid!==auth?.currentUser?.uid&&Boolean(item.lastMessage)&&item.status!=='closed';
+  return '<button type="button" class="chat-room founder-inbox-conversation '+(active?'active':'')+'" data-founder-conversation="'+escapeHtml(item.id)+'"><span class="chat-room-icon">✉</span><span class="chat-room-copy"><strong>'+escapeHtml(item.applicantName||'MIG applicant')+'</strong><small>'+escapeHtml(item.lastMessage||'No message yet')+'</small></span>'+(unreadMessage?'<span class="founder-unread-badge">NEW</span>':'')+'</button>';
  }).join('');
 }
 function openFounderConversation(uid){

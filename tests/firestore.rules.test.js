@@ -98,6 +98,17 @@ beforeEach(async () => {
       role: "employee",
       departmentId: "engineering"
     });
+    await adminSetDoc(adminDoc(db, "userProfiles", "pending-applicant-uid"), {
+      uid: "pending-applicant-uid", email: "applicant@example.test", status: "pending"
+    });
+    await adminSetDoc(adminDoc(db, "announcements", "published-member-update"), {
+      title: "MIG update", message: "Welcome to MIG.", important: false, published: true,
+      createdBy: FOUNDER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
+    await adminSetDoc(adminDoc(db, "announcements", "draft-member-update"), {
+      title: "Draft", message: "Not published.", important: false, published: false,
+      createdBy: FOUNDER_UID, createdAt: new Date(), updatedAt: new Date()
+    });
     await adminSetDoc(adminDoc(db, "userProfiles", OTHER_UID), {
       uid: OTHER_UID,
       email: "other@example.test",
@@ -240,6 +251,14 @@ describe("MIG Firestore Stage 4 security rules", () => {
     const db = userDb(MEMBER_UID, "member@example.test");
     await assertSucceeds(getDoc(doc(db, "userProfiles", MEMBER_UID)));
     await assertFails(getDoc(doc(db, "userProfiles", OTHER_UID)));
+  });
+
+  it("allows pending applicants to read published noticeboard updates only", async () => {
+    const db = userDb("pending-applicant-uid", "applicant@example.test");
+    await assertSucceeds(getDoc(doc(db, "announcements", "published-member-update")));
+    const published = await assertSucceeds(getDocs(query(collection(db, "announcements"), where("published", "==", true))));
+    assert.equal(published.size, 1);
+    await assertFails(getDoc(doc(db, "announcements", "draft-member-update")));
   });
 
   it("denies unauthenticated profile reads", async () => {
