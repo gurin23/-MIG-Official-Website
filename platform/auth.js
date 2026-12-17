@@ -76,19 +76,40 @@ $("checkVerification").onclick=async()=>{
  try{await reload(user);if(user.emailVerified){$("verificationRow").classList.add("hidden");await routeUser(user);}else{msg("Your email is still unverified. Open the secure verification link in your inbox first, then return and try again.");}}
  catch(err){console.error(err);msg(errorText(err));}
 };
-$("forgotPassword").onclick=async()=>{
- const email=$("email").value.trim();
- if(!email){msg("Enter your email address above first, then select Forgot password.");$("email").focus();return;}
- if(!auth){msg("Firebase did not initialise. Reload the page and try again.");return;}
- const button=$("forgotPassword");button.disabled=true;button.textContent="Sending reset email...";
+$("forgotPassword").addEventListener("click",async()=>{
+ const emailField=$("email");
+ const email=emailField.value.trim().toLowerCase();
+ if(!email){
+  msg("Enter the email address linked to your MIG account first.");
+  emailField.focus();
+  return;
+ }
+ if(!emailField.checkValidity()){
+  msg("Enter a valid email address, then try again.");
+  emailField.focus();
+  return;
+ }
+ if(!auth){
+  msg("Firebase did not initialise. Reload the page and try again.");
+  return;
+ }
+ const button=$("forgotPassword");
+ button.disabled=true;
+ button.setAttribute("aria-busy","true");
+ button.textContent="Sending reset email...";
+ msg("Connecting securely to Firebase Authentication...");
  try{
   await sendPasswordResetEmail(auth,email);
-  msg("If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.");
+  msg("If this email is registered for email-and-password sign-in, a reset link has been sent. Check Inbox and Spam/Junk. Phone-only accounts cannot reset a password by email; use Phone sign-in instead.");
  }catch(err){
-  console.error("MIG password reset error:",err);
+  console.error("MIG password reset error:",{code:err?.code,message:err?.message});
   msg(errorText(err));
- }finally{button.disabled=false;button.textContent="Forgot password?";}
-};
+ }finally{
+  button.disabled=false;
+  button.removeAttribute("aria-busy");
+  button.textContent="Forgot password?";
+ }
+});
 if(!firebaseReady){msg("Firebase configuration is incomplete. Configure firebase-config.js before registering or signing in.");$("emailSubmit").disabled=$("googleBtn").disabled=$("sendCode").disabled=true;}
 else {
   const app = initializeApp(firebaseConfig);
