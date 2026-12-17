@@ -94,7 +94,7 @@ const FOUNDER_NAVIGATION = [
   ["EXECUTIVE", [["overview","Executive Overview"]]],
   ["MY WORK", [["work-hub","Work Hub"]]],
   ["ORGANISATION", [["organisation-chart","Organisation Chart"],["leadership-directory","Leadership Directory"],["founder","People & Membership"],["subsidiaries","Business Units"],["organisation","Departments"],["department-assignments","Department Assignments"],["projects","Project Portfolio"],["resources","Resources"]]],
-  ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"]]],
+  ["OPERATIONS", [["all-tasks","All Tasks"],["announcements","Announcements"],["chat","Internal Communications"],["founder-inbox","New Member Inbox"]]],
   ["GOVERNANCE & FINANCE", [["audit-logs","Audit Logs"],["financial-overview","Financial Overview"]]],
   ["ACCOUNT", [["profile","My Profile"],["settings","Settings"],["sign-out","Sign Out"]]]
 ];
