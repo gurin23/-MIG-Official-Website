@@ -213,8 +213,8 @@ service cloud.firestore {
     // MIG chat rooms: approved members can access the public General room,
     // while private/group rooms are visible only to their listed members.
     match /chatRooms/{roomId} {
-      allow get, list: if isChatEligibleMember()
-        && (resource.data.type == 'public' || request.auth.uid in resource.data.members);
+      allow get, list: if isActiveAdmin() || (isChatEligibleMember()
+        && (resource.data.type == 'public' || request.auth.uid in resource.data.members));
       allow create: if (
           (isFounder() && request.resource.data.type == 'public')
           || ((isFounder() || isChatEligibleMember())
@@ -242,10 +242,10 @@ service cloud.firestore {
       
       match /readReceipts/{uid} {
         function receiptRoomMember() {
-          return isChatEligibleMember()
+          return isActiveAdmin() || (isChatEligibleMember()
             && exists(/databases/$(database)/documents/chatRooms/$(roomId))
             && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
-              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members));
         }
         allow get, list: if receiptRoomMember();
         allow create, update: if receiptRoomMember()
@@ -258,10 +258,10 @@ service cloud.firestore {
 
       match /typing/{uid} {
         function typingRoomMember() {
-          return isChatEligibleMember()
+          return isActiveAdmin() || (isChatEligibleMember()
             && exists(/databases/$(database)/documents/chatRooms/$(roomId))
             && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
-              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members));
         }
         allow get, list: if typingRoomMember();
         allow create, update: if typingRoomMember()
@@ -277,10 +277,10 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         function canAccessRoom() {
-          return isChatEligibleMember()
+          return isActiveAdmin() || (isChatEligibleMember()
             && exists(/databases/$(database)/documents/chatRooms/$(roomId))
             && (get(/databases/$(database)/documents/chatRooms/$(roomId)).data.type == 'public'
-              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members);
+              || request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members));
         }
         allow get, list: if canAccessRoom();
         allow create: if canAccessRoom()
@@ -302,8 +302,9 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 3000
           && request.resource.data.updatedAt is timestamp
           && request.resource.data.editedAt is timestamp;
-        allow delete: if canAccessRoom()
-          && (resource.data.senderUid == request.auth.uid || isFounder());
+        // Client-side deletion is restricted to the sender. Moderation is handled
+        // by the trusted backend so each Founder/Admin deletion is audited.
+        allow delete: if canAccessRoom() && resource.data.senderUid == request.auth.uid;
       }
     }
 
