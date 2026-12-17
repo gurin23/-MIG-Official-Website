@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);let mode=new URLSearchParams(location.se
 function msg(s){$("message").textContent=s}
 function setMode(next){mode=next;$("verificationRow").classList.add("hidden");$("forgotPasswordRow").classList.toggle("hidden",mode!=="login");$("applicationFields").classList.toggle("hidden",mode!=="register");$("fullName").required=mode==="register";$("joinReason").required=mode==="register";$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("title").textContent=mode==="login"?"Welcome back":"Create your MIG account";$("subtitle").textContent=mode==="login"?"Sign in to your MIG account. Your access level determines which workspace opens.":"Register as an organisation member. Only the designated administrator account can receive administrator privileges after verification."; $("emailSubmit").textContent=mode==="login"?"Login":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";msg("");}
 async function routeUser(user) {
-  if (!user.emailVerified) {
+  if (user.email && !user.emailVerified) {
     $("verificationRow").classList.remove("hidden");
     msg("Please verify your email address using the link we sent before accessing your MIG workspace.");
     return;
@@ -126,9 +126,9 @@ $("emailForm").addEventListener("submit",async e=>{
   });
   await sendEmailVerification(credential.user);
   await signOut(auth);
-  msg("Your account has been created and your membership application is pending approval. We sent a verification link to your email. Verify it, then sign in.");
   registrationInProgress=false;
   setMode("login");
+  msg("Your account has been created and your membership application is pending approval. We sent a verification link to your email. Verify it, then sign in.");
  }
   else await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
  }catch(err){registrationInProgress=false;console.error("MIG authentication error:",err);msg(errorText(err));}
