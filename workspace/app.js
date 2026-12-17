@@ -2293,14 +2293,13 @@ async function deleteMemberAccountFromFounderPanel(uid, button) {
   if (!isFounder || !uid || uid === auth?.currentUser?.uid) return;
   const member = memberCache.find(item => item.uid === uid);
   if (!member) { showMessage("This member is no longer in the directory. Refresh and try again."); return; }
-  const email = String(member.email || "").trim().toLowerCase();
-  if (!email) { showMessage("This profile has no email address, so safe confirmation is not possible."); return; }
-  if (!window.confirm("Permanently delete " + (member.displayName || email) + " from Firebase Authentication and MIG? This cannot be undone.")) return;
-  const typed = window.prompt("Type the member's exact email address to confirm deletion:\n" + email);
-  if (typed === null || typed.trim().toLowerCase() !== email) { showMessage("Deletion cancelled. The email did not match."); return; }
+  const displayName = String(member.displayName || "this member").trim();
+  if (!window.confirm("Permanently delete " + displayName + " from Firebase Authentication and MIG? This cannot be undone.")) return;
+  const typed = window.prompt("Type this member's exact Firebase UID to confirm deletion:\n" + uid);
+  if (typed === null || typed.trim() !== uid) { showMessage("Deletion cancelled. The UID did not match."); return; }
   button.disabled = true;
   try {
-    await callFounderAdminGateway("/api/admin/deleteMemberAccount", { uid, confirmEmail: email });
+    await callFounderAdminGateway("/api/admin/deleteMemberAccount", { uid, confirmUid: uid });
     showMessage("Firebase account and MIG member profile deleted. Historical messages and audit records are retained.");
     await loadFounderPanel();
   } catch (error) {
