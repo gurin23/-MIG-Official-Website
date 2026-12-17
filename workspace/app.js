@@ -2300,7 +2300,7 @@ async function deleteMemberAccountFromFounderPanel(uid, button) {
   if (typed === null || typed.trim().toLowerCase() !== email) { showMessage("Deletion cancelled. The email did not match."); return; }
   button.disabled = true;
   try {
-    await callMigAdminFunction("deleteMemberAccount", { uid, confirmEmail: email });
+    await callFounderAdminGateway("/api/admin/deleteMemberAccount", { uid, confirmEmail: email });
     showMessage("Firebase account and MIG member profile deleted. Historical messages and audit records are retained.");
     await loadFounderPanel();
   } catch (error) {
