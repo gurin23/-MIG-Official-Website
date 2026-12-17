@@ -288,6 +288,42 @@ async function deleteMemberAccount(actor, data, env) {
   }
 }
 
+async function deleteChatMessage(actor, data, env) {
+  const roomId = typeof data.roomId === "string" ? data.roomId.trim() : "";
+  const messageId = typeof data.messageId === "string" ? data.messageId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(roomId) || !/^[A-Za-z0-9_-]{1,128}$/.test(messageId)) {
+    throw fail("invalid_argument", "A valid conversation and message ID are required.");
+  }
+  if (data.confirmDelete !== true) throw fail("confirmation_required", "Explicit message deletion confirmation is required.");
+  const token = await getGoogleAccessToken(env);
+  const transaction = await beginTransaction(token);
+  const messageName = docName("chatRooms/" + roomId + "/messages", messageId);
+  const docs = await batchGet(token, transaction, [docName("admins", actor.uid), messageName]);
+  await requireOrganisationAdminMarker(token, actor, transaction);
+  const message = foundDocument(docs, messageName);
+  if (!message) throw fail("not_found", "This message no longer exists.", 404);
+  const fields = message.fields || {};
+  const senderUid = readString(fields, "senderUid");
+  const senderName = readString(fields, "senderName").slice(0, 120);
+  const auditName = docName("auditLogs", crypto.randomUUID());
+  const now = new Date().toISOString();
+  await firestoreRequest(":commit", token, {
+    transaction,
+    writes: [
+      { delete: messageName, currentDocument: { exists: true } },
+      { update: { name: auditName, fields: {
+        actorUid: stringValue(actor.uid), targetUid: stringValue(senderUid),
+        targetType: stringValue("chat_message"),
+        targetId: stringValue("chatRooms/" + roomId + "/messages/" + messageId),
+        action: stringValue("message.moderated_deleted"),
+        before: mapValue({ senderUid: stringValue(senderUid), senderName: stringValue(senderName), roomId: stringValue(roomId) }),
+        after: { nullValue: null }, createdAt: timestampValue(now)
+      } }, currentDocument: { exists: false } }
+    ]
+  });
+  return { ok: true, roomId, messageId, senderUid };
+}
+
 async function deleteOrganisationRecord(actor, data, env) {
   const kind = typeof data.kind === "string" ? data.kind : "";
   const id = typeof data.id === "string" ? data.id.trim() : "";
@@ -1263,7 +1299,7 @@ export default {
     }
     if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "origin_not_allowed" }, 403, origin);
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, origin);
-    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/deleteMemberAccount", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
+    if (!["/api/admin/deleteOrganisationRecord", "/api/admin/deleteMemberAccount", "/api/admin/deleteChatMessage", "/api/admin/listAdministrators", "/api/admin/setAdministratorAccess", "/api/admin/manageLeadershipAppointment", "/api/admin/listDepartmentAssignments", "/api/admin/updateMemberDepartment", "/api/admin/submitDepartmentReport", "/api/admin/listDepartmentReports", "/api/admin/createDepartmentDirectorAppointment", "/api/admin/listChatMembers"].includes(url.pathname)) {
       return json({ error: "route_not_found" }, 404, origin);
     }
     const contentType = request.headers.get("Content-Type") || "";
@@ -1280,6 +1316,8 @@ export default {
       const actor = await verifyFirebaseUser(request, env);
       const result = url.pathname === "/api/admin/deleteMemberAccount"
         ? await deleteMemberAccount(actor, payload.data, env)
+        : url.pathname === "/api/admin/deleteChatMessage"
+          ? await deleteChatMessage(actor, payload.data, env)
         : url.pathname === "/api/admin/listChatMembers"
         ? await listChatMembers(actor, env)
         : url.pathname === "/api/admin/deleteOrganisationRecord"
