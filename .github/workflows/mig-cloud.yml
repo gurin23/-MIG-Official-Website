@@ -17,6 +17,22 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mig_cloud
+          POSTGRES_USER: mig_app
+          POSTGRES_PASSWORD: mig_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mig_app -d mig_cloud"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://mig_app:mig_ci_password@localhost:5432/mig_cloud?schema=public
     defaults:
       run:
         working-directory: mig-cloud
@@ -31,9 +47,11 @@ jobs:
         run: |
           node --check src/server.mjs
           node --check scripts/bootstrap-founder.mjs
-      - name: Validate Prisma schema
-        env:
-          DATABASE_URL: postgresql://mig_app:local-ci-placeholder@localhost:5432/mig_cloud?schema=public
+      - name: Validate Prisma schema and generate client
         run: |
           npx prisma validate
           npx prisma generate
+      - name: Apply all migrations to a clean PostgreSQL database
+        run: npx prisma migrate deploy
+      - name: Verify database schema matches Prisma
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
