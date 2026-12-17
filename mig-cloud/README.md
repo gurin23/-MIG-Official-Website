@@ -1,60 +1,52 @@
-# MIG Cloud — Foundation
+# MIG Cloud — Firebase Authentication integration preview
 
-Independent backend foundation for Modern Innovation Group. This first phase adds a small Express API, PostgreSQL connectivity, a Prisma data model, container configuration, and health checks. It does **not** replace the live Firebase integration yet.
+MIG Cloud is the backend for Modern Innovation Group. Firebase Authentication handles identity and sign-in; MIG Cloud verifies Firebase ID tokens and PostgreSQL controls membership status, roles, approvals and audit records.
 
 ## Requirements
-
 - Windows 11
-- Docker Desktop with the WSL 2 backend
-- Node.js 22 LTS (for local development)
+- Docker Desktop with WSL 2
+- Node.js 22–24
+- A Firebase Admin service identity for the project \`modern-innovation-group\`
 
-## Start with Docker
+## Configure locally
+1. Copy \`.env.example\` to \`.env\` and set the database password.
+2. Set \`FIREBASE_PROJECT_ID=modern-innovation-group\`.
+3. Configure Application Default Credentials for Firebase Admin. In Docker, mount the service-account file read-only and set \`GOOGLE_APPLICATION_CREDENTIALS\` to its container path. Never commit the JSON key, place it in the image, or paste it into chat.
+4. Keep the API bound to \`127.0.0.1:4000\`; do not expose the port publicly or configure router port forwarding.
 
-1. Copy `.env.example` to `.env`.
-2. Generate a strong random password locally and replace both password placeholders. Do not commit `.env`.
-3. From this directory run:
+## Start and migrate
+From the \`mig-cloud\` directory:
+\`\`\`powershell
+docker compose up -d --build
+docker compose exec api npx prisma migrate deploy
+docker compose exec api npx prisma generate
+\`\`\`
+Check \`/health/live\`, \`/health/ready\`, and \`/api/v1/system\` on localhost.
 
-   ```powershell
-   docker compose up -d --build
-   docker compose exec api npx prisma migrate deploy
-   ```
+## One-time Founder identity bootstrap
+The Founder must first have a Firebase account with a verified email. Set the UID from the Firebase Console (do not share it in chat):
+\`\`\`powershell
+$env:MIG_BOOTSTRAP_FIREBASE_UID="YOUR_FIREBASE_UID"
+$env:MIG_BOOTSTRAP_NAME="Founder display name"
+npm run admin:bootstrap
+Remove-Item Env:MIG_BOOTSTRAP_FIREBASE_UID
+Remove-Item Env:MIG_BOOTSTRAP_NAME
+\`\`\`
+The script validates the identity through Firebase Admin, refuses to replace a different Founder, and links only the explicitly supplied Firebase UID. Do not bootstrap from an email match alone.
 
-4. Check:
-   - `http://127.0.0.1:4000/health/live`
-   - `http://127.0.0.1:4000/health/ready`
-   - `http://127.0.0.1:4000/api/v1/system`
+## API
+All authenticated requests use \`Authorization: Bearer <Firebase ID token>\`.
+- \`POST /api/v1/auth/register\`: submits a PENDING application for the verified Firebase identity. Body fields: \`fullName\`, \`joinReason\`, \`preferredDepartment\`, \`skills\`, \`availability\`.
+- \`GET /api/v1/auth/me\`: returns the MIG membership record and its status.
+- \`POST /api/v1/auth/logout\`: identity confirmation endpoint; the browser must call Firebase client \`signOut()\` to sign out.
+- \`GET /api/v1/admin/membership-applications\`: Founder/Administrator only.
+- \`PATCH /api/v1/admin/membership-applications/:id\`: approve or reject; approval may assign only Department Director, Project Manager, Employee, HR Manager, Finance Manager or Viewer.
 
-The API is deliberately bound to localhost only. Do not expose port 4000 to the public internet or configure router port-forwarding. Public access will be designed separately with HTTPS, authentication, rate limits, backups, and a secure tunnel/reverse proxy.
+Firebase verifies credentials and token validity. PostgreSQL is authoritative for MIG roles and account status. A valid Firebase login does not grant MIG membership or administrative privileges. Email-only matching never grants a role.
 
-## Local development
-
-Install PostgreSQL separately or use the Compose database, then install dependencies and generate the Prisma client:
-
-```powershell
-npm install
-npx prisma generate
-npm run dev
-```
-
-For local Node development, set `DATABASE_URL` to a reachable PostgreSQL connection string and set `HOST=127.0.0.1`.
-
-## Data model in this foundation
-
-- Users and account status
-- Revocable sessions (token hashes only)
-- Departments
-- Projects
-- Audit events
-
-No default administrator, password, or production credential is created. Authentication endpoints and data migration are intentionally not enabled until the existing MIG roles, account lifecycle, and Firestore data shape have been mapped and tested.
-
-## 8 GB host profile
-
-The Compose profile caps PostgreSQL at 768 MB and the API at 512 MB. These are initial container limits, not performance guarantees. Monitor Windows memory usage before enabling more services.
-
-## Migration safety
-
-- Keep Firebase running while the new backend is developed and tested.
-- Back up Firestore data before any migration.
-- Build and verify import scripts before switching website reads/writes.
-- Do not disable Firebase or delete existing data until parity tests and a rollback plan pass.
+## Release gates
+- This is a preview, not a production cutover.
+- Existing Firebase Auth users are not automatically provisioned or granted roles. Use explicit UID linking and review every privileged account.
+- Existing password hashes and session rows are retained for rollback/audit, but the new API does not accept legacy password sessions.
+- Do not switch the live website to this API until frontend integration, Firebase token verification, authorization tests, backup/restore, monitoring and HTTPS tunnel checks pass.
+- Keep the live Firebase website unchanged until those gates are complete.
