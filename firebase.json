@@ -5,19 +5,33 @@
   "firestore": {
     "rules": "firestore.rules"
   },
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      ".firebaserc",
-      "**/.*",
-      "**/node_modules/**",
-      "README.md",
-      "docs/**",
-      "firestore.rules",
-      "functions/**"
-    ]
-  },
+  "hosting": [
+    {
+      "target": "main",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        ".firebaserc",
+        "**/.*",
+        "**/node_modules/**",
+        "README.md",
+        "docs/**",
+        "firestore.rules",
+        "functions/**",
+        "agency/**"
+      ]
+    },
+    {
+      "target": "agency",
+      "public": "agency",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**",
+        "README.md"
+      ]
+    }
+  ],
   "emulators": {
     "auth": {
       "port": 9099

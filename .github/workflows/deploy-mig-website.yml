@@ -44,5 +44,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy MIG website to Firebase Hosting
-        run: firebase deploy --only hosting --project modern-innovation-group --non-interactive
+      - name: Deploy only the main MIG website
+        run: firebase deploy --only hosting:main --project modern-innovation-group --non-interactive

@@ -1,0 +1,43 @@
+name: Deploy MIG Digital Agency to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "agency/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-mig-agency.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mig-agency-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy agency website only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MIG }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy only MIG Digital Agency
+        run: firebase deploy --only hosting:agency --project modern-innovation-group --non-interactive

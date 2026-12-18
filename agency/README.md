@@ -3,25 +3,31 @@
 Standalone agency website source for Modern Innovation Group.
 
 ## Local preview
-Open `index.html in a browser, or serve this folder with any static HTTP server.
 
-## Hosting
-This folder is intended to be deployed as a separate Firebase Hosting site so it can use:
-`agency.modern-innovation-group.com`
+Open `index.html` in a browser, or serve this folder with any static HTTP server.
 
-The Firebase Hosting site must first be created in the Firebase Console for project `modern-innovation-group`. Then configure a Hosting target named `agency` and map it to the new site ID:
+## Separate Firebase Hosting site
 
-```bash
-firebase target:apply hosting agency YOUR_AGENCY_HOSTING_SITE_ID
-```
+The agency is deployed as a separate Firebase Hosting site in the existing Firebase project `modern-innovation-group`.
 
-Add a second hosting entry to the repository's root `firebase.json` with target `agency` and public directory `agency`. Keep the existing default hosting entry unchanged. Deploy only the agency target after domain verification:
+- Main site target: `main` → `modern-innovation-group`
+- Agency target: `agency` → `mig-digital-agency`
+- Agency public directory: `agency/`
 
-```bash
-firebase deploy --only hosting:agency
-```
+The site ID `mig-digital-agency` must first be created in Firebase Console under Hosting. The repository already maps the agency target to that ID in `.firebaserc`.
 
-Then add `agency.modern-innovation-group.com` as a custom domain in Firebase Hosting and apply the DNS records Firebase provides. Do not guess DNS records or site IDs.
+## GitHub Actions deployment
+
+The workflow `.github/workflows/deploy-mig-agency.yml` deploys only the agency site when files under `agency/` change on `main`. It uses the existing repository Actions secret `FIREBASE_SERVICE_ACCOUNT_MIG`, also used by the main website deployment.
+
+If that secret is missing or expired, a repository administrator must add/renew it in GitHub → Settings → Secrets and variables → Actions. Never commit service-account JSON or other credentials.
+
+The main website workflow explicitly deploys only `hosting:main`; the agency workflow deploys only `hosting:agency`. This keeps the two deployments isolated.
+
+## Custom domain
+
+After the agency Hosting site has been created and deployed, add `agency.modern-innovation-group.com` in Firebase Hosting → agency site → Add custom domain. Apply the DNS records Firebase provides; do not guess DNS records.
 
 ## Contact form
+
 The form opens a pre-addressed email draft. It does not store submissions or send email automatically.
