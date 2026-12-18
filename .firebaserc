@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "modern-innovation-group"
+  },
+  "targets": {
+    "modern-innovation-group": {
+      "hosting": {
+        "main": [
+          "modern-innovation-group"
+        ],
+        "agency": [
+          "mig-digital-agency"
+        ]
+      }
+    }
   }
 }
