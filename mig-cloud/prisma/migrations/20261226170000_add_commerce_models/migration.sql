@@ -7,7 +7,7 @@ CREATE TABLE "commerce_accounts" (
   "email" VARCHAR(254) NOT NULL,
   "display_name" VARCHAR(120),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "commerce_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -19,7 +19,7 @@ CREATE TABLE "commerce_stores" (
   "description" VARCHAR(1200),
   "status" "CommerceStoreStatus" NOT NULL DEFAULT 'PENDING',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "commerce_stores_pkey" PRIMARY KEY ("id")
 );
 
@@ -36,7 +36,7 @@ CREATE TABLE "commerce_products" (
   "image_url" VARCHAR(2048),
   "status" "CommerceProductStatus" NOT NULL DEFAULT 'DRAFT',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "commerce_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -46,7 +46,7 @@ CREATE TABLE "commerce_cart_items" (
   "product_id" UUID NOT NULL,
   "quantity" INTEGER NOT NULL DEFAULT 1,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "commerce_cart_items_pkey" PRIMARY KEY ("id")
 );
 
