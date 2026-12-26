@@ -1,52 +1,65 @@
-# MIG Cloud — Firebase Authentication integration preview
+# MIG Cloud — hosted marketplace API
 
-MIG Cloud is the backend for Modern Innovation Group. Firebase Authentication handles identity and sign-in; MIG Cloud verifies Firebase ID tokens and PostgreSQL controls membership status, roles, approvals and audit records.
+MIG Cloud provides the API behind MIG Commerce. Firebase Authentication verifies customer and seller identities; PostgreSQL stores commerce accounts, seller stores, products and carts. MIG staff roles remain separate from customer/seller accounts.
 
-## Requirements
-- Windows 11
-- Docker Desktop with WSL 2
+## Local development
+
 - Node.js 22–24
-- A Firebase Admin service identity for the project \`modern-innovation-group\`
+- Docker Desktop with WSL 2
+- A Firebase Admin service identity for project `modern-innovation-group`
 
-## Configure locally
-1. Copy \`.env.example\` to \`.env\` and set the database password.
-2. Set \`FIREBASE_PROJECT_ID=modern-innovation-group\`.
-3. Configure Application Default Credentials for Firebase Admin. In Docker, mount the service-account file read-only and set \`GOOGLE_APPLICATION_CREDENTIALS\` to its container path. Never commit the JSON key, place it in the image, or paste it into chat.
-4. Keep the API bound to \`127.0.0.1:4000\`; do not expose the port publicly or configure router port forwarding.
+Copy `.env.example` to `.env`, configure the database password and Firebase Admin credentials, then start the local stack with Docker Compose. Keep the local API bound to `127.0.0.1:4000`.
 
-## Start and migrate
-From the \`mig-cloud\` directory:
-\`\`\`powershell
-docker compose up -d --build
-docker compose exec api npx prisma migrate deploy
-docker compose exec api npx prisma generate
-\`\`\`
-Check \`/health/live\`, \`/health/ready\`, and \`/api/v1/system\` on localhost.
+## Hosted deployment
 
-## One-time Founder identity bootstrap
-The Founder must first have a Firebase account with a verified email. Set the UID from the Firebase Console (do not share it in chat):
-\`\`\`powershell
-$env:MIG_BOOTSTRAP_FIREBASE_UID="YOUR_FIREBASE_UID"
-$env:MIG_BOOTSTRAP_NAME="Founder display name"
-npm run admin:bootstrap
-Remove-Item Env:MIG_BOOTSTRAP_FIREBASE_UID
-Remove-Item Env:MIG_BOOTSTRAP_NAME
-\`\`\`
-The script validates the identity through Firebase Admin, refuses to replace a different Founder, and links only the explicitly supplied Firebase UID. Do not bootstrap from an email match alone.
+The repository includes a Render Blueprint at `/render.yaml`. It creates the MIG Cloud API as a Docker web service. The current Blueprint uses Render's free web-service plan, which can sleep after inactivity; it is for an early test environment, not an always-on production guarantee.
 
-## API
-All authenticated requests use \`Authorization: Bearer <Firebase ID token>\`.
-- \`POST /api/v1/auth/register\`: submits a PENDING application for the verified Firebase identity. Body fields: \`fullName\`, \`joinReason\`, \`preferredDepartment\`, \`skills\`, \`availability\`.
-- \`GET /api/v1/auth/me\`: returns the MIG membership record and its status.
-- \`POST /api/v1/auth/logout\`: identity confirmation endpoint; the browser must call Firebase client \`signOut()\` to sign out.
-- \`GET /api/v1/admin/membership-applications\`: Founder/Administrator only.
-- \`PATCH /api/v1/admin/membership-applications/:id\`: approve or reject; approval may assign only Department Director, Project Manager, Employee, HR Manager, Finance Manager or Viewer.
+1. Create a PostgreSQL project on Neon and copy its pooled or standard connection string. Keep the password private.
+2. Connect this GitHub repository to Render and deploy the Blueprint from the repository root.
+3. In the Render service environment, set:
+   - `DATABASE_URL`: the Neon PostgreSQL connection string, including SSL requirements.
+   - `FIREBASE_SERVICE_ACCOUNT_JSON`: the complete Firebase Admin service-account JSON as a secret environment variable. Never commit it or paste it into chat.
+   - `FIREBASE_PROJECT_ID`: `modern-innovation-group`.
+   - `CORS_ORIGINS`: `https://modern-innovation-group.web.app`.
+   - `HOST`: `0.0.0.0`.
+4. Wait for the `/health/ready` check to pass. The container runs only the committed Prisma migrations before starting the API.
+5. Copy the exact Render HTTPS service URL into `commerce/config.js` as `MIG_CLOUD_API_BASE_URL`, commit that change, and redeploy the static website.
+6. Test public product/category/store reads, Firebase sign-in, seller applications, store moderation, seller product management and cart operations before announcing the marketplace as live.
 
-Firebase verifies credentials and token validity. PostgreSQL is authoritative for MIG roles and account status. A valid Firebase login does not grant MIG membership or administrative privileges. Email-only matching never grants a role.
+Do not share service-account JSON, database URLs, passwords, API tokens or Firebase user tokens in ChatGPT or GitHub. Enter secrets only in the hosting provider's secret/environment settings.
 
-## Release gates
-- This is a preview, not a production cutover.
-- Existing Firebase Auth users are not automatically provisioned or granted roles. Use explicit UID linking and review every privileged account.
-- Existing password hashes and session rows are retained for rollback/audit, but the new API does not accept legacy password sessions.
-- Do not switch the live website to this API until frontend integration, Firebase token verification, authorization tests, backup/restore, monitoring and HTTPS tunnel checks pass.
-- Keep the live Firebase website unchanged until those gates are complete.
+## Commerce API
+
+Public:
+- `GET /api/v1/commerce/products?q=&category=&limit=`
+- `GET /api/v1/commerce/categories`
+- `GET /api/v1/commerce/stores`
+- `GET /api/v1/commerce/stores/:slug`
+- `GET /api/v1/commerce/stores/:slug/products`
+
+Firebase-authenticated:
+- `GET /api/v1/commerce/account`
+- `POST /api/v1/commerce/stores` — submit a seller store application.
+- `GET /api/v1/commerce/seller/store`
+- `GET /api/v1/commerce/seller/products`
+- `POST /api/v1/commerce/seller/products`
+- `PATCH /api/v1/commerce/seller/products/:id`
+- `DELETE /api/v1/commerce/seller/products/:id`
+- `GET /api/v1/commerce/cart`
+- `POST /api/v1/commerce/cart/items`
+- `PATCH /api/v1/commerce/cart/items/:id`
+- `DELETE /api/v1/commerce/cart/items/:id`
+
+Founder/Administrator:
+- `GET /api/v1/commerce/admin/stores`
+- `PATCH /api/v1/commerce/admin/stores/:id` — approve, reject or suspend a store.
+
+All writes require an approved website origin and a verified Firebase identity. Store applications remain pending until an authorised MIG administrator approves them. Products are public only when their store is active and the product is active.
+
+## Not yet enabled
+
+There is no payment processor, checkout/order workflow, refunds, delivery integration or product-image storage service in this release. The storefront does not pretend those functions are available. Cart operations are persisted in PostgreSQL, but payment and order placement remain disabled until those integrations are implemented and tested.
+
+## Database safety
+
+The marketplace migration is additive: it creates new commerce tables and does not drop or rewrite existing MIG membership, department, project or audit tables. Never reset the hosted database to fix a migration error. Back up the database before future schema changes.
