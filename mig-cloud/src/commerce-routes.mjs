@@ -158,6 +158,8 @@ export function createCommerceRouter({ prisma, authenticate, loadMember, require
     if (!parsed.success) return sendError(res, 400, "INVALID_STORE", "Enter a store name and a description no longer than 1,200 characters.");
     try {
       const account = await getAccount(req, prisma);
+      const existingStore = await prisma.commerceStore.findFirst({ where: { ownerId: account.id } });
+      if (existingStore) return sendError(res, 409, "STORE_ALREADY_EXISTS", "This account already has a store application. Check its status in the seller workspace.");
       const slug = slugify(parsed.data.name);
       if (!slug) return sendError(res, 400, "INVALID_STORE_NAME", "Choose a store name containing letters or numbers.");
       const store = await prisma.commerceStore.create({
