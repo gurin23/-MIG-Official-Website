@@ -13,6 +13,7 @@ let auth = null;
 let currentUser = null;
 let authMode = "login";
 let activeCategory = "";
+let sellerIntent = new URLSearchParams(location.search).get("seller") === "1";
 
 function setStatus(id, message) {
   const node = $(id);
@@ -308,9 +309,11 @@ async function showSellerApplication() {
     const result = await request("/api/v1/commerce/seller/store", { auth: true });
     if (result.store) {
       $("sellerForm").hidden = true;
+      $("sellerDashboardLink").hidden = result.store.status !== "ACTIVE";
       setStatus("sellerStatus", "Store status: " + result.store.status + ". " +
         (result.store.status === "ACTIVE" ? "Your store is approved. Seller product management is available through the MIG Cloud API." : "MIG will review your application before products can be published."));
     } else {
+      $("sellerDashboardLink").hidden = true;
       $("sellerForm").hidden = false;
       setStatus("sellerStatus", "Submit your store details for review.");
     }
@@ -327,6 +330,7 @@ if (firebaseReady) {
     currentUser = user;
     $("openAccount").textContent = user ? "Sign out" : "Sign in";
     await refreshCartCount();
+    if (user && sellerIntent) { sellerIntent = false; await showSellerApplication(); }
   });
 } else {
   $("openAccount").disabled = true;
@@ -393,3 +397,4 @@ $("currentYear").textContent = String(new Date().getFullYear());
 loadProducts();
 loadCategories();
 loadStores();
+if (sellerIntent && !currentUser) showAuthDialog();
