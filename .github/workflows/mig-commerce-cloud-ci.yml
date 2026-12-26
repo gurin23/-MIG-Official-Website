@@ -27,8 +27,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install dependencies
-        run: npm install
+      - name: Generate dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked dependencies
+        run: npm ci
       - name: Validate Prisma schema
         run: npx prisma validate
       - name: Generate Prisma Client
@@ -41,3 +43,11 @@ jobs:
         run: npm test
       - name: Audit production dependencies
         run: npm audit --omit=dev
+      - name: Preserve generated lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mig-cloud-package-lock
+          path: mig-cloud/package-lock.json
+          if-no-files-found: warn
+          retention-days: 7
