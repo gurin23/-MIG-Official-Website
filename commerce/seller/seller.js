@@ -82,6 +82,7 @@ function renderProducts(products) {
 async function loadProducts() {
   try {
     const result = await api("/api/v1/commerce/seller/products");
+    $("accessPanel").hidden = true;
     $("productPanel").hidden = false;
     $("listPanel").hidden = false;
     renderProducts(result.products);
