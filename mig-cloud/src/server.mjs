@@ -126,7 +126,7 @@ app.get("/api/v1/system", (_req, res) => {
   res.json({
     name: "MIG Cloud",
     organisation: "Modern Innovation Group",
-    version: "0.3.0",
+    version: "0.4.0",
     status: "marketplace-api-preview",
     capabilities: ["health-checks", "postgresql-connectivity", "firebase-id-token-verification", "membership-registration", "role-based-access", "membership-approval", "commerce-accounts", "seller-store-applications", "product-catalogue", "seller-product-management", "customer-cart", "store-moderation"]
   });
