@@ -1,0 +1,43 @@
+name: MIG Commerce Cloud validation
+
+on:
+  pull_request:
+    paths:
+      - "mig-cloud/**"
+      - "commerce/**"
+      - "render.yaml"
+      - ".github/workflows/mig-commerce-cloud-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mig-cloud
+    env:
+      DATABASE_URL: postgresql://mig_app:test_password@localhost:5432/mig_cloud?schema=public
+      FIREBASE_PROJECT_ID: modern-innovation-group
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma Client
+        run: npx prisma generate
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/server.mjs
+          node --check src/commerce-routes.mjs
+      - name: Run MIG Cloud tests
+        run: npm test
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
