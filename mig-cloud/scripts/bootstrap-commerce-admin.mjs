@@ -1,10 +1,11 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { COMMERCE_ADMIN_EMAIL, isCommerceAdminEmail } from "../src/commerce-policy.mjs";
 
 const prisma = new PrismaClient();
 const actorUid = process.env.MIG_COMMERCE_BOOTSTRAP_ACTOR_UID?.trim();
 const adminUid = process.env.MIG_COMMERCE_BOOTSTRAP_ADMIN_UID?.trim();
-const reason = process.env.MIG_COMMERCE_BOOTSTRAP_REASON?.trim() || "Initial MIG Commerce administrator appointment.";
+const reason = process.env.MIG_COMMERCE_BOOTSTRAP_REASON?.trim() || "Initial single-account MIG Commerce administrator appointment.";
 
 try {
   if (!actorUid || !adminUid) {
@@ -12,31 +13,37 @@ try {
   }
   const actor = await prisma.user.findUnique({ where: { firebaseUid: actorUid } });
   if (!actor || actor.status !== "ACTIVE" || actor.role !== "FOUNDER") {
-    throw new Error("The bootstrap actor must be the active MIG Founder account. This Founder check is only for the one-time first appointment.");
+    throw new Error("The bootstrap actor must be the active MIG Founder account. This Founder check is only for the one-time bootstrap.");
   }
   const subject = await prisma.user.findUnique({ where: { firebaseUid: adminUid } });
-  if (!subject || subject.status !== "ACTIVE") {
-    throw new Error("The selected Commerce administrator must already have an active MIG account.");
+  if (!subject || subject.status !== "ACTIVE" || !isCommerceAdminEmail(subject.email)) {
+    throw new Error("The only permitted MIG Commerce administrator is " + COMMERCE_ADMIN_EMAIL + ". Create/verify that exact MIG account before bootstrapping.");
   }
   await prisma.$transaction(async (tx) => {
-    const existingAdmins = await tx.commerceAdminAppointment.count({ where: { role: "ADMIN", revokedAt: null, user: { status: "ACTIVE" } } });
-    if (existingAdmins > 0) throw new Error("A Commerce administrator is already appointed. Use the Commerce administration interface for later appointments.");
-    const existing = await tx.commerceAdminAppointment.findFirst({ where: { userId: subject.id, revokedAt: null } });
-    if (existing) throw new Error("This person already has an active Commerce appointment.");
-    const appointment = await tx.commerceAdminAppointment.create({
-      data: { userId: subject.id, appointedById: actor.id, role: "ADMIN", reason }
+    await tx.commerceAdminAppointment.updateMany({
+      where: { revokedAt: null, userId: { not: subject.id } },
+      data: { revokedAt: new Date() }
     });
+    const existing = await tx.commerceAdminAppointment.findFirst({ where: { userId: subject.id, revokedAt: null } });
+    let appointment;
+    if (existing) {
+      appointment = await tx.commerceAdminAppointment.update({ where: { id: existing.id }, data: { role: "ADMIN", reason } });
+    } else {
+      appointment = await tx.commerceAdminAppointment.create({
+        data: { userId: subject.id, appointedById: actor.id, role: "ADMIN", reason }
+      });
+    }
     await tx.auditLog.create({
       data: {
         actorId: actor.id,
-        action: "COMMERCE_INITIAL_ADMIN_APPOINTED",
+        action: "COMMERCE_SINGLE_ADMIN_BOOTSTRAPPED",
         entityType: "COMMERCE_ADMIN_APPOINTMENT",
         entityId: appointment.id,
-        metadata: { appointedUserId: subject.id, appointedEmail: subject.email }
+        metadata: { appointedUserId: subject.id, appointedEmail: COMMERCE_ADMIN_EMAIL, otherAppointmentsRevoked: true }
       }
     });
   });
-  process.stdout.write("Initial MIG Commerce administrator appointment created. Internal MIG roles do not grant ongoing Commerce access.\n");
+  process.stdout.write("Single MIG Commerce administrator configured for " + COMMERCE_ADMIN_EMAIL + ". Other active appointments were revoked.\n");
 } catch (error) {
   process.stderr.write("Commerce administrator bootstrap failed: " + error.message + "\n");
   process.exitCode = 1;
