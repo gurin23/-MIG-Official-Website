@@ -40,6 +40,8 @@ jobs:
           node --check src/server.mjs
           node --check src/commerce-routes.mjs
           node --check src/commerce-routes-v2.mjs
+          node --check ../commerce/seller/seller.js
+          node --check ../commerce/admin/admin.js
       - name: Run MIG Cloud tests
         run: npm test
       - name: Audit production dependencies
