@@ -199,3 +199,28 @@ body{background:#fbfdfc}
 .mobile-nav a:hover{background:#f2f8f4;color:#087f5b;padding-left:10px}
 @media(max-width:700px){.hero{padding-top:58px}.live-product-art{height:165px}.category-card{min-height:145px}.section{padding-top:56px;padding-bottom:56px}}
 @media(prefers-reduced-motion:reduce){.product-card:hover,.store-card:hover,.button:hover{transform:none}.live-product-art img{transition:none}}
+
+
+/* Product-led marketplace discovery */
+.benefit-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-top:25px;padding-bottom:8px}
+.benefit-strip>div{display:flex;align-items:center;gap:12px;padding:15px 17px;border:1px solid var(--mc-line);border-radius:14px;background:#fff}
+.benefit-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border-radius:12px;background:#eaf6ef;color:var(--mc-green);font-size:19px;font-weight:800}
+.benefit-strip strong,.benefit-strip small{display:block}.benefit-strip strong{color:var(--mc-navy);font:700 12px Manrope}.benefit-strip small{margin-top:3px;color:var(--mc-muted);font-size:10px}
+.product-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:-8px 0 18px}
+.product-toolbar p{margin:0;color:var(--mc-muted);font-size:12px;font-weight:600}
+.product-toolbar label{display:flex;align-items:center;gap:9px;color:var(--mc-muted);font-size:11px;font-weight:700}
+.product-toolbar select{min-height:38px;padding:0 32px 0 11px;border:1px solid var(--mc-line);border-radius:9px;background:#fff;color:var(--mc-ink);font:inherit}
+.quick-view-button{width:100%;min-height:37px;margin-top:14px;font-size:11px}
+.add-cart-button{margin-top:8px}
+.product-dialog{width:min(760px,calc(100% - 28px))}
+.product-dialog-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:center}
+.product-dialog-image{min-height:300px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:#eef5f0}
+.product-dialog-image img{width:100%;height:100%;min-height:300px;object-fit:cover}
+.product-dialog-copy h2{margin:10px 0;font-size:clamp(25px,4vw,34px)}
+.product-dialog-price{margin:0 0 12px;color:var(--mc-green);font:800 22px Manrope}
+.product-dialog-description{color:var(--mc-muted);font-size:13px;line-height:1.8;white-space:pre-wrap}
+.product-dialog-stock{color:#567464;font-size:11px;font-weight:700}
+.product-dialog-copy .button{width:100%;margin-top:12px}
+.button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(max-width:700px){.benefit-strip{grid-template-columns:1fr;padding-top:18px}.benefit-strip>div{padding:12px 14px}.product-dialog-layout{grid-template-columns:1fr;gap:16px}.product-dialog-image,.product-dialog-image img{min-height:220px;max-height:280px}.product-dialog-copy h2{font-size:26px}.product-toolbar{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.benefit-strip *{transition:none!important}}
