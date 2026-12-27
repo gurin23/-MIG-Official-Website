@@ -128,7 +128,7 @@ app.get("/api/v1/system", (_req, res) => {
     organisation: "Modern Innovation Group",
     version: "0.4.0",
     status: "marketplace-api-preview",
-    capabilities: ["health-checks", "postgresql-connectivity", "firebase-id-token-verification", "membership-registration", "role-based-access", "membership-approval", "commerce-accounts", "seller-store-applications", "product-catalogue", "seller-product-management", "customer-cart", "store-moderation"]
+    capabilities: ["health-checks", "postgresql-connectivity", "firebase-id-token-verification", "membership-registration", "role-based-access", "membership-approval", "commerce-accounts", "seller-applications", "seller-profiles", "multi-store-management", "store-team-memberships", "commerce-admin-appointments", "product-catalogue", "seller-product-management", "customer-cart", "order-requests", "store-moderation"]
   });
 });
 
