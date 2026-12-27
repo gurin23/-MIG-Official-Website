@@ -17,6 +17,7 @@ async function api(path, options = {}) {
   return data;
 }
 function status(text) { $("adminStatus").textContent = text; }
+function visibleAppointments(show) { $("appointmentsSection").hidden = !show; }
 function emptyState(container, text) {
   const p = document.createElement("p");
   p.className = "empty-state";
@@ -89,6 +90,31 @@ function renderStores(stores) {
     list.append(card);
   });
 }
+function renderAppointments(appointments) {
+  const list = $("adminAppointments");
+  list.replaceChildren();
+  if (!appointments.length) return emptyState(list, "No active Commerce administrator appointments.");
+  appointments.forEach((appointment) => {
+    const card = document.createElement("article");
+    card.className = "moderation-card";
+    const details = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = appointment.user.displayName || appointment.user.email;
+    const meta = document.createElement("p");
+    meta.textContent = appointment.user.email + " · " + appointment.role + " · Appointed " + new Date(appointment.appointedAt).toLocaleDateString();
+    const reason = document.createElement("p");
+    reason.textContent = appointment.reason;
+    details.append(title, meta, reason);
+    const actions = document.createElement("div");
+    actions.className = "moderation-actions";
+    actions.append(actionButton("Revoke appointment", "", async () => {
+      await api("/api/v1/commerce/admin/appointments/" + appointment.id, { method: "DELETE" });
+      await load();
+    }));
+    card.append(details, actions);
+    list.append(card);
+  });
+}
 async function load() {
   try {
     const [sellerResult, storeResult] = await Promise.all([
@@ -97,9 +123,28 @@ async function load() {
     ]);
     renderSellerApplications(sellerResult.applications);
     renderStores(storeResult.stores);
+    if (sellerResult.administratorRole === "ADMIN") {
+      visibleAppointments(true);
+      const appointmentResult = await api("/api/v1/commerce/admin/appointments");
+      renderAppointments(appointmentResult.appointments);
+    } else {
+      visibleAppointments(false);
+    }
     status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review. Commerce role: " + sellerResult.administratorRole + ".");
   } catch (error) { status(error.message); }
 }
+$("appointmentForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await api("/api/v1/commerce/admin/appointments", {
+      method: "POST",
+      body: { email: $("appointmentEmail").value.trim(), role: $("appointmentRole").value, reason: $("appointmentReason").value.trim() }
+    });
+    $("appointmentForm").reset();
+    status("Commerce administrator appointment created.");
+    await load();
+  } catch (error) { status(error.message); }
+});
 if (!firebaseReady) {
   status("Firebase is not configured.");
 } else {
