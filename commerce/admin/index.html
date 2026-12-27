@@ -36,6 +36,16 @@
       <h2>Store reviews</h2>
       <div class="moderation-list" id="storeApplications"></div>
     </section>
+    <section class="moderation-section" id="appointmentsSection" hidden>
+      <h2>Commerce administrator appointments</h2>
+      <form id="appointmentForm" class="moderation-card">
+        <label>Active MIG account email<input id="appointmentEmail" type="email" maxlength="254" required></label>
+        <label>Commerce role<select id="appointmentRole"><option value="MODERATOR">Moderator</option><option value="ADMIN">Administrator</option></select></label>
+        <label>Reason<input id="appointmentReason" maxlength="500" minlength="5" required></label>
+        <button class="button button-primary" type="submit">Appoint</button>
+      </form>
+      <div class="moderation-list" id="adminAppointments"></div>
+    </section>
   </main>
 </body>
 </html>
