@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c2c">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Commerce administration · MIG Commerce</title>
   <link rel="stylesheet" href="../css/commerce.css">
   <style>
@@ -38,9 +39,10 @@
 <body>
   <header class="site-header"><div class="container nav">
     <a class="brand" href="../"><span class="brand-mark">M</span><span class="brand-name">MIG <strong>Commerce</strong></span></a>
-    <a class="text-link" href="../">Return to marketplace</a>
+    <div style="display:flex;align-items:center;gap:16px"><button class="text-link" id="adminSignOut" type="button" style="border:0;background:transparent;cursor:pointer">Sign out</button><a class="text-link" href="../">Marketplace</a></div>
   </div></header>
-  <main class="admin-shell">
+  <section class="admin-shell" id="adminAccessGate" aria-live="polite"><span class="eyebrow">SECURE WORKSPACE</span><h1>Checking access</h1><p class="section-description">This private workspace is available only to authorised marketplace staff.</p></section>
+  <main class="admin-shell" id="adminWorkspace" hidden>
     <span class="eyebrow">MIG COMMERCE ADMINISTRATION</span>
     <h1>Marketplace moderation</h1>
     <p class="section-description">Commerce permissions are assigned separately from internal MIG employee roles.</p>
