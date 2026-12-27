@@ -35,7 +35,7 @@ test("a Viewer cannot create products in a store", async () => {
     }
   };
   await withApi(prisma, async (base) => {
-    const response = await fetch(base + "/seller/stores/store-1/products", {
+    const response = await fetch(base + "/api/commerce/seller/stores/store-1/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Test product", category: "Books", price: 100, stock: 1 })
@@ -61,7 +61,7 @@ test("an internal MIG Administrator without a Commerce appointment is denied", a
     }
   };
   await withApi(prisma, async (base) => {
-    const response = await fetch(base + "/admin/stores");
+    const response = await fetch(base + "/api/commerce/admin/stores");
     const body = await response.json();
     assert.equal(response.status, 403);
     assert.equal(body.error.code, "COMMERCE_ADMIN_REQUIRED");
