@@ -4,6 +4,7 @@ CREATE TYPE "CommerceAdminRole" AS ENUM ('ADMIN', 'MODERATOR');
 CREATE TYPE "CommerceOrderStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED');
 
 ALTER TABLE "commerce_stores" ADD COLUMN "seller_profile_id" UUID;
+CREATE INDEX "commerce_stores_seller_profile_id_status_idx" ON "commerce_stores"("seller_profile_id", "status");
 
 CREATE TABLE "seller_applications" (
   "id" UUID NOT NULL,
