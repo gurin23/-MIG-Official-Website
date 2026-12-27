@@ -143,6 +143,24 @@ async function loadTeam() {
       details.append(name, meta);
       row.append(details);
       if (member.role !== "OWNER" && !member.revokedAt) {
+        const roleSelect = document.createElement("select");
+        for (const role of ["MANAGER", "PRODUCT_MANAGER", "ORDER_MANAGER", "VIEWER"]) {
+          const option = document.createElement("option");
+          option.value = role;
+          option.textContent = role.replaceAll("_", " ");
+          roleSelect.append(option);
+        }
+        roleSelect.value = member.role;
+        const saveRole = document.createElement("button");
+        saveRole.type = "button";
+        saveRole.textContent = "Save role";
+        saveRole.addEventListener("click", async () => {
+          try {
+            await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/team/" + member.id, { method: "PATCH", body: { role: roleSelect.value } });
+            message("teamStatus", "Team role updated.");
+            await loadTeam();
+          } catch (error) { message("teamStatus", error.message); }
+        });
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "Remove";
@@ -152,7 +170,7 @@ async function loadTeam() {
             await loadTeam();
           } catch (error) { message("teamStatus", error.message); }
         });
-        row.append(remove);
+        row.append(roleSelect, saveRole, remove);
       }
       list.append(row);
     });
