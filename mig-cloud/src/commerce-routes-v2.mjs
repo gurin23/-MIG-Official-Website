@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { hasStorePermission, hasActiveCommerceAppointment, hasCommerceAdminRole } from "./commerce-policy.mjs";
+import { COMMERCE_ADMIN_EMAIL, isCommerceAdminEmail, hasStorePermission, hasActiveCommerceAppointment, hasCommerceAdminRole } from "./commerce-policy.mjs";
 
 const applicationInput = z.object({
   businessName: z.string().trim().min(2).max(160),
@@ -54,8 +54,12 @@ async function getAccount(req, prisma) {
   });
 }
 async function getCommerceAdmin(req, prisma) {
-  const user = await prisma.user.findUnique({ where: { firebaseUid: req.firebaseUser.uid } });
-  if (!user || user.status !== "ACTIVE") throw fail(403, "COMMERCE_ADMIN_REQUIRED", "An active, explicitly appointed MIG Commerce administrator account is required.");
+  const identity = req.firebaseUser;
+  if (identity.email_verified !== true || !isCommerceAdminEmail(identity.email)) {
+    throw fail(403, "COMMERCE_ADMIN_REQUIRED", "Only the designated MIG Commerce administrator account can access this area.");
+  }
+  const user = await prisma.user.findUnique({ where: { firebaseUid: identity.uid } });
+  if (!user || user.status !== "ACTIVE" || !isCommerceAdminEmail(user.email)) throw fail(403, "COMMERCE_ADMIN_REQUIRED", "The designated administrator must have an active, matching MIG account.");
   const appointment = await prisma.commerceAdminAppointment.findFirst({
     where: { userId: user.id, revokedAt: null, role: "ADMIN" }
   }) || await prisma.commerceAdminAppointment.findFirst({
@@ -718,7 +722,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const { appointment } = await getCommerceAdmin(req, prisma);
       if (appointment.role !== "ADMIN") return sendError(res, 403, "COMMERCE_ADMIN_ROLE_REQUIRED", "Only a Commerce administrator can manage appointments.");
       const appointments = await prisma.commerceAdminAppointment.findMany({
-        where: { revokedAt: null },
+        where: { revokedAt: null, role: "ADMIN", user: { email: { equals: COMMERCE_ADMIN_EMAIL, mode: "insensitive" } } },
         include: { user: { select: { id: true, email: true, displayName: true, status: true } }, appointedBy: { select: { id: true, displayName: true } } },
         orderBy: { appointedAt: "desc" }
       });
@@ -726,8 +730,8 @@ export function createCommerceRouter({ prisma, authenticate }) {
     } catch (error) { next(error); }
   });
   router.post("/admin/appointments", authenticate, async (req, res, next) => {
-    const parsed = z.object({ email: z.string().email().max(254), role: z.enum(["ADMIN", "MODERATOR"]), reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
-    if (!parsed.success) return sendError(res, 400, "INVALID_APPOINTMENT", "Provide the email of an active MIG user, a Commerce role and an appointment reason.");
+    const parsed = z.object({ email: z.string().email().max(254), role: z.literal("ADMIN"), reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
+    if (!parsed.success || !isCommerceAdminEmail(parsed.data?.email)) return sendError(res, 400, "INVALID_APPOINTMENT", "MIG Commerce has one administrator account only: " + COMMERCE_ADMIN_EMAIL + ".");
     try {
       const { user: actor, appointment } = await getCommerceAdmin(req, prisma);
       if (appointment.role !== "ADMIN") return sendError(res, 403, "COMMERCE_ADMIN_ROLE_REQUIRED", "Only a Commerce administrator can appoint administrators.");
