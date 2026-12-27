@@ -3,160 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c2c">
-  <meta name="description" content="Shop products from independent Nigerian businesses. Discover stores, compare listings and connect with sellers on MIG Commerce.">
-  <title>MIG Commerce — A marketplace for everyone</title>
-  <link rel="stylesheet" href="./css/commerce.css?v=20261227-2">
-  <link rel="stylesheet" href="./css/commerce-redesign.css?v=20261227-2">
-  <script type="module" src="./js/commerce.js?v=20261227-2"></script>
+  <meta name="theme-color" content="#101a16">
+  <meta name="description" content="Discover products from independent Nigerian sellers. Browse the MIG Commerce marketplace.">
+  <title>MIG Commerce — Find good things.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/commerce-redesign.css?v=20261228-1">
+  <script type="module" src="./js/commerce.js?v=20261228-1"></script>
 </head>
 <body>
+  <div class="announcement-bar"><div class="container announcement-inner"><span>MADE FOR EVERYDAY DISCOVERY</span><span>One marketplace. Independent Nigerian businesses.</span></div></div>
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="#home" aria-label="MIG Commerce home">
-        <span class="brand-mark">M</span>
-        <span class="brand-name">MIG <strong>Commerce</strong></span>
-      </a>
-      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobileNav">☰</button>
-      <nav class="desktop-nav" aria-label="Main navigation">
-        <a href="#home">Home</a><a href="#categories">Categories</a><a href="#products">Products</a><a href="#stores">Stores</a>
-      </nav>
-      <div class="nav-actions">
-        <button class="seller-link action-link" id="openSeller" type="button">Become a seller</button>
-        <button class="cart-link action-link" id="openCart" type="button">Cart <span id="cartCount">0</span></button>
-        <button class="account-link" id="openAccount" type="button">Sign in</button>
-      </div>
+      <a class="brand" href="#home" aria-label="MIG Commerce home"><span class="brand-symbol">m<span>.</span></span><span class="brand-name">mig<span>commerce</span></span></a>
+      <nav class="desktop-nav" aria-label="Main navigation"><a class="nav-active" href="#home">Discover</a><a href="#categories">Categories</a><a href="#products">Products</a><a href="#stores">Stores</a></nav>
+      <form class="header-search" id="searchForm" role="search"><label class="visually-hidden" for="searchInput">Search products</label><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search anything..." autocomplete="off"><button type="submit" aria-label="Search">→</button></form>
+      <div class="nav-actions"><button class="icon-action" id="openCart" type="button" aria-label="Open cart">Bag <span id="cartCount">0</span></button><button class="account-link" id="openAccount" type="button">Sign in</button><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobileNav">☰</button></div>
     </div>
-    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" hidden>
-      <a href="#home">Home</a><a href="#categories">Categories</a><a href="#products">Products</a><a href="#stores">Stores</a><a href="#sell">Become a seller</a>
-    </nav>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" hidden><a href="#home">Discover</a><a href="#categories">Categories</a><a href="#products">Products</a><a href="#stores">Stores</a><button id="openSeller" type="button">Become a seller</button></nav>
   </header>
 
   <main id="home">
-    <section class="hero container">
-      <div class="hero-copy">
-        <span class="eyebrow"><span class="eyebrow-dot"></span> THE MIG MARKETPLACE</span>
-        <h1>Discover more.<br><span>Shop better.</span></h1>
-        <p>Explore products from independent sellers, discover stores worth coming back to, and find what you need in one marketplace.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#products">Explore products <span aria-hidden="true">→</span></a>
-          <a class="button button-quiet" href="#sell">Start selling</a>
+    <section class="hero">
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <div class="hero-kicker"><i></i> THE MARKETPLACE FOR WHAT'S NEXT</div>
+          <h1>Good finds.<br><em>Great stories.</em></h1>
+          <p>Meet the products, people and independent businesses making everyday shopping more interesting.</p>
+          <div class="hero-actions"><a class="button button-lime" href="#products">Explore the marketplace <span>↗</span></a><a class="hero-secondary" href="#categories">See what's here <span>↓</span></a></div>
+          <div class="hero-note"><span class="note-stars">✳ ✳ ✳</span><span>Discover local sellers. Find your next favourite.</span></div>
         </div>
-        <div class="hero-proof"><span>✦</span> Discover independent businesses. Shop with confidence.</div>
+        <div class="hero-visual" aria-label="MIG Commerce product discovery artwork">
+          <div class="visual-label label-top">NEW THINGS, EVERY DAY <span>↗</span></div>
+          <div class="visual-orbit orbit-a"></div><div class="visual-orbit orbit-b"></div>
+          <div class="visual-stack">
+            <div class="stack-card stack-back"><span>OBJECTS / 03</span><b>Made to<br>be found.</b></div>
+            <div class="stack-card stack-front"><div class="stack-top"><span class="mini-brand">m.</span><span>MARKETPLACE Nº 001</span></div><div class="stack-art"><div class="art-sun"></div><div class="art-shape shape-one"></div><div class="art-shape shape-two"></div><div class="art-shape shape-three"></div></div><div class="stack-caption"><b>Find something<br>unexpected.</b><span>DISCOVER / CONNECT / SHOP</span></div></div>
+          </div>
+          <div class="visual-label label-bottom"><span class="pulse"></span> A MARKETPLACE THAT MOVES WITH YOU</div>
+          <div class="floating-tag tag-one">01 <span>Explore</span></div><div class="floating-tag tag-two">02 <span>Discover</span></div>
+        </div>
       </div>
-      <div class="hero-art" aria-label="MIG Commerce marketplace illustration">
-        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-        <div class="art-panel">
-          <div class="art-panel-top"><span class="art-logo">M</span><span>MARKETPLACE / 001</span></div>
-          <div class="art-glyph">M<span>+</span></div>
-          <div class="art-panel-bottom"><strong>Find your next favourite.</strong><span>Discover • Connect • Shop</span></div>
-        </div>
-        <div class="float-chip chip-top"><span class="chip-icon">✧</span> Discover new stores</div>
-        <div class="float-chip chip-bottom"><span class="chip-check">✓</span> Built for buyers & sellers</div>
+      <div class="hero-bottom-line"><div class="container"><span>INDEPENDENT BUSINESSES</span><span>THOUGHTFUL DISCOVERY</span><span>BUILT FOR NIGERIA</span><span>OPEN TO EVERYONE ↗</span></div></div>
+    </section>
+
+    <section class="category-section section-pad" id="categories">
+      <div class="container">
+        <div class="section-top"><div><span class="eyebrow">A LITTLE BIT OF EVERYTHING</span><h2>Where do you want<br>to <em>start?</em></h2></div><p>From daily essentials to things you didn't know you needed. Explore a growing collection from independent sellers.</p></div>
+        <div class="category-grid" id="categoryGrid" aria-live="polite"><p class="empty-state">Loading categories…</p></div>
       </div>
     </section>
 
-    <section class="search-wrap container" aria-label="Search marketplace">
-      <form class="search-box" id="searchForm" role="search">
-        <span class="search-symbol" aria-hidden="true">⌕</span>
-        <label class="visually-hidden" for="searchInput">Search products</label>
-        <input id="searchInput" type="search" placeholder="What are you looking for?" autocomplete="off">
-        <button class="button button-primary" type="submit">Search</button>
-      </form>
-      <p>Search products and discover something new.</p>
-    </section>
-
-    <section class="benefit-strip container" aria-label="Shopping benefits">
-      <div><span class="benefit-icon">✓</span><span><strong>Independent sellers</strong><small>Discover growing businesses</small></span></div>
-      <div><span class="benefit-icon">⌕</span><span><strong>Find what you need</strong><small>Search and browse real listings</small></span></div>
-      <div><span class="benefit-icon">◎</span><span><strong>Shop with clarity</strong><small>See seller and product details</small></span></div>
-    </section>
-
-    <section class="section container" id="categories">
-      <div class="section-heading">
-        <div><span class="eyebrow">EXPLORE</span><h2>Shop by category</h2></div>
-        <a class="text-link" href="#products">Browse products <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="category-grid" id="categoryGrid" aria-live="polite"><p class="empty-state">Loading marketplace categories…</p></div>
-    </section>
-
-    <section class="products-section" id="products">
-      <div class="container section">
-        <div class="section-heading">
-          <div><span class="eyebrow">THE MARKETPLACE</span><h2>Find your next favourite.</h2><p class="section-description">Browse real products from approved independent sellers.</p></div>
-        </div>
-        <div class="product-toolbar">
-          <p id="resultCount" aria-live="polite">Loading products…</p>
-          <label for="sortSelect">Sort by <select id="sortSelect"><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
-        </div>
-        <div class="product-grid" id="productGrid" aria-live="polite"><p class="empty-state">Connecting to MIG Cloud…</p></div>
+    <section class="featured-section section-pad" id="products">
+      <div class="container">
+        <div class="featured-heading"><div><span class="eyebrow">THE GOOD STUFF</span><h2>Worth a closer <em>look.</em></h2><p>Real listings from sellers on MIG Commerce.</p></div><div class="featured-controls"><label for="sortSelect">Sort <select id="sortSelect"><option value="newest">Recently added</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label><a href="#stores">Meet the sellers ↗</a></div></div>
+        <div class="product-meta"><span id="resultCount" aria-live="polite">Loading products…</span><span>HANDPICKED DISCOVERY <b>✳</b></span></div>
+        <div class="product-grid" id="productGrid" aria-live="polite"><p class="empty-state">Connecting to the marketplace…</p></div>
         <p class="marketplace-message" id="searchMessage" aria-live="polite"></p>
       </div>
     </section>
 
-    <section class="section container" id="stores">
-      <div class="section-heading"><div><span class="eyebrow">OUR SELLERS</span><h2>Stores</h2><p class="section-description">Stores approved by MIG Commerce.</p></div></div>
-      <div class="store-grid" id="storeGrid" aria-live="polite"><p class="empty-state">Loading stores…</p></div>
-    </section>
+    <section class="manifesto-section"><div class="container manifesto-inner"><div class="manifesto-mark">m<span>.</span></div><div><span class="eyebrow">MORE THAN A SHOPPING SITE</span><h2>Every seller has a story.<br><em>Every find starts somewhere.</em></h2></div><p>MIG Commerce brings independent businesses and curious shoppers together in one open marketplace. Browse freely. Discover something new. Support the people behind the products.</p></div></section>
 
-    <section class="seller-section" id="sell">
-      <div class="container seller-inner">
-        <div><span class="eyebrow">FOR BUSINESS OWNERS</span><h2>Bring your business<br>to the marketplace.</h2><p>Apply to become a verified MIG Commerce seller, create your store and showcase products to customers.</p></div>
-        <button class="button button-light" id="sellerApplyButton" type="button">Apply to sell <span aria-hidden="true">→</span></button>
-      </div>
-    </section>
+    <section class="stores-section section-pad" id="stores"><div class="container"><div class="section-top"><div><span class="eyebrow">THE PEOPLE BEHIND THE PRODUCTS</span><h2>Meet the <em>stores.</em></h2></div><p>Discover independent businesses, explore their collections and find sellers you'll want to come back to.</p></div><div class="store-grid" id="storeGrid" aria-live="polite"><p class="empty-state">Loading stores…</p></div></div></section>
+
+    <section class="seller-section" id="sell"><div class="container seller-inner"><div><span class="eyebrow">YOUR BUSINESS BELONGS HERE</span><h2>Have something<br><em>good to sell?</em></h2><p>Bring your products to a marketplace built for independent sellers. Create your store, list your products and meet new customers.</p><button class="button button-dark" id="sellerApplyButton" type="button">Start selling on MIG <span>↗</span></button></div><div class="seller-graphic"><div class="seller-graphic-ring"></div><div class="seller-graphic-card"><span>SELLER Nº 001</span><b>Your next<br>chapter starts<br>here<span>.</span></b><small>MIG COMMERCE / SELLER COMMUNITY</small></div><div class="seller-graphic-stamp">OPEN<br>MARKET</div></div></div></section>
   </main>
 
-  <dialog class="commerce-dialog product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
-    <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close product details">×</button></form>
-    <div class="product-dialog-layout">
-      <div class="product-dialog-image" id="productDialogImage"><span class="product-image-fallback">MIG</span></div>
-      <div class="product-dialog-copy"><span class="eyebrow" id="productDialogCategory">PRODUCT DETAILS</span><h2 id="productDialogTitle">Product</h2><p class="product-dialog-price" id="productDialogPrice"></p><p class="dialog-description" id="productDialogStore"></p><p class="product-dialog-description" id="productDialogDescription"></p><p class="product-dialog-stock" id="productDialogStock"></p><button class="button button-primary" id="productDialogAdd" type="button">Add to cart</button></div>
-    </div>
-  </dialog>
+  <dialog class="commerce-dialog product-dialog" id="productDialog" aria-labelledby="productDialogTitle"><form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close product details">×</button></form><div class="product-dialog-layout"><div class="product-dialog-image" id="productDialogImage"><span class="product-image-fallback">m.</span></div><div class="product-dialog-copy"><span class="eyebrow" id="productDialogCategory">PRODUCT DETAILS</span><h2 id="productDialogTitle">Product</h2><p class="product-dialog-price" id="productDialogPrice"></p><p class="dialog-description" id="productDialogStore"></p><p class="product-dialog-description" id="productDialogDescription"></p><p class="product-dialog-stock" id="productDialogStock"></p><button class="button button-dark" id="productDialogAdd" type="button">Add to bag</button></div></div></dialog>
 
-  <dialog class="commerce-dialog" id="accountDialog">
-    <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form>
-    <section id="authPanel">
-      <span class="eyebrow">MIG COMMERCE ACCOUNT</span><h2 id="authTitle">Sign in</h2>
-      <p class="dialog-description">Use your account to save a cart and manage your seller application.</p>
-      <form id="authForm" class="dialog-form">
-        <label>Email address<input id="authEmail" type="email" autocomplete="email" required></label>
-        <label>Password<input id="authPassword" type="password" minlength="6" autocomplete="current-password" required></label>
-        <button class="button button-primary" type="submit" id="authSubmit">Sign in</button>
-      </form>
-      <button class="button button-quiet dialog-wide" id="googleSignIn" type="button">Continue with Google</button>
-      <button class="dialog-text-button" id="toggleAuth" type="button">Create an account</button>
-      <p class="dialog-status" id="authStatus" role="status"></p>
-    </section>
-    <section id="sellerPanel" hidden>
-      <span class="eyebrow">SELL ON MIG</span><h2>Your seller journey</h2>
-      <p class="dialog-description">Apply once, get reviewed by MIG Commerce, then manage your stores, products and customer requests from one workspace.</p>
-      <p class="dialog-status" id="sellerStatus" role="status" aria-live="polite"></p>
-      <a class="button button-primary dialog-wide" id="sellerWorkspaceLink" href="./seller/" hidden>Open seller workspace</a>
-    </section>
-  </dialog>
+  <dialog class="commerce-dialog account-dialog" id="accountDialog"><form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form><section id="authPanel"><span class="eyebrow">WELCOME TO MIG COMMERCE</span><h2 id="authTitle">Sign in</h2><p class="dialog-description">Sign in to manage your account, save your cart and connect with sellers.</p><form id="authForm" class="dialog-form"><label>Email address<input id="authEmail" type="email" autocomplete="email" required></label><label>Password<input id="authPassword" type="password" minlength="6" autocomplete="current-password" required></label><button class="button button-dark" type="submit" id="authSubmit">Sign in</button></form><button class="button button-outline dialog-wide" id="googleSignIn" type="button">Continue with Google</button><button class="dialog-text-button" id="toggleAuth" type="button">Create an account</button><p class="dialog-status" id="authStatus" role="status"></p></section><section id="sellerPanel" hidden><span class="eyebrow">SELL ON MIG</span><h2>Your seller journey</h2><p class="dialog-description">Apply once, get reviewed by MIG Commerce, then manage your stores, products and customer requests from one workspace.</p><p class="dialog-status" id="sellerStatus" role="status" aria-live="polite"></p><a class="button button-dark dialog-wide" id="sellerWorkspaceLink" href="./seller/" hidden>Open seller workspace</a></section></dialog>
 
-  <dialog class="commerce-dialog" id="cartDialog">
-    <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form>
-    <span class="eyebrow">YOUR BASKET</span><h2>Your cart</h2>
-    <div id="cartItems" class="cart-items"><p class="empty-state">Sign in to view your cart.</p></div>
-    <label class="dialog-description" for="orderMessage">Message to sellers (optional)</label>
-    <textarea id="orderMessage" maxlength="1000" rows="2" placeholder="Add a note about your request"></textarea>
-    <button class="button button-primary" id="submitOrderRequest" type="button">Send order request</button>
-    <button class="button button-quiet" id="viewOrderRequests" type="button">View my order requests</button>
-    <div id="customerOrders" class="cart-items" hidden></div>
-    <p class="dialog-status" id="cartStatus" role="status"></p>
-    <p class="dialog-description">This sends an unpaid request to each relevant seller. No payment is collected in V1.</p>
-  </dialog>
+  <dialog class="commerce-dialog cart-dialog" id="cartDialog"><form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form><span class="eyebrow">YOUR SELECTION</span><h2>Your bag<span>.</span></h2><div id="cartItems" class="cart-items"><p class="empty-state">Sign in to view your cart.</p></div><label class="dialog-description" for="orderMessage">A note for the sellers (optional)</label><textarea id="orderMessage" maxlength="1000" rows="2" placeholder="Add a note about your request"></textarea><button class="button button-dark" id="submitOrderRequest" type="button">Send order request</button><button class="button button-outline" id="viewOrderRequests" type="button">View my order requests</button><div id="customerOrders" class="cart-items" hidden></div><p class="dialog-status" id="cartStatus" role="status"></p><p class="dialog-description">This sends an unpaid request to each relevant seller. No payment is collected in V1.</p></dialog>
 
-  <footer class="site-footer">
-    <div class="container footer-main">
-      <a class="brand footer-brand" href="#home"><span class="brand-mark">M</span><span class="brand-name">MIG <strong>Commerce</strong></span></a>
-      <p>An open marketplace for buyers, independent sellers and growing businesses.</p>
-      <a href="#home">Back to top ↑</a>
-    </div>
-    <div class="container footer-bottom"><span>© <span id="currentYear"></span> MIG Commerce.</span><span>Discover. Connect. Shop.</span></div>
-  </footer>
+  <footer class="site-footer"><div class="container footer-top"><a class="brand footer-brand" href="#home"><span class="brand-symbol">m<span>.</span></span><span class="brand-name">mig<span>commerce</span></span></a><p>An open marketplace for independent businesses and curious shoppers.</p><a href="#home">Back to top ↑</a></div><div class="container footer-bottom"><span>© <span id="currentYear"></span> MIG Commerce</span><span>INDEPENDENT BY NATURE. OPEN TO EVERYONE.</span><span>DISCOVER / CONNECT / SHOP</span></div></footer>
 </body>
 </html>
