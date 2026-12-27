@@ -67,7 +67,7 @@ try {
   await prisma.auditLog.create({
     data: { actorId: updated.id, action: "FOUNDER_FIREBASE_IDENTITY_LINKED", entityType: "USER", entityId: updated.id, metadata: { authProvider: "FIREBASE" } }
   });
-  process.stdout.write("Founder Firebase identity linked and Commerce administrator access ensured.\\n");
+  process.stdout.write("Founder Firebase identity linked and Commerce administrator access ensured.\n");
 } catch (error) {
   process.stderr.write("Founder bootstrap failed: " + error.message + "\n");
   process.exitCode = 1;
