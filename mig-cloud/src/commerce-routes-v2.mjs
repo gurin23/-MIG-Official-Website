@@ -267,13 +267,17 @@ export function createCommerceRouter({ prisma, authenticate }) {
     const parsed = productInput.safeParse(req.body);
     if (!parsed.success) return sendError(res, 400, "INVALID_PRODUCT", "Check the product name, category, price, stock and HTTPS image URL.");
     try {
-      const { membership, store } = await getMembership(req, prisma, req.params.storeId);
+      const { account, membership, store } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, "products:write");
       if (store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "Your store must be approved before publishing products.");
       const input = parsed.data;
-      const product = await prisma.commerceProduct.create({
-        data: { storeId: store.id, name: input.name, slug: slugify(input.name) + "-" + randomUUID().slice(0, 8), description: input.description || null, category: input.category, price: input.price, stock: input.stock, imageUrl: input.imageUrl || null, status: "ACTIVE" },
-        select: productSelect()
+      const product = await prisma.$transaction(async (tx) => {
+        const saved = await tx.commerceProduct.create({
+          data: { storeId: store.id, name: input.name, slug: slugify(input.name) + "-" + randomUUID().slice(0, 8), description: input.description || null, category: input.category, price: input.price, stock: input.stock, imageUrl: input.imageUrl || null, status: "ACTIVE" },
+          select: productSelect()
+        });
+        await writeCommerceAudit(tx, "COMMERCE_PRODUCT_CREATED", "COMMERCE_PRODUCT", saved.id, account.id, { storeId: store.id });
+        return saved;
       });
       res.status(201).json({ product });
     } catch (error) { next(error); }
@@ -289,18 +293,28 @@ export function createCommerceRouter({ prisma, authenticate }) {
       if (data.name) data.slug = slugify(data.name) + "-" + randomUUID().slice(0, 8);
       if (data.imageUrl === "") data.imageUrl = null;
       if (data.description === "") data.description = null;
-      const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: store.id }, data });
-      if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
-      const product = await prisma.commerceProduct.findUnique({ where: { id: req.params.id }, select: productSelect() });
+      const product = await prisma.$transaction(async (tx) => {
+        const changed = await tx.commerceProduct.updateMany({ where: { id: req.params.id, storeId: store.id }, data });
+        if (changed.count !== 1) return null;
+        const saved = await tx.commerceProduct.findUnique({ where: { id: req.params.id }, select: productSelect() });
+        await writeCommerceAudit(tx, "COMMERCE_PRODUCT_UPDATED", "COMMERCE_PRODUCT", req.params.id, account.id, { storeId: store.id });
+        return saved;
+      });
+      if (!product) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
       res.json({ product });
     } catch (error) { next(error); }
   });
   router.delete("/seller/stores/:storeId/products/:id", authenticate, async (req, res, next) => {
     try {
-      const { membership } = await getMembership(req, prisma, req.params.storeId);
+      const { account, membership } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, "products:write");
-      const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: req.params.storeId }, data: { status: "ARCHIVED" } });
-      if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
+      const changed = await prisma.$transaction(async (tx) => {
+        const result = await tx.commerceProduct.updateMany({ where: { id: req.params.id, storeId: req.params.storeId }, data: { status: "ARCHIVED" } });
+        if (result.count !== 1) return false;
+        await writeCommerceAudit(tx, "COMMERCE_PRODUCT_ARCHIVED", "COMMERCE_PRODUCT", req.params.id, account.id, { storeId: req.params.storeId });
+        return true;
+      });
+      if (!changed) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
       res.status(204).end();
     } catch (error) { next(error); }
   });
