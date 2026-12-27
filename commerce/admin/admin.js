@@ -134,7 +134,9 @@ async function load() {
     } else {
       visibleAppointments(false);
     }
-    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review. Commerce role: " + sellerResult.administratorRole + ".");
+    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review.");
+    $("adminWorkspace").hidden = false;
+    $("adminSignOut").hidden = false;
   } catch (error) {
     denyAccess();
     console.info("MIG Commerce private workspace access check did not pass.");
