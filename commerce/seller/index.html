@@ -13,14 +13,14 @@
     .seller-panel{padding:25px;border:1px solid #e5eae8;border-radius:15px;background:#fff;margin-bottom:20px}
     .seller-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     .seller-form label{display:grid;gap:6px;color:#536274;font-size:12px;font-weight:700}
-    .seller-form input,.seller-form textarea{width:100%;padding:12px;border:1px solid #e5eae8;border-radius:8px;background:#fbfdfb;font:inherit}
+    .seller-form input,.seller-form textarea,.seller-form select{width:100%;padding:12px;border:1px solid #e5eae8;border-radius:8px;background:#fbfdfb;font:inherit}
     .seller-form .wide{grid-column:1/-1}
     .seller-products{display:grid;gap:12px}
     .seller-product{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px;border:1px solid #e5eae8;border-radius:10px}
     .seller-product h3{margin:0 0 5px;font-size:15px}.seller-product p{margin:0;color:#687789;font-size:12px}
     .seller-actions{display:flex;gap:8px}.seller-actions button{border:1px solid #e5eae8;border-radius:7px;background:#fff;padding:8px 10px;color:#142235;font-size:11px;font-weight:700;cursor:pointer}
-    .seller-status{min-height:22px;color:#98601e;font-size:12px}
-    @media(max-width:650px){.seller-form{grid-template-columns:1fr}.seller-form .wide{grid-column:auto}.seller-product{align-items:flex-start;flex-direction:column}.seller-actions{width:100%}.seller-actions button{flex:1}}
+    .seller-status{min-height:22px;color:#98601e;font-size:12px}.store-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:end}
+    @media(max-width:650px){.seller-form,.store-toolbar{grid-template-columns:1fr}.seller-form .wide{grid-column:auto}.seller-product{align-items:flex-start;flex-direction:column}.seller-actions{width:100%}.seller-actions button{flex:1}}
   </style>
   <script type="module" src="./seller.js"></script>
 </head>
@@ -31,9 +31,33 @@
   </div></header>
   <main class="seller-shell">
     <span class="eyebrow">SELLER WORKSPACE</span>
-    <h1>Manage your products</h1>
-    <p class="section-description">Products you publish here are stored in MIG Cloud and shown publicly after your store is approved.</p>
-    <section class="seller-panel" id="accessPanel"><p class="seller-status" id="accessStatus">Checking your seller access…</p><a class="button button-primary" href="../?seller=1">Open seller application / sign in</a></section>
+    <h1>Manage your stores</h1>
+    <p class="section-description">Apply once as a seller, then create and manage multiple stores from one account.</p>
+    <section class="seller-panel" id="accessPanel"><p class="seller-status" id="accessStatus">Checking your seller access…</p><a class="button button-primary" href="../?seller=1">Open marketplace / sign in</a></section>
+    <section class="seller-panel" id="applicationPanel" hidden>
+      <h2>Seller application</h2>
+      <p class="section-description">MIG Commerce reviews seller applications before store creation is enabled.</p>
+      <form class="seller-form" id="applicationForm">
+        <label>Business name<input id="businessName" maxlength="160" required></label>
+        <label>Contact phone<input id="contactPhone" maxlength="32" type="tel"></label>
+        <label class="wide">Business description<textarea id="businessDescription" rows="3" maxlength="1500"></textarea></label>
+        <label class="wide">Business address (optional)<input id="businessAddress" maxlength="300"></label>
+        <div class="wide"><button class="button button-primary" id="submitApplication" type="submit">Submit seller application</button></div>
+      </form>
+      <p class="seller-status" id="applicationStatus" role="status"></p>
+    </section>
+    <section class="seller-panel" id="storesPanel" hidden>
+      <h2>Your stores</h2>
+      <div class="store-toolbar">
+        <label class="seller-form">Select store<select id="storeSelect"></select></label>
+        <form id="createStoreForm" class="seller-form">
+          <label>New store name<input id="newStoreName" maxlength="120" required></label>
+          <label>Short description<input id="newStoreDescription" maxlength="1200"></label>
+          <button class="button button-primary" type="submit">Create store</button>
+        </form>
+      </div>
+      <p class="seller-status" id="storeStatus" role="status"></p>
+    </section>
     <section class="seller-panel" id="productPanel" hidden>
       <h2 id="formHeading">Add a product</h2>
       <form class="seller-form" id="productForm">
