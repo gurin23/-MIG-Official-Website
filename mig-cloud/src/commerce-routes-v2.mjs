@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { hasStorePermission, hasActiveCommerceAppointment, hasCommerceAdminRole } from "./commerce-policy.mjs";
 
 const applicationInput = z.object({
   businessName: z.string().trim().min(2).max(160),
@@ -61,7 +62,7 @@ async function getCommerceAdmin(req, prisma) {
     where: { userId: user.id, revokedAt: null, role: "MODERATOR" },
     orderBy: { appointedAt: "desc" }
   });
-  if (!appointment) throw fail(403, "COMMERCE_ADMIN_REQUIRED", "Your account has no active MIG Commerce administrator appointment.");
+  if (!hasActiveCommerceAppointment(appointment)) throw fail(403, "COMMERCE_ADMIN_REQUIRED", "Your account has no active MIG Commerce administrator appointment.");
   return { user, appointment };
 }
 async function getMembership(req, prisma, storeId) {
@@ -73,8 +74,8 @@ async function getMembership(req, prisma, storeId) {
   if (!membership) throw fail(403, "STORE_ACCESS_DENIED", "You do not have an active membership in this store.");
   return { account, membership, store: membership.store };
 }
-function requireRole(membership, roles) {
-  if (!roles.includes(membership.role)) throw fail(403, "STORE_PERMISSION_DENIED", "Your store role does not permit this action.");
+function requireRole(membership, permission) {
+  if (!hasStorePermission(membership.role, permission)) throw fail(403, "STORE_PERMISSION_DENIED", "Your store role does not permit this action.");
 }
 function productSelect() {
   return { id: true, name: true, slug: true, description: true, category: true, price: true, currency: true, stock: true, imageUrl: true, status: true, createdAt: true };
@@ -254,7 +255,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     if (!parsed.success) return sendError(res, 400, "INVALID_PRODUCT", "Check the product name, category, price, stock and HTTPS image URL.");
     try {
       const { membership, store } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       if (store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "Your store must be approved before publishing products.");
       const input = parsed.data;
       const product = await prisma.commerceProduct.create({
@@ -351,7 +352,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
   router.get("/seller/stores/:storeId/team", authenticate, async (req, res, next) => {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER"]);
+      requireRole(membership, "team:manage");
       const members = await prisma.storeMembership.findMany({
         where: { storeId: req.params.storeId },
         include: { account: { select: { id: true, email: true, displayName: true } } },
@@ -515,7 +516,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
   router.get("/seller/stores/:storeId/orders", authenticate, async (req, res, next) => {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER", "MANAGER", "ORDER_MANAGER"]);
+      requireRole(membership, "orders:decide");
       const requests = await prisma.commerceOrderRequest.findMany({
         where: { storeId: req.params.storeId }, orderBy: { createdAt: "desc" },
         include: { customer: { select: { displayName: true, email: true } }, items: true, history: { orderBy: { createdAt: "asc" } } }
@@ -652,7 +653,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const { user } = await getCommerceAdmin(req, prisma);
       if (parsed.data.status === "SUSPENDED") {
         const { appointment } = await getCommerceAdmin(req, prisma);
-        if (appointment.role !== "ADMIN") return sendError(res, 403, "COMMERCE_ADMIN_ROLE_REQUIRED", "Only a Commerce administrator can suspend a store.");
+        if (!hasCommerceAdminRole(appointment, "ADMIN")) return sendError(res, 403, "COMMERCE_ADMIN_ROLE_REQUIRED", "Only a Commerce administrator can suspend a store.");
       }
       const result = await prisma.$transaction(async (tx) => {
         const changed = await tx.commerceStore.updateMany({
