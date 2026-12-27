@@ -300,12 +300,49 @@ export function createCommerceRouter({ prisma, authenticate }) {
     } catch (error) { next(error); }
   });
   router.post("/seller/products", authenticate, async (req, res, next) => {
+    const parsed = productInput.safeParse(req.body);
+    if (!parsed.success) return sendError(res, 400, "INVALID_PRODUCT", "Check the product name, category, price, stock and HTTPS image URL.");
+    try {
+      const account = await getAccount(req, prisma);
+      const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, include: { store: true }, orderBy: { createdAt: "asc" } });
+      if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
+      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      if (membership.store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "Your store must be approved before publishing products.");
+      const input = parsed.data;
+      const product = await prisma.commerceProduct.create({
+        data: { storeId: membership.storeId, name: input.name, slug: slugify(input.name) + "-" + randomUUID().slice(0, 8), description: input.description || null, category: input.category, price: input.price, stock: input.stock, imageUrl: input.imageUrl || null, status: "ACTIVE" },
+        select: productSelect()
+      });
+      res.status(201).json({ product });
+    } catch (error) { next(error); }
+  });
+  router.patch("/seller/products/:id", authenticate, async (req, res, next) => {
+    const parsed = productInput.partial().safeParse(req.body);
+    if (!parsed.success || Object.keys(parsed.data || {}).length === 0) return sendError(res, 400, "INVALID_PRODUCT", "Provide at least one valid product field.");
+    try {
+      const account = await getAccount(req, prisma);
+      const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, include: { store: true }, orderBy: { createdAt: "asc" } });
+      if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
+      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      const data = { ...parsed.data };
+      if (data.name) data.slug = slugify(data.name) + "-" + randomUUID().slice(0, 8);
+      if (data.imageUrl === "") data.imageUrl = null;
+      if (data.description === "") data.description = null;
+      const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: membership.storeId }, data });
+      if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
+      const product = await prisma.commerceProduct.findUnique({ where: { id: req.params.id }, select: productSelect() });
+      res.json({ product });
+    } catch (error) { next(error); }
+  });
+  router.delete("/seller/products/:id", authenticate, async (req, res, next) => {
     try {
       const account = await getAccount(req, prisma);
       const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, orderBy: { createdAt: "asc" } });
       if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
-      req.params.storeId = membership.storeId;
-      return router.handle({ ...req, method: "POST", url: "/seller/stores/" + membership.storeId + "/products", originalUrl: req.originalUrl }, res, next);
+      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: membership.storeId }, data: { status: "ARCHIVED" } });
+      if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
+      res.status(204).end();
     } catch (error) { next(error); }
   });
 
