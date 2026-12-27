@@ -19,7 +19,7 @@ try {
     throw new Error("The selected Commerce administrator must already have an active MIG account.");
   }
   await prisma.$transaction(async (tx) => {
-    const existingAdmins = await tx.commerceAdminAppointment.count({ where: { role: "ADMIN", revokedAt: null } });
+    const existingAdmins = await tx.commerceAdminAppointment.count({ where: { role: "ADMIN", revokedAt: null, user: { status: "ACTIVE" } } });
     if (existingAdmins > 0) throw new Error("A Commerce administrator is already appointed. Use the Commerce administration interface for later appointments.");
     const existing = await tx.commerceAdminAppointment.findFirst({ where: { userId: subject.id, revokedAt: null } });
     if (existing) throw new Error("This person already has an active Commerce appointment.");
