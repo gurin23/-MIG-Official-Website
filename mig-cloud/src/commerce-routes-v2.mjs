@@ -450,7 +450,10 @@ export function createCommerceRouter({ prisma, authenticate }) {
         where: { accountId: account.id }, orderBy: { createdAt: "desc" },
         include: { product: { select: { id: true, name: true, price: true, currency: true, stock: true, imageUrl: true, status: true, store: { select: { id: true, name: true, slug: true, status: true } } } } }
       });
-      res.json({ items: items.filter((item) => item.product.status === "ACTIVE" && item.product.store.status === "ACTIVE") });
+      const available = items.filter((item) => item.product.status === "ACTIVE" && item.product.store.status === "ACTIVE");
+      const unavailableIds = items.filter((item) => item.product.status !== "ACTIVE" || item.product.store.status !== "ACTIVE").map((item) => item.id);
+      if (unavailableIds.length) await prisma.commerceCartItem.deleteMany({ where: { accountId: account.id, id: { in: unavailableIds } } });
+      res.json({ items: available });
     } catch (error) { next(error); }
   });
   router.post("/cart/items", authenticate, async (req, res, next) => {
