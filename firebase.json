@@ -19,6 +19,35 @@
         "firestore.rules",
         "functions/**",
         "agency/**"
+      ],
+      "headers": [
+        {
+          "source": "/commerce/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/commerce/css/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=300"
+            }
+          ]
+        },
+        {
+          "source": "/commerce/js/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=300"
+            }
+          ]
+        }
       ]
     },
     {
