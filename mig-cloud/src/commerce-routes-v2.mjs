@@ -56,7 +56,9 @@ async function getCommerceAdmin(req, prisma) {
   const user = await prisma.user.findUnique({ where: { firebaseUid: req.firebaseUser.uid } });
   if (!user || user.status !== "ACTIVE") throw fail(403, "COMMERCE_ADMIN_REQUIRED", "An active, explicitly appointed MIG Commerce administrator account is required.");
   const appointment = await prisma.commerceAdminAppointment.findFirst({
-    where: { userId: user.id, revokedAt: null },
+    where: { userId: user.id, revokedAt: null, role: "ADMIN" }
+  }) || await prisma.commerceAdminAppointment.findFirst({
+    where: { userId: user.id, revokedAt: null, role: "MODERATOR" },
     orderBy: { appointedAt: "desc" }
   });
   if (!appointment) throw fail(403, "COMMERCE_ADMIN_REQUIRED", "Your account has no active MIG Commerce administrator appointment.");
@@ -680,13 +682,15 @@ export function createCommerceRouter({ prisma, authenticate }) {
     } catch (error) { next(error); }
   });
   router.post("/admin/appointments", authenticate, async (req, res, next) => {
-    const parsed = z.object({ userId: z.string().uuid(), role: z.enum(["ADMIN", "MODERATOR"]), reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
-    if (!parsed.success) return sendError(res, 400, "INVALID_APPOINTMENT", "Provide a valid MIG user, Commerce role and appointment reason.");
+    const parsed = z.object({ email: z.string().email().max(254), role: z.enum(["ADMIN", "MODERATOR"]), reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
+    if (!parsed.success) return sendError(res, 400, "INVALID_APPOINTMENT", "Provide the email of an active MIG user, a Commerce role and an appointment reason.");
     try {
       const { user: actor, appointment } = await getCommerceAdmin(req, prisma);
       if (appointment.role !== "ADMIN") return sendError(res, 403, "COMMERCE_ADMIN_ROLE_REQUIRED", "Only a Commerce administrator can appoint administrators.");
-      const subject = await prisma.user.findUnique({ where: { id: parsed.data.userId } });
+      const subject = await prisma.user.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
       if (!subject || subject.status !== "ACTIVE") return sendError(res, 404, "ACTIVE_MIG_USER_REQUIRED", "The selected person must have an active MIG account.");
+      const activeAppointment = await prisma.commerceAdminAppointment.findFirst({ where: { userId: subject.id, revokedAt: null } });
+      if (activeAppointment) return sendError(res, 409, "ACTIVE_APPOINTMENT_EXISTS", "This person already has an active Commerce appointment.");
       const created = await prisma.commerceAdminAppointment.create({
         data: { userId: subject.id, appointedById: actor.id, role: parsed.data.role, reason: parsed.data.reason }
       });
