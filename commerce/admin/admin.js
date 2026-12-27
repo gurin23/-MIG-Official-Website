@@ -6,10 +6,9 @@ import { MIG_CLOUD_API_BASE_URL } from "../config.js";
 const $ = (id) => document.getElementById(id);
 const base = MIG_CLOUD_API_BASE_URL.replace(/\/$/, "");
 let user = null;
-
 async function api(path, options = {}) {
   if (!base) throw new Error("MIG Cloud API URL has not been configured.");
-  if (!user) throw new Error("Sign in with your MIG administrator account.");
+  if (!user) throw new Error("Sign in to continue.");
   const headers = new Headers({ Authorization: "Bearer " + await user.getIdToken() });
   if (options.body) headers.set("Content-Type", "application/json");
   const response = await fetch(base + path, { method: options.method || "GET", headers, body: options.body ? JSON.stringify(options.body) : undefined });
@@ -18,57 +17,88 @@ async function api(path, options = {}) {
   return data;
 }
 function status(text) { $("adminStatus").textContent = text; }
-function render(stores) {
+function emptyState(container, text) {
+  const p = document.createElement("p");
+  p.className = "empty-state";
+  p.textContent = text;
+  container.append(p);
+}
+function actionButton(label, className, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  if (className) button.className = className;
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try { await handler(); }
+    catch (error) { status(error.message); button.disabled = false; }
+  });
+  return button;
+}
+function renderSellerApplications(applications) {
+  const list = $("sellerApplications");
+  list.replaceChildren();
+  if (!applications.length) return emptyState(list, "There are no pending seller applications.");
+  applications.forEach((application) => {
+    const card = document.createElement("article");
+    card.className = "moderation-card";
+    const details = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = application.businessName;
+    const owner = document.createElement("p");
+    owner.textContent = "Applicant: " + (application.account.displayName || "MIG Commerce account") + " · " + application.account.email;
+    const description = document.createElement("p");
+    description.textContent = application.businessDescription || "No business description supplied.";
+    const contact = document.createElement("p");
+    contact.textContent = [application.contactPhone, application.businessAddress].filter(Boolean).join(" · ") || "No additional contact details.";
+    details.append(title, owner, description, contact);
+    const actions = document.createElement("div");
+    actions.className = "moderation-actions";
+    actions.append(
+      actionButton("Approve seller", "approve", async () => { await api("/api/v1/commerce/admin/seller-applications/" + application.id, { method: "PATCH", body: { decision: "APPROVE" } }); await load(); }),
+      actionButton("Reject", "", async () => { await api("/api/v1/commerce/admin/seller-applications/" + application.id, { method: "PATCH", body: { decision: "REJECT" } }); await load(); })
+    );
+    card.append(details, actions);
+    list.append(card);
+  });
+}
+function renderStores(stores) {
   const list = $("storeApplications");
   list.replaceChildren();
-  if (!stores.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "There are no pending store applications.";
-    list.append(empty);
-    return;
-  }
+  if (!stores.length) return emptyState(list, "There are no pending store reviews.");
   stores.forEach((store) => {
     const card = document.createElement("article");
     card.className = "moderation-card";
     const details = document.createElement("div");
-    const name = document.createElement("h2");
-    name.textContent = store.name;
+    const title = document.createElement("h3");
+    title.textContent = store.name;
     const owner = document.createElement("p");
-    owner.textContent = "Applicant: " + (store.owner.displayName || "MIG Commerce account") + " · " + store.owner.email;
+    owner.textContent = "Store owner: " + (store.owner.displayName || "MIG Commerce account") + " · " + store.owner.email;
+    const business = document.createElement("p");
+    business.textContent = "Seller: " + (store.sellerProfile?.businessName || "Legacy seller record");
     const description = document.createElement("p");
     description.textContent = store.description || "No store description supplied.";
-    const created = document.createElement("p");
-    created.textContent = "Submitted: " + new Date(store.createdAt).toLocaleString();
-    details.append(name, owner, description, created);
+    details.append(title, owner, business, description);
     const actions = document.createElement("div");
     actions.className = "moderation-actions";
-    for (const [label, nextStatus, cls] of [["Approve","ACTIVE","approve"],["Reject","REJECTED",""],["Suspend","SUSPENDED",""]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = cls;
-      button.textContent = label;
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        try {
-          await api("/api/v1/commerce/admin/stores/" + store.id, { method: "PATCH", body: { status: nextStatus } });
-          await load();
-        } catch (error) { status(error.message); button.disabled = false; }
-      });
-      actions.append(button);
-    }
+    actions.append(
+      actionButton("Approve store", "approve", async () => { await api("/api/v1/commerce/admin/stores/" + store.id, { method: "PATCH", body: { status: "ACTIVE" } }); await load(); }),
+      actionButton("Reject", "", async () => { await api("/api/v1/commerce/admin/stores/" + store.id, { method: "PATCH", body: { status: "REJECTED" } }); await load(); })
+    );
     card.append(details, actions);
     list.append(card);
   });
 }
 async function load() {
   try {
-    const result = await api("/api/v1/commerce/admin/stores");
-    render(result.stores);
-    status(result.stores.length + " pending store application(s).");
-  } catch (error) {
-    status(error.message);
-  }
+    const [sellerResult, storeResult] = await Promise.all([
+      api("/api/v1/commerce/admin/seller-applications?status=PENDING"),
+      api("/api/v1/commerce/admin/stores")
+    ]);
+    renderSellerApplications(sellerResult.applications);
+    renderStores(storeResult.stores);
+    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review. Commerce role: " + sellerResult.administratorRole + ".");
+  } catch (error) { status(error.message); }
 }
 if (!firebaseReady) {
   status("Firebase is not configured.");
@@ -77,10 +107,7 @@ if (!firebaseReady) {
   const auth = getAuth(app);
   onAuthStateChanged(auth, async (current) => {
     user = current;
-    if (!user) {
-      status("Sign in through the MIG membership portal first.");
-      return;
-    }
+    if (!user) { status("Sign in to your MIG Commerce account first."); return; }
     await load();
   });
 }
