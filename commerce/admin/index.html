@@ -15,6 +15,23 @@
     .moderation-actions{display:flex;gap:8px;flex-wrap:wrap}.moderation-actions button{border:1px solid #dce5df;border-radius:8px;padding:9px 12px;background:#fff;color:#142235;font-size:11px;font-weight:800;cursor:pointer}.moderation-actions .approve{background:#16845b;color:#fff;border-color:#16845b}
     .admin-status{min-height:22px;color:#98601e;font-size:12px}
     @media(max-width:650px){.moderation-card{align-items:flex-start;flex-direction:column}.moderation-actions{width:100%}.moderation-actions button{flex:1}}
+  
+    .admin-shell{margin-top:48px;margin-bottom:80px}
+    .admin-shell h1{font-size:clamp(34px,5vw,48px);letter-spacing:-.055em}
+    .moderation-section{padding:22px;border:1px solid #e5ece7;border-radius:18px;background:#fbfdfc}
+    .moderation-section h2{font-size:22px;letter-spacing:-.04em}
+    .moderation-card{align-items:flex-start;border-radius:14px;box-shadow:0 5px 18px #102d3507}
+    .moderation-card h3{font-size:18px;letter-spacing:-.035em}
+    .moderation-actions button{min-height:39px;padding-inline:14px;transition:background .2s,border-color .2s,transform .2s}
+    .moderation-actions button:hover{transform:translateY(-1px);border-color:#087f5b}
+    .moderation-actions .approve{background:#087f5b;border-color:#087f5b}
+    .moderation-actions .approve:hover{background:#066548}
+    .admin-status{padding:10px 13px;border-radius:10px;background:#edf6f0;color:#315f48}
+    #appointmentForm{align-items:end;flex-wrap:wrap}
+    #appointmentForm label{display:grid;gap:6px;min-width:160px;flex:1;color:#536274;font-size:12px;font-weight:700}
+    #appointmentForm input,#appointmentForm select{width:100%;min-height:42px;padding:10px;border:1px solid #e2eae5;border-radius:9px;background:#fff;font:inherit}
+    @media(max-width:650px){.admin-shell{margin-top:28px}.moderation-section{padding:15px}}
+  
   </style>
   <script type="module" src="./admin.js"></script>
 </head>
