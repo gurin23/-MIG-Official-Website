@@ -13,6 +13,7 @@ let auth = null;
 let currentUser = null;
 let authMode = "login";
 let activeCategory = "";
+let productSort = "newest";
 let sellerIntent = new URLSearchParams(location.search).get("seller") === "1";
 
 function setStatus(id, message) {
@@ -99,6 +100,11 @@ function productCard(product) {
   const seller = document.createElement("span");
   seller.className = "seller-name";
   seller.textContent = product.store?.name || "MIG Commerce seller";
+  const quickView = document.createElement("button");
+  quickView.className = "button button-quiet quick-view-button";
+  quickView.type = "button";
+  quickView.textContent = "Quick view";
+  quickView.addEventListener("click", () => openProductDetails(product));
   const add = document.createElement("button");
   add.className = "button button-primary add-cart-button";
   add.type = "button";
@@ -122,9 +128,52 @@ function productCard(product) {
       setStatus("searchMessage", error.message);
     }
   });
-  info.append(category, name, price, seller, add);
+  info.append(category, name, price, seller, quickView, add);
   card.append(art, info);
   return card;
+}
+function openProductDetails(product) {
+  const image = $("productDialogImage");
+  image.replaceChildren();
+  const imageUrl = safeHttpsUrl(product.imageUrl);
+  if (imageUrl) {
+    const img = document.createElement("img");
+    img.src = imageUrl;
+    img.alt = product.name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    image.append(img);
+  } else {
+    const fallback = document.createElement("span");
+    fallback.className = "product-image-fallback";
+    fallback.textContent = "MIG";
+    image.append(fallback);
+  }
+  $("productDialogCategory").textContent = product.category || "PRODUCT DETAILS";
+  $("productDialogTitle").textContent = product.name || "Product";
+  $("productDialogPrice").textContent = formatPrice(product.price, product.currency);
+  $("productDialogStore").textContent = "Sold by " + (product.store?.name || "MIG Commerce seller");
+  $("productDialogDescription").textContent = product.description || "Contact the seller for more information about this listing.";
+  $("productDialogStock").textContent = Number.isFinite(Number(product.stock)) ? (Number(product.stock) > 0 ? Number(product.stock) + " available" : "Currently out of stock") : "";
+  const add = $("productDialogAdd");
+  add.disabled = Number.isFinite(Number(product.stock)) && Number(product.stock) < 1;
+  add.textContent = add.disabled ? "Out of stock" : "Add to cart";
+  add.onclick = async () => {
+    if (!currentUser) {
+      closeDialog($("productDialog"));
+      showAuthDialog();
+      setStatus("authStatus", "Sign in or create an account to add items to your cart.");
+      return;
+    }
+    add.disabled = true;
+    try {
+      await request("/api/v1/commerce/cart/items", { method: "POST", auth: true, body: { productId: product.id, quantity: 1 } });
+      await refreshCartCount();
+      setStatus("cartStatus", product.name + " added to your cart.");
+      closeDialog($("productDialog"));
+    } catch (error) { setStatus("searchMessage", error.message); add.disabled = false; }
+  };
+  showDialog($("productDialog"));
 }
 async function loadProducts(query = "") {
   const grid = $("productGrid");
@@ -136,15 +185,22 @@ async function loadProducts(query = "") {
     const result = await request("/api/v1/commerce/products" + (params.size ? "?" + params : ""));
     grid.replaceChildren();
     if (!result.products.length) {
-      grid.append(makeEmpty("No published products match this view yet. Approved sellers will appear here when they publish real listings."));
+      grid.append(makeEmpty("No products match this search yet. Try another keyword or category, or check back as sellers publish new listings."));
+      $("resultCount").textContent = "No matching products";
       setStatus("searchMessage", "");
       return;
     }
-    result.products.forEach((product) => grid.append(productCard(product)));
-    setStatus("searchMessage", result.products.length + " live listing" + (result.products.length === 1 ? "" : "s"));
+    const products = [...result.products];
+    if (productSort === "price-low") products.sort((a,b) => Number(a.price) - Number(b.price));
+    else if (productSort === "price-high") products.sort((a,b) => Number(b.price) - Number(a.price));
+    else if (productSort === "name") products.sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    products.forEach((product) => grid.append(productCard(product)));
+    $("resultCount").textContent = products.length + " product" + (products.length === 1 ? "" : "s") + " found";
+    setStatus("searchMessage", "Showing live listings from approved sellers.");
   } catch (error) {
     grid.replaceChildren(makeEmpty(error.message));
-    setStatus("searchMessage", "Product listings are unavailable until MIG Cloud is connected.");
+    $("resultCount").textContent = "Products unavailable";
+    setStatus("searchMessage", "Product listings are temporarily unavailable.");
   }
 }
 async function loadCategories() {
@@ -492,6 +548,10 @@ $("authForm").addEventListener("submit", async (event) => {
 $("searchForm").addEventListener("submit", (event) => {
   event.preventDefault();
   activeCategory = "";
+  loadProducts($("searchInput").value.trim());
+});
+$("sortSelect").addEventListener("change", () => {
+  productSort = $("sortSelect").value;
   loadProducts($("searchInput").value.trim());
 });
 $("currentYear").textContent = String(new Date().getFullYear());
