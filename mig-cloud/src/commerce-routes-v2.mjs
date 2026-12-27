@@ -362,9 +362,10 @@ export function createCommerceRouter({ prisma, authenticate }) {
     const parsed = teamInput.safeParse(req.body);
     if (!parsed.success) return sendError(res, 400, "INVALID_TEAM_MEMBER", "Provide an existing MIG Commerce account email and a permitted store role.");
     try {
-      const { membership } = await getMembership(req, prisma, req.params.storeId);
+      const { account, membership } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, ["OWNER"]);
       const target = await prisma.commerceAccount.findFirst({ where: { email: parsed.data.email.trim().toLowerCase() } });
+      if (target?.id === account.id) return sendError(res, 409, "OWNER_ROLE_PROTECTED", "The store owner cannot change their own membership through team management.");
       if (!target) return sendError(res, 404, "COMMERCE_ACCOUNT_NOT_FOUND", "The person must create a MIG Commerce account before being added to a store.");
       const member = await prisma.storeMembership.upsert({
         where: { storeId_accountId: { storeId: req.params.storeId, accountId: target.id } },
