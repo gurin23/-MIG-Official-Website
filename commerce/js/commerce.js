@@ -13,6 +13,7 @@ let auth = null;
 let currentUser = null;
 let authMode = "login";
 let activeCategory = "";
+let productSort = "newest";
 let sellerIntent = new URLSearchParams(location.search).get("seller") === "1";
 
 function setStatus(id, message) {
@@ -99,6 +100,11 @@ function productCard(product) {
   const seller = document.createElement("span");
   seller.className = "seller-name";
   seller.textContent = product.store?.name || "MIG Commerce seller";
+  const quickView = document.createElement("button");
+  quickView.className = "button button-quiet quick-view-button";
+  quickView.type = "button";
+  quickView.textContent = "Quick view";
+  quickView.addEventListener("click", () => openProductDetails(product));
   const add = document.createElement("button");
   add.className = "button button-primary add-cart-button";
   add.type = "button";
@@ -122,9 +128,52 @@ function productCard(product) {
       setStatus("searchMessage", error.message);
     }
   });
-  info.append(category, name, price, seller, add);
+  info.append(category, name, price, seller, quickView, add);
   card.append(art, info);
   return card;
+}
+function openProductDetails(product) {
+  const image = $("productDialogImage");
+  image.replaceChildren();
+  const imageUrl = safeHttpsUrl(product.imageUrl);
+  if (imageUrl) {
+    const img = document.createElement("img");
+    img.src = imageUrl;
+    img.alt = product.name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    image.append(img);
+  } else {
+    const fallback = document.createElement("span");
+    fallback.className = "product-image-fallback";
+    fallback.textContent = "MIG";
+    image.append(fallback);
+  }
+  $("productDialogCategory").textContent = product.category || "PRODUCT DETAILS";
+  $("productDialogTitle").textContent = product.name || "Product";
+  $("productDialogPrice").textContent = formatPrice(product.price, product.currency);
+  $("productDialogStore").textContent = "Sold by " + (product.store?.name || "MIG Commerce seller");
+  $("productDialogDescription").textContent = product.description || "Contact the seller for more information about this listing.";
+  $("productDialogStock").textContent = Number.isFinite(Number(product.stock)) ? (Number(product.stock) > 0 ? Number(product.stock) + " available" : "Currently out of stock") : "";
+  const add = $("productDialogAdd");
+  add.disabled = Number.isFinite(Number(product.stock)) && Number(product.stock) < 1;
+  add.textContent = add.disabled ? "Out of stock" : "Add to cart";
+  add.onclick = async () => {
+    if (!currentUser) {
+      closeDialog($("productDialog"));
+      showAuthDialog();
+      setStatus("authStatus", "Sign in or create an account to add items to your cart.");
+      return;
+    }
+    add.disabled = true;
+    try {
+      await request("/api/v1/commerce/cart/items", { method: "POST", auth: true, body: { productId: product.id, quantity: 1 } });
+      await refreshCartCount();
+      setStatus("cartStatus", product.name + " added to your cart.");
+      closeDialog($("productDialog"));
+    } catch (error) { setStatus("searchMessage", error.message); add.disabled = false; }
+  };
+  showDialog($("productDialog"));
 }
 async function loadProducts(query = "") {
   const grid = $("productGrid");
@@ -136,15 +185,22 @@ async function loadProducts(query = "") {
     const result = await request("/api/v1/commerce/products" + (params.size ? "?" + params : ""));
     grid.replaceChildren();
     if (!result.products.length) {
-      grid.append(makeEmpty("No published products match this view yet. Approved sellers will appear here when they publish real listings."));
+      grid.append(makeEmpty("No products match this search yet. Try another keyword or category, or check back as sellers publish new listings."));
+      $("resultCount").textContent = "No matching products";
       setStatus("searchMessage", "");
       return;
     }
-    result.products.forEach((product) => grid.append(productCard(product)));
-    setStatus("searchMessage", result.products.length + " live listing" + (result.products.length === 1 ? "" : "s"));
+    const products = [...result.products];
+    if (productSort === "price-low") products.sort((a,b) => Number(a.price) - Number(b.price));
+    else if (productSort === "price-high") products.sort((a,b) => Number(b.price) - Number(a.price));
+    else if (productSort === "name") products.sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    products.forEach((product) => grid.append(productCard(product)));
+    $("resultCount").textContent = products.length + " product" + (products.length === 1 ? "" : "s") + " found";
+    setStatus("searchMessage", "Showing live listings from approved sellers.");
   } catch (error) {
     grid.replaceChildren(makeEmpty(error.message));
-    setStatus("searchMessage", "Product listings are unavailable until MIG Cloud is connected.");
+    $("resultCount").textContent = "Products unavailable";
+    setStatus("searchMessage", "Product listings are temporarily unavailable.");
   }
 }
 async function loadCategories() {
@@ -158,11 +214,22 @@ async function loadCategories() {
     }
     result.categories.forEach((item) => {
       const button = document.createElement("button");
-      button.className = "category-card";
+      button.className = "category-card" + (activeCategory === item.name ? " active" : "");
       button.type = "button";
-      button.textContent = item.name + " · " + item.productCount;
+      button.setAttribute("aria-pressed", String(activeCategory === item.name));
+      const icon = document.createElement("span");
+      icon.className = "category-icon";
+      icon.setAttribute("aria-hidden", "true");
+      const key = item.name.toLowerCase();
+      icon.textContent = /fashion|clothing|wear/.test(key) ? "◈" : /home|living|furniture/.test(key) ? "⌂" : /electronic|tech|computer|phone/.test(key) ? "▣" : /beauty|health|care/.test(key) ? "✧" : "◇";
+      const title = document.createElement("strong");
+      title.textContent = item.name;
+      const count = document.createElement("small");
+      count.textContent = item.productCount + " product" + (item.productCount === 1 ? "" : "s");
+      button.append(icon, title, count);
       button.addEventListener("click", () => {
         activeCategory = activeCategory === item.name ? "" : item.name;
+        loadCategories();
         loadProducts($("searchInput").value.trim());
         $("products").scrollIntoView({ behavior: "smooth" });
       });
@@ -366,7 +433,7 @@ function setAuthMode(mode) {
 async function showSellerApplication() {
   if (!currentUser) {
     showAuthDialog();
-    setStatus("authStatus", "Sign in first. After sign-in, open Apply to sell again.");
+    setStatus("authStatus", "Sign in first. Your seller application will be linked to your MIG Commerce account.");
     return;
   }
   $("authPanel").hidden = true;
@@ -375,23 +442,23 @@ async function showSellerApplication() {
   showDialog($("accountDialog"));
   try {
     const result = await request("/api/v1/commerce/seller/application", { auth: true });
+    const link = $("sellerWorkspaceLink");
+    link.hidden = false;
     if (result.profile) {
-      $("sellerForm").hidden = true;
-      $("sellerDashboardLink").hidden = false;
-      setStatus("sellerStatus", "Your seller profile is approved. Open the seller workspace to create and manage multiple stores.");
+      link.textContent = "Open seller workspace";
+      setStatus("sellerStatus", "Your seller profile is approved. Manage your stores, products, team and customer requests in the seller workspace.");
     } else if (result.application?.status === "PENDING") {
-      $("sellerForm").hidden = true;
-      $("sellerDashboardLink").hidden = true;
-      setStatus("sellerStatus", "Your seller application is awaiting review.");
+      link.textContent = "View application status";
+      setStatus("sellerStatus", "Your seller application is awaiting review. You can return to the seller workspace to check its status.");
     } else {
-      $("sellerDashboardLink").hidden = true;
-      $("sellerForm").hidden = false;
+      link.textContent = result.application?.status === "REJECTED" ? "Update seller application" : "Start seller application";
       setStatus("sellerStatus", result.application?.status === "REJECTED"
-        ? "Your previous seller application was not approved. You may submit updated business details."
-        : "Submit your seller application for review.");
+        ? "Your previous application was not approved. Review the feedback and submit updated business details in the seller workspace."
+        : "Apply once as a seller, then create and manage your stores from one workspace.");
     }
   } catch (error) {
-    $("sellerForm").hidden = true;
+    $("sellerWorkspaceLink").hidden = false;
+    $("sellerWorkspaceLink").textContent = "Open seller workspace";
     setStatus("sellerStatus", error.message);
   }
 }
@@ -420,6 +487,21 @@ if (firebaseReady) {
   $("openAccount").disabled = true;
   setStatus("searchMessage", "Firebase sign-in is not configured.");
 }
+
+
+const menuToggle = $("menuToggle");
+const mobileNav = $("mobileNav");
+menuToggle.addEventListener("click", () => {
+  const isExpanded = menuToggle.getAttribute("aria-expanded") === "true";
+  menuToggle.setAttribute("aria-expanded", String(!isExpanded));
+  menuToggle.setAttribute("aria-label", isExpanded ? "Open navigation" : "Close navigation");
+  mobileNav.hidden = isExpanded;
+});
+mobileNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
+  mobileNav.hidden = true;
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.setAttribute("aria-label", "Open navigation");
+}));
 
 $("openAccount").addEventListener("click", async () => {
   if (currentUser) {
@@ -462,20 +544,14 @@ $("authForm").addEventListener("submit", async (event) => {
     window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
-$("sellerForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  try {
-    const result = await request("/api/v1/commerce/stores", {
-      method: "POST", auth: true,
-      body: { name: $("storeName").value.trim(), description: $("storeDescription").value.trim() }
-    });
-    $("sellerForm").hidden = true;
-    setStatus("sellerStatus", result.message);
-  } catch (error) { setStatus("sellerStatus", error.message); }
-});
+
 $("searchForm").addEventListener("submit", (event) => {
   event.preventDefault();
   activeCategory = "";
+  loadProducts($("searchInput").value.trim());
+});
+$("sortSelect").addEventListener("change", () => {
+  productSort = $("sortSelect").value;
   loadProducts($("searchInput").value.trim());
 });
 $("currentYear").textContent = String(new Date().getFullYear());

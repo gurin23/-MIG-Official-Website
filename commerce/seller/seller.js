@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { firebaseConfig, firebaseReady } from "../../firebase-config.js";
 import { MIG_CLOUD_API_BASE_URL } from "../config.js";
 
@@ -326,7 +326,15 @@ if (!firebaseReady) {
       return;
     }
     visible("accessPanel", false);
+    $("sellerSignOut").hidden = false;
     try { await loadSellerState(); }
     catch (error) { visible("accessPanel", true); message("accessStatus", error.message); }
   });
 }
+
+$("sellerSignOut").addEventListener("click", async () => {
+  const button = $("sellerSignOut");
+  button.disabled = true;
+  try { if (user) await signOut(getAuth(getApps()[0])); }
+  finally { window.location.replace("../"); }
+});

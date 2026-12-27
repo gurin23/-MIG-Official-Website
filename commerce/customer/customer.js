@@ -34,10 +34,7 @@ async function loadAccount() {
   $("welcome").textContent = "Welcome" + (account.displayName ? ", " + account.displayName : "");
   $("accountEmail").textContent = account.email;
   $("accountDetails").textContent = "Customer account · Joined " + new Date(account.createdAt).toLocaleDateString();
-  try {
-    const seller = await api("/api/v1/commerce/seller/application");
-    if (seller.profile) $("sellerLink").hidden = false;
-  } catch {}
+  $("sellerLink").hidden = false;
   try {
     await api("/api/v1/commerce/admin/seller-applications?status=PENDING");
     $("adminLink").hidden = false;

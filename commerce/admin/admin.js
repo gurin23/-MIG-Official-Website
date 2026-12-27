@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { firebaseConfig, firebaseReady } from "../../firebase-config.js";
 import { MIG_CLOUD_API_BASE_URL } from "../config.js";
 
@@ -17,6 +17,10 @@ async function api(path, options = {}) {
   return data;
 }
 function status(text) { $("adminStatus").textContent = text; }
+function denyAccess() {
+  $("adminWorkspace").hidden = true;
+  $("adminAccessGate").innerHTML = '<span class="eyebrow">ACCESS RESTRICTED</span><h1>Workspace unavailable</h1><p class="section-description">This page is not available for this account. Return to the marketplace to continue.</p><a class="button button-primary" href="../">Return to marketplace</a>';
+}
 function visibleAppointments(show) { $("appointmentsSection").hidden = !show; }
 function emptyState(container, text) {
   const p = document.createElement("p");
@@ -130,8 +134,13 @@ async function load() {
     } else {
       visibleAppointments(false);
     }
-    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review. Commerce role: " + sellerResult.administratorRole + ".");
-  } catch (error) { status(error.message); }
+    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review.");
+    $("adminWorkspace").hidden = false;
+    $("adminSignOut").hidden = false;
+  } catch (error) {
+    denyAccess();
+    console.info("MIG Commerce private workspace access check did not pass.");
+  }
 }
 $("appointmentForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -146,13 +155,21 @@ $("appointmentForm").addEventListener("submit", async (event) => {
   } catch (error) { status(error.message); }
 });
 if (!firebaseReady) {
-  status("Firebase is not configured.");
+  denyAccess();
 } else {
   const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   onAuthStateChanged(auth, async (current) => {
     user = current;
-    if (!user) { status("Sign in to your MIG Commerce account first."); return; }
+    if (!user) { window.location.replace("../"); return; }
     await load();
+    if (!$("adminWorkspace").hidden) $("adminAccessGate").hidden = true;
   });
 }
+
+$("adminSignOut").addEventListener("click", async () => {
+  const button = $("adminSignOut");
+  button.disabled = true;
+  try { await signOut(getAuth(getApps()[0])); }
+  finally { window.location.replace("../"); }
+});
