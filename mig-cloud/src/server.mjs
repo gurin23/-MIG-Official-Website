@@ -4,15 +4,29 @@ import cors from "cors";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import { PrismaClient } from "@prisma/client";
-import { initializeApp, applicationDefault, getApps } from "firebase-admin/app";
+import { initializeApp, applicationDefault, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
 import { MEMBER_ASSIGNABLE_ROLES, isActiveMember, hasAdministratorAccess } from "./access-policy.mjs";
+import { createCommerceRouter } from "./commerce-routes-v2.mjs";
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error("FIREBASE_PROJECT_ID must be configured.");
 if (!getApps().length) {
-  initializeApp({ credential: applicationDefault(), projectId });
+  let credential = applicationDefault();
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    let serviceAccount;
+    try {
+      serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    } catch {
+      throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON.");
+    }
+    if (serviceAccount.project_id !== projectId) {
+      throw new Error("Firebase service-account project_id does not match FIREBASE_PROJECT_ID.");
+    }
+    credential = cert(serviceAccount);
+  }
+  initializeApp({ credential, projectId });
 }
 const firebaseAuth = getAuth();
 const app = express();
@@ -28,7 +42,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error("Origin is not allowed by MIG Cloud CORS policy."));
   },
-  methods: ["GET", "POST", "PATCH", "OPTIONS"],
+  methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: false
 }));
@@ -112,9 +126,9 @@ app.get("/api/v1/system", (_req, res) => {
   res.json({
     name: "MIG Cloud",
     organisation: "Modern Innovation Group",
-    version: "0.3.0",
-    status: "firebase-auth-preview",
-    capabilities: ["health-checks", "postgresql-connectivity", "firebase-id-token-verification", "membership-registration", "role-based-access", "membership-approval"]
+    version: "0.4.0",
+    status: "marketplace-api-preview",
+    capabilities: ["health-checks", "postgresql-connectivity", "firebase-id-token-verification", "membership-registration", "role-based-access", "membership-approval", "commerce-accounts", "seller-applications", "seller-profiles", "multi-store-management", "store-team-memberships", "commerce-admin-appointments", "product-catalogue", "seller-product-management", "customer-cart", "order-requests", "store-moderation"]
   });
 });
 
@@ -225,6 +239,8 @@ app.patch("/api/v1/admin/membership-applications/:id", authenticate, loadMember,
     res.json({ user: result });
   } catch (error) { next(error); }
 });
+
+app.use("/api/v1/commerce", createCommerceRouter({ prisma, authenticate }));
 
 app.use((_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } }));
 app.use((error, _req, res, _next) => {

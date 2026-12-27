@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2c">
+  <title>Seller workspace · MIG Commerce</title>
+  <link rel="stylesheet" href="../css/commerce.css">
+  <style>
+    body{background:#f5f8f6}.seller-shell{width:min(1050px,calc(100% - 36px));margin:38px auto}
+    .seller-top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:30px}
+    .seller-top h1{margin:5px 0;color:#101c2c;font-size:clamp(28px,5vw,42px)}
+    .seller-panel{padding:25px;border:1px solid #e5eae8;border-radius:15px;background:#fff;margin-bottom:20px}
+    .seller-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .seller-form label{display:grid;gap:6px;color:#536274;font-size:12px;font-weight:700}
+    .seller-form input,.seller-form textarea,.seller-form select{width:100%;padding:12px;border:1px solid #e5eae8;border-radius:8px;background:#fbfdfb;font:inherit}
+    .seller-form .wide{grid-column:1/-1}
+    .seller-products{display:grid;gap:12px}
+    .seller-product{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px;border:1px solid #e5eae8;border-radius:10px}
+    .seller-product h3{margin:0 0 5px;font-size:15px}.seller-product p{margin:0;color:#687789;font-size:12px}
+    .seller-actions{display:flex;gap:8px}.seller-actions button{border:1px solid #e5eae8;border-radius:7px;background:#fff;padding:8px 10px;color:#142235;font-size:11px;font-weight:700;cursor:pointer}
+    .seller-status{min-height:22px;color:#98601e;font-size:12px}.store-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:end}
+    @media(max-width:650px){.seller-form,.store-toolbar{grid-template-columns:1fr}.seller-form .wide{grid-column:auto}.seller-product{align-items:flex-start;flex-direction:column}.seller-actions{width:100%}.seller-actions button{flex:1}}
+  </style>
+  <script type="module" src="./seller.js"></script>
+</head>
+<body>
+  <header class="site-header"><div class="container nav">
+    <a class="brand" href="../"><span class="brand-mark">M</span><span class="brand-name">MIG <strong>Commerce</strong></span></a>
+    <a class="text-link" href="../">Return to marketplace</a>
+  </div></header>
+  <main class="seller-shell">
+    <span class="eyebrow">SELLER WORKSPACE</span>
+    <h1>Manage your stores</h1>
+    <p class="section-description">Apply once as a seller, then create and manage multiple stores from one account.</p>
+    <section class="seller-panel" id="accessPanel"><p class="seller-status" id="accessStatus">Checking your seller access…</p><a class="button button-primary" href="../?seller=1">Open marketplace / sign in</a></section>
+    <section class="seller-panel" id="applicationPanel" hidden>
+      <h2>Seller application</h2>
+      <p class="section-description">MIG Commerce reviews seller applications before store creation is enabled.</p>
+      <form class="seller-form" id="applicationForm">
+        <label>Business name<input id="businessName" maxlength="160" required></label>
+        <label>Contact phone<input id="contactPhone" maxlength="32" type="tel"></label>
+        <label class="wide">Business description<textarea id="businessDescription" rows="3" maxlength="1500"></textarea></label>
+        <label class="wide">Business address (optional)<input id="businessAddress" maxlength="300"></label>
+        <div class="wide"><button class="button button-primary" id="submitApplication" type="submit">Submit seller application</button></div>
+      </form>
+      <p class="seller-status" id="applicationStatus" role="status"></p>
+    </section>
+    <section class="seller-panel" id="storesPanel" hidden>
+      <h2>Your stores</h2>
+      <div class="store-toolbar">
+        <label class="seller-form">Select store<select id="storeSelect"></select></label>
+        <form id="createStoreForm" class="seller-form">
+          <label>New store name<input id="newStoreName" maxlength="120" required></label>
+          <label>Short description<input id="newStoreDescription" maxlength="1200"></label>
+          <button class="button button-primary" type="submit">Create store</button>
+        </form>
+      </div>
+      <p class="seller-status" id="storeStatus" role="status"></p>
+    </section>
+    <section class="seller-panel" id="productPanel" hidden>
+      <h2 id="formHeading">Add a product</h2>
+      <form class="seller-form" id="productForm">
+        <label>Product name<input id="productName" maxlength="160" required></label>
+        <label>Category<input id="productCategory" maxlength="80" required></label>
+        <label>Price (NGN)<input id="productPrice" type="number" min="0.01" step="0.01" required></label>
+        <label>Available stock<input id="productStock" type="number" min="0" max="1000000" step="1" required></label>
+        <label class="wide">Description<textarea id="productDescription" rows="3" maxlength="3000"></textarea></label>
+        <label class="wide">Product image URL (HTTPS)<input id="productImage" type="url" placeholder="https://…"></label>
+        <div class="wide"><button class="button button-primary" type="submit" id="saveProduct">Publish product</button> <button class="button button-quiet" type="button" id="cancelEdit" hidden>Cancel edit</button></div>
+      </form>
+      <p class="seller-status" id="productStatus" role="status"></p>
+    </section>
+    <section class="seller-panel" id="listPanel" hidden>
+      <h2>Your listings</h2>
+      <div class="seller-products" id="sellerProducts"></div>
+    </section>
+    <section class="seller-panel" id="teamPanel" hidden>
+      <h2>Store team</h2>
+      <p class="section-description">Only the store owner can add, change or remove team memberships.</p>
+      <form class="seller-form" id="teamForm">
+        <label>Existing MIG Commerce account email<input id="teamEmail" type="email" maxlength="254" required></label>
+        <label>Store role<select id="teamRole"><option value="MANAGER">Manager</option><option value="PRODUCT_MANAGER">Product manager</option><option value="ORDER_MANAGER">Order manager</option><option value="VIEWER">Viewer</option></select></label>
+        <div class="wide"><button class="button button-primary" type="submit">Add team member</button></div>
+      </form>
+      <p class="seller-status" id="teamStatus" role="status"></p>
+      <div class="seller-products" id="teamMembers"></div>
+    </section>
+    <section class="seller-panel" id="ordersPanel" hidden>
+      <h2>Order requests</h2>
+      <p class="section-description">These are customer requests, not paid orders. Accepting a request reduces the available stock. No payment is collected.</p>
+      <div class="seller-products" id="orderRequests"></div>
+    </section>
+  </main>
+</body>
+</html>
