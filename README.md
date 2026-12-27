@@ -76,6 +76,16 @@ The document ID must exactly match the Firebase Auth UID. The website requires b
 
 Phone sign-in uses SMS and reCAPTCHA. SMS availability, quotas and billing depend on Firebase configuration and current project limits.
 
+## Separate administration systems
+
+MIG has separate internal and customer-facing systems. Their administrator permissions are not interchangeable.
+
+- **MIG Digital Headquarters** is the internal organisation workspace. Its administrator access is governed by the Firestore-backed identity described above.
+- **MIG Commerce** is the customer marketplace at `/commerce/`. Its customer accounts use Firebase Authentication, while marketplace data and administrator appointments are stored by MIG Cloud in PostgreSQL.
+- **MIG Commerce administrator access** requires an active, explicit Commerce administrator appointment. A headquarters Firestore admin marker or a successful customer sign-in does not grant Commerce administration.
+
+The Commerce administrator console is `https://modern-innovation-group.web.app/commerce/admin/`. The customer account dashboard is `https://modern-innovation-group.web.app/commerce/customer/`. See [MIG Cloud setup and Commerce administrator bootstrap](mig-cloud/README.md#initial-administrator-setup) for the two-step Founder and Commerce administrator provisioning process. Do not manually create a Firestore `admins/{uid}` record to grant Commerce access.
+
 ## Important implementation status
 
 The workspace now uses Firestore for the project register, canonical departments and published public content. Founder project, department and resource edit/archive/restore controls are implemented in source. A separate Administrator identity can manage projects, departments and public content without receiving Founder membership or audit authority. Six member-role workspaces remain descriptive shells rather than complete operational modules.

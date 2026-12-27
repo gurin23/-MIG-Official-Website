@@ -74,16 +74,23 @@ Commerce administration:
 
 Store access is scoped by an active StoreMembership. OWNER and MANAGER can manage products and order requests; PRODUCT_MANAGER can manage products; ORDER_MANAGER can manage order requests; VIEWER is read-only. Only the OWNER can manage the store team. A user cannot grant the OWNER role through team management.
 
-Commerce administration is separate from internal MIG job roles. An active MIG account receives Commerce privileges only through an active CommerceAdminAppointment. The first ADMIN appointment is bootstrapped once through the protected command below; later appointments are managed by an appointed Commerce ADMIN.
+Commerce administration is separate from the internal MIG headquarters administrator system and from ordinary MIG job roles. A valid Firebase login alone does not grant either administrator role.
 
-### Initial Commerce administrator
+- **MIG headquarters administrator:** controlled by the headquarters' Firestore-backed administrator identity and its own trusted provisioning workflow.
+- **MIG Cloud Founder:** an active `User` record with role `FOUNDER`, linked to a verified Firebase identity.
+- **MIG Commerce administrator:** an active `CommerceAdminAppointment` for an active MIG Cloud user. This is the only authority that grants Commerce moderation access.
 
-Run this only in a trusted environment with access to the intended MIG Cloud database. Do not place UIDs or database credentials in source control.
+### Initial administrator setup
 
-1. Confirm the bootstrap actor is the active MIG Founder record and the intended first administrator already has an active MIG account.
-2. Set `DATABASE_URL`, `MIG_COMMERCE_BOOTSTRAP_ACTOR_UID` and `MIG_COMMERCE_BOOTSTRAP_ADMIN_UID` in the secure local environment. The optional `MIG_COMMERCE_BOOTSTRAP_REASON` records the reason.
-3. From `mig-cloud`, run `npm run commerce:bootstrap-admin` once.
-4. After the first appointment, use the Commerce administration page to appoint or revoke further Commerce administrators. Internal MIG roles do not grant ongoing Commerce access.
+Run these commands only in a trusted local environment connected to the intended MIG Cloud database. Never commit UIDs, database credentials or service-account credentials.
+
+1. If the Founder Firebase identity has not yet been linked, configure `DATABASE_URL`, `FIREBASE_PROJECT_ID`, Firebase Admin credentials, `MIG_BOOTSTRAP_FIREBASE_UID` and `MIG_BOOTSTRAP_NAME`. From `mig-cloud`, run `npm run admin:bootstrap`. This creates or links the active MIG Founder identity; it does **not** grant Commerce administrator access.
+2. Configure `MIG_COMMERCE_BOOTSTRAP_ACTOR_UID` with the active Founder's Firebase UID and `MIG_COMMERCE_BOOTSTRAP_ADMIN_UID` with the intended administrator's Firebase UID. The optional `MIG_COMMERCE_BOOTSTRAP_REASON` records the reason. Both identities must already be active MIG Cloud users.
+3. From `mig-cloud`, run `npm run commerce:bootstrap-admin` once. This creates the first Commerce ADMIN appointment and writes an audit event. It refuses to create a second initial ADMIN if one is already active.
+4. Sign in to MIG Commerce with the Firebase account linked to the appointed MIG Cloud user, then open `https://modern-innovation-group.web.app/commerce/admin/`.
+5. After the initial appointment, use the Commerce administration page to appoint or revoke further Commerce administrators.
+
+The `admin:bootstrap` and `commerce:bootstrap-admin` commands have different purposes and must not be treated as interchangeable. The Commerce command requires the Founder identity to exist first.
 
 All writes require an approved website origin and a verified Firebase identity. Seller applications and new stores remain pending until separately reviewed. Products are public only when their store and product statuses are ACTIVE.
 
