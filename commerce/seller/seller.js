@@ -119,6 +119,8 @@ async function loadStores(preferredId) {
     message("storeStatus", "Your seller profile is approved. Create your first store to continue.");
     visible("productPanel", false);
     visible("listPanel", false);
+    visible("teamPanel", false);
+    visible("ordersPanel", false);
     return;
   }
   message("storeStatus", "Selected store: " + chosen.name + " · " + chosen.status + " · Role: " + chosen.role + (chosen.status === "PENDING" ? " · Awaiting store review." : ""));
