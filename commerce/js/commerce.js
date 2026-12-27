@@ -281,6 +281,52 @@ async function openCart() {
     list.replaceChildren(makeEmpty(error.message));
   }
 }
+async function loadCustomerOrders() {
+  const panel = $("customerOrders");
+  panel.hidden = false;
+  panel.replaceChildren(makeEmpty("Loading your order requests…"));
+  try {
+    const result = await request("/api/v1/commerce/orders/requests", { auth: true });
+    panel.replaceChildren();
+    if (!result.requests.length) {
+      panel.append(makeEmpty("You have not sent any order requests yet."));
+      return;
+    }
+    result.requests.forEach((order) => {
+      const row = document.createElement("article");
+      row.className = "cart-row";
+      const details = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = order.reference + " · " + order.status;
+      const store = document.createElement("span");
+      store.textContent = "Store: " + order.store.name + " · " + formatPrice(order.subtotal, order.currency);
+      const items = document.createElement("span");
+      items.textContent = order.items.map((item) => item.productName + " × " + item.quantity).join(" · ");
+      details.append(title, store, items);
+      row.append(details);
+      if (order.status === "PENDING") {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "dialog-text-button";
+        cancel.textContent = "Cancel request";
+        cancel.addEventListener("click", async () => {
+          try {
+            await request("/api/v1/commerce/orders/requests/" + order.id + "/cancel", { method: "PATCH", auth: true });
+            await loadCustomerOrders();
+          } catch (error) { setStatus("cartStatus", error.message); }
+        });
+        row.append(cancel);
+      }
+      panel.append(row);
+    });
+  } catch (error) {
+    panel.replaceChildren(makeEmpty(error.message));
+  }
+}
+$("viewOrderRequests").addEventListener("click", async () => {
+  if (!currentUser) { setStatus("cartStatus", "Sign in to view your order requests."); return; }
+  await loadCustomerOrders();
+});
 $("submitOrderRequest").addEventListener("click", async () => {
   if (!currentUser) {
     setStatus("cartStatus", "Sign in before sending an order request.");
