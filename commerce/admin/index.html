@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c2c">
-  <title>Store moderation · MIG Commerce</title>
+  <title>Commerce administration · MIG Commerce</title>
   <link rel="stylesheet" href="../css/commerce.css">
   <style>
     body{background:#f5f8f6}.admin-shell{width:min(1050px,calc(100% - 36px));margin:38px auto}
     .admin-shell h1{margin:7px 0 12px;color:#101c2c;font-size:clamp(28px,5vw,42px)}
+    .moderation-section{margin:26px 0}.moderation-section h2{font-size:21px;color:#101c2c}
     .moderation-list{display:grid;gap:13px}.moderation-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px;border:1px solid #e5eae8;border-radius:13px;background:#fff}
-    .moderation-card h2{margin:0 0 6px;font-size:17px}.moderation-card p{margin:4px 0;color:#687789;font-size:12px}
+    .moderation-card h3{margin:0 0 6px;font-size:17px}.moderation-card p{margin:4px 0;color:#687789;font-size:12px}
     .moderation-actions{display:flex;gap:8px;flex-wrap:wrap}.moderation-actions button{border:1px solid #dce5df;border-radius:8px;padding:9px 12px;background:#fff;color:#142235;font-size:11px;font-weight:800;cursor:pointer}.moderation-actions .approve{background:#16845b;color:#fff;border-color:#16845b}
     .admin-status{min-height:22px;color:#98601e;font-size:12px}
     @media(max-width:650px){.moderation-card{align-items:flex-start;flex-direction:column}.moderation-actions{width:100%}.moderation-actions button{flex:1}}
@@ -23,11 +24,18 @@
     <a class="text-link" href="../">Return to marketplace</a>
   </div></header>
   <main class="admin-shell">
-    <span class="eyebrow">FOUNDER / ADMINISTRATOR</span>
-    <h1>Store applications</h1>
-    <p class="section-description">Only active MIG Founder and Administrator accounts can approve stores.</p>
-    <p class="admin-status" id="adminStatus" role="status">Checking administrator access…</p>
-    <div class="moderation-list" id="storeApplications"></div>
+    <span class="eyebrow">MIG COMMERCE ADMINISTRATION</span>
+    <h1>Marketplace moderation</h1>
+    <p class="section-description">Commerce permissions are assigned separately from internal MIG employee roles.</p>
+    <p class="admin-status" id="adminStatus" role="status">Checking Commerce administrator appointment…</p>
+    <section class="moderation-section">
+      <h2>Seller applications</h2>
+      <div class="moderation-list" id="sellerApplications"></div>
+    </section>
+    <section class="moderation-section">
+      <h2>Store reviews</h2>
+      <div class="moderation-list" id="storeApplications"></div>
+    </section>
   </main>
 </body>
 </html>
