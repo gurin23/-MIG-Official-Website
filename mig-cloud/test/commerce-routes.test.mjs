@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import express from "express";
 import { createCommerceRouter } from "../src/commerce-routes-v2.mjs";
 
-async function withApi(prisma, run) {
+async function withApi(prisma, run, identity = { uid: "firebase-test-user", email: "test@example.com", email_verified: true }) {
   const app = express();
   app.use(express.json());
   const authenticate = (req, _res, next) => {
-    req.firebaseUser = { uid: "firebase-test-user", email: "test@example.com", email_verified: true };
+    req.firebaseUser = identity;
     next();
   };
   app.use("/api/commerce", createCommerceRouter({ prisma, authenticate }));
@@ -100,4 +100,40 @@ test("a store product manager can update a product in their own store", async ()
     assert.equal(response.status, 200);
     assert.equal(body.product.name, "Updated product");
   });
+});
+
+
+test("an account with another email is denied even if it has an active Commerce ADMIN appointment", async () => {
+  let storesRead = false;
+  const prisma = {
+    user: { findUnique: async () => ({ id: "other-user", email: "other@example.com", status: "ACTIVE" }) },
+    commerceAdminAppointment: { findFirst: async () => ({ role: "ADMIN", revokedAt: null }) },
+    commerceStore: { findMany: async () => { storesRead = true; return []; } }
+  };
+  await withApi(prisma, async (base) => {
+    const response = await fetch(base + "/api/commerce/admin/stores");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, "COMMERCE_ADMIN_REQUIRED");
+    assert.equal(storesRead, false);
+  });
+});
+
+test("the designated verified email with an active ADMIN appointment can access Commerce administration", async () => {
+  const prisma = {
+    user: { findUnique: async () => ({ id: "designated-user", email: "ibrahimgurinmuhammad@gmail.com", status: "ACTIVE" }) },
+    commerceAdminAppointment: { findFirst: async () => ({ role: "ADMIN", revokedAt: null }) },
+    commerceStore: { findMany: async () => [] }
+  };
+  await withApi(prisma, async (base) => {
+    const response = await fetch(base + "/api/commerce/admin/stores");
+    assert.equal(response.status, 200);
+  }, { uid: "designated-firebase-user", email: "ibrahimgurinmuhammad@gmail.com", email_verified: true });
+});
+
+test("the designated email is still denied when Firebase has not verified it", async () => {
+  const prisma = { user: { findUnique: async () => ({ id: "designated-user", email: "ibrahimgurinmuhammad@gmail.com", status: "ACTIVE" }) } };
+  await withApi(prisma, async (base) => {
+    const response = await fetch(base + "/api/commerce/admin/stores");
+    assert.equal(response.status, 403);
+  }, { uid: "designated-firebase-user", email: "ibrahimgurinmuhammad@gmail.com", email_verified: false });
 });
