@@ -11,7 +11,7 @@ export function hasStorePermission(role, permission) {
 }
 
 export function hasActiveCommerceAppointment(appointment) {
-  return Boolean(appointment && appointment.revokedAt == null && ["ADMIN", "MODERATOR"].includes(appointment.role));
+  return Boolean(appointment && appointment.revokedAt === null && ["ADMIN", "MODERATOR"].includes(appointment.role));
 }
 
 export function hasCommerceAdminRole(appointment, requiredRole = "MODERATOR") {
