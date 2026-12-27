@@ -126,8 +126,11 @@
     <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form>
     <span class="eyebrow">YOUR BASKET</span><h2>Your cart</h2>
     <div id="cartItems" class="cart-items"><p class="empty-state">Sign in to view your cart.</p></div>
+    <label class="dialog-description" for="orderMessage">Message to sellers (optional)</label>
+    <textarea id="orderMessage" maxlength="1000" rows="2" placeholder="Add a note about your request"></textarea>
+    <button class="button button-primary" id="submitOrderRequest" type="button">Send order request</button>
     <p class="dialog-status" id="cartStatus" role="status"></p>
-    <p class="dialog-description">Online checkout will be enabled after payment processing is integrated and tested.</p>
+    <p class="dialog-description">This sends an unpaid request to each relevant seller. No payment is collected in V1.</p>
   </dialog>
 
   <footer class="site-footer">
