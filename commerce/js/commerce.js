@@ -402,6 +402,17 @@ if (firebaseReady) {
   onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     $("openAccount").textContent = user ? "Sign out" : "Sign in";
+    const existingDashboardLink = $("customerDashboardLink");
+    if (user && !existingDashboardLink) {
+      const dashboardLink = document.createElement("a");
+      dashboardLink.id = "customerDashboardLink";
+      dashboardLink.className = "account-link";
+      dashboardLink.href = "./customer/";
+      dashboardLink.textContent = "My account";
+      $("openAccount").before(dashboardLink);
+    } else if (!user && existingDashboardLink) {
+      existingDashboardLink.remove();
+    }
     await refreshCartCount();
     if (user && sellerIntent) { sellerIntent = false; await showSellerApplication(); }
   });
@@ -425,6 +436,7 @@ $("googleSignIn").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
     closeDialog($("accountDialog"));
+    window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
 $("authForm").addEventListener("submit", async (event) => {
@@ -447,6 +459,7 @@ $("authForm").addEventListener("submit", async (event) => {
       return;
     }
     closeDialog($("accountDialog"));
+    window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
 $("sellerForm").addEventListener("submit", async (event) => {
