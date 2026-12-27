@@ -42,5 +42,7 @@ test("only active Commerce appointments grant Commerce administration", () => {
   assert.equal(hasCommerceAdminRole({ role: "MODERATOR", revokedAt: null }, "ADMIN"), false);
   assert.equal(hasCommerceAdminRole({ role: "ADMIN", revokedAt: null }, "ADMIN"), true);
   assert.equal(hasActiveCommerceAppointment({ role: "ADMIN", revokedAt: new Date() }), false);
+  assert.equal(hasActiveCommerceAppointment({ role: "ADMIN" }), false);
+  assert.equal(hasCommerceAdminRole({ role: "ADMIN", revokedAt: undefined }, "ADMIN"), false);
   assert.equal(hasCommerceAdminRole(null), false);
 });
