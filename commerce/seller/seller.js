@@ -6,6 +6,7 @@ import { MIG_CLOUD_API_BASE_URL } from "../config.js";
 const $ = (id) => document.getElementById(id);
 const base = MIG_CLOUD_API_BASE_URL.replace(/\/$/, "");
 let user = null;
+let activeStore = null;
 let editingId = null;
 
 async function api(path, options = {}) {
@@ -20,7 +21,8 @@ async function api(path, options = {}) {
   return data;
 }
 function message(id, text) { $(id).textContent = text || ""; }
-function resetForm() {
+function visible(id, show) { $(id).hidden = !show; }
+function resetProductForm() {
   editingId = null;
   $("productForm").reset();
   $("formHeading").textContent = "Add a product";
@@ -33,7 +35,7 @@ function renderProducts(products) {
   if (!products.length) {
     const empty = document.createElement("p");
     empty.className = "empty-state";
-    empty.textContent = "You have not published any products yet.";
+    empty.textContent = "No products have been added to this store yet.";
     list.append(empty);
     return;
   }
@@ -64,52 +66,125 @@ function renderProducts(products) {
       $("cancelEdit").hidden = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "Archive";
-    remove.addEventListener("click", async () => {
+    const archive = document.createElement("button");
+    archive.type = "button";
+    archive.textContent = "Archive";
+    archive.addEventListener("click", async () => {
       if (!window.confirm("Archive this product? It will no longer appear in the public marketplace.")) return;
       try {
-        await api("/api/v1/commerce/seller/products/" + product.id, { method: "DELETE" });
+        await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/products/" + product.id, { method: "DELETE" });
         await loadProducts();
       } catch (error) { message("productStatus", error.message); }
     });
-    actions.append(edit, remove);
+    actions.append(edit, archive);
     row.append(details, actions);
     list.append(row);
   });
 }
 async function loadProducts() {
-  try {
-    const result = await api("/api/v1/commerce/seller/products");
-    $("accessPanel").hidden = true;
-    $("productPanel").hidden = false;
-    $("listPanel").hidden = false;
-    renderProducts(result.products);
-    message("accessStatus", "Store: " + result.store.name + " · " + result.store.status);
-  } catch (error) {
-    message("accessStatus", error.message);
+  if (!activeStore || activeStore.status !== "ACTIVE") {
+    visible("productPanel", false);
+    visible("listPanel", false);
+    return;
   }
+  try {
+    const result = await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/products");
+    visible("productPanel", true);
+    visible("listPanel", true);
+    renderProducts(result.products);
+    message("storeStatus", "Selected store: " + activeStore.name + " · " + activeStore.status + " · Role: " + activeStore.role);
+  } catch (error) { message("productStatus", error.message); }
 }
-$("productForm").addEventListener("submit", async (event) => {
+async function loadStores(preferredId) {
+  const result = await api("/api/v1/commerce/seller/stores");
+  const select = $("storeSelect");
+  select.replaceChildren();
+  result.stores.forEach((store) => {
+    const option = document.createElement("option");
+    option.value = store.id;
+    option.textContent = store.name + " · " + store.status + " · " + store.role;
+    select.append(option);
+  });
+  const chosen = result.stores.find((store) => store.id === preferredId) || result.stores[0] || null;
+  activeStore = chosen;
+  if (chosen) select.value = chosen.id;
+  visible("storesPanel", true);
+  if (!chosen) {
+    message("storeStatus", "Your seller profile is approved. Create your first store to continue.");
+    visible("productPanel", false);
+    visible("listPanel", false);
+    return;
+  }
+  message("storeStatus", "Selected store: " + chosen.name + " · " + chosen.status + " · Role: " + chosen.role + (chosen.status === "PENDING" ? " · Awaiting store review." : ""));
+  await loadProducts();
+}
+async function loadSellerState() {
+  const result = await api("/api/v1/commerce/seller/application");
+  if (!result.profile) {
+    visible("applicationPanel", true);
+    visible("storesPanel", false);
+    visible("productPanel", false);
+    visible("listPanel", false);
+    if (result.application?.status === "PENDING") {
+      $("applicationForm").hidden = true;
+      message("applicationStatus", "Your seller application is awaiting review.");
+    } else {
+      $("applicationForm").hidden = false;
+      if (result.application?.status === "REJECTED") message("applicationStatus", "Your previous application was not approved. You may submit an updated application.");
+    }
+    return;
+  }
+  visible("applicationPanel", false);
+  await loadStores();
+}
+$("applicationForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const body = {
-    name: $("productName").value.trim(),
-    category: $("productCategory").value.trim(),
-    price: Number($("productPrice").value),
-    stock: Number($("productStock").value),
-    description: $("productDescription").value.trim(),
-    imageUrl: $("productImage").value.trim()
+    businessName: $("businessName").value.trim(),
+    businessDescription: $("businessDescription").value.trim(),
+    contactPhone: $("contactPhone").value.trim(),
+    businessAddress: $("businessAddress").value.trim()
   };
   try {
-    if (editingId) await api("/api/v1/commerce/seller/products/" + editingId, { method: "PATCH", body });
-    else await api("/api/v1/commerce/seller/products", { method: "POST", body });
-    resetForm();
+    await api("/api/v1/commerce/seller/applications", { method: "POST", body });
+    $("applicationForm").hidden = true;
+    message("applicationStatus", "Your seller application has been submitted for review.");
+  } catch (error) { message("applicationStatus", error.message); }
+});
+$("createStoreForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const result = await api("/api/v1/commerce/seller/stores", { method: "POST", body: { name: $("newStoreName").value.trim(), description: $("newStoreDescription").value.trim() } });
+    $("createStoreForm").reset();
+    await loadStores(result.store.id);
+    message("storeStatus", "Store created. It will become publicly available after review.");
+  } catch (error) { message("storeStatus", error.message); }
+});
+$("storeSelect").addEventListener("change", async () => {
+  const result = await api("/api/v1/commerce/seller/stores");
+  activeStore = result.stores.find((store) => store.id === $("storeSelect").value) || null;
+  if (!activeStore) return;
+  message("storeStatus", "Selected store: " + activeStore.name + " · " + activeStore.status + " · Role: " + activeStore.role + (activeStore.status === "PENDING" ? " · Awaiting store review." : ""));
+  await loadProducts();
+});
+$("productForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeStore) return;
+  const body = {
+    name: $("productName").value.trim(), category: $("productCategory").value.trim(),
+    price: Number($("productPrice").value), stock: Number($("productStock").value),
+    description: $("productDescription").value.trim(), imageUrl: $("productImage").value.trim()
+  };
+  try {
+    const path = "/api/v1/commerce/seller/stores/" + activeStore.id + "/products";
+    if (editingId) await api(path + "/" + editingId, { method: "PATCH", body });
+    else await api(path, { method: "POST", body });
+    resetProductForm();
     message("productStatus", "Product saved to MIG Cloud.");
     await loadProducts();
   } catch (error) { message("productStatus", error.message); }
 });
-$("cancelEdit").addEventListener("click", resetForm);
+$("cancelEdit").addEventListener("click", resetProductForm);
 
 if (!firebaseReady) {
   message("accessStatus", "Firebase is not configured. Return to the marketplace after configuration.");
@@ -119,18 +194,12 @@ if (!firebaseReady) {
   onAuthStateChanged(auth, async (current) => {
     user = current;
     if (!user) {
+      visible("accessPanel", true);
       message("accessStatus", "Sign in to your MIG Commerce account first.");
       return;
     }
-    try {
-      const result = await api("/api/v1/commerce/seller/store");
-      if (!result.store) {
-        message("accessStatus", "No store application was found. Submit one from the marketplace.");
-      } else if (result.store.status !== "ACTIVE") {
-        message("accessStatus", "Your store application is " + result.store.status + ". Product publishing opens after approval.");
-      } else {
-        await loadProducts();
-      }
-    } catch (error) { message("accessStatus", error.message); }
+    visible("accessPanel", false);
+    try { await loadSellerState(); }
+    catch (error) { visible("accessPanel", true); message("accessStatus", error.message); }
   });
 }
