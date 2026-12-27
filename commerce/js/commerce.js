@@ -281,6 +281,28 @@ async function openCart() {
     list.replaceChildren(makeEmpty(error.message));
   }
 }
+$("submitOrderRequest").addEventListener("click", async () => {
+  if (!currentUser) {
+    setStatus("cartStatus", "Sign in before sending an order request.");
+    return;
+  }
+  const button = $("submitOrderRequest");
+  button.disabled = true;
+  try {
+    const result = await request("/api/v1/commerce/orders/requests", {
+      method: "POST", auth: true, body: { customerMessage: $("orderMessage").value.trim() }
+    });
+    $("orderMessage").value = "";
+    await refreshCartCount();
+    const list = $("cartItems");
+    list.replaceChildren(makeEmpty("Your order request has been sent. You can track its status after signing in."));
+    setStatus("cartStatus", result.message || "Your request has been sent. No payment was collected.");
+  } catch (error) {
+    setStatus("cartStatus", error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 function showAuthDialog() {
   $("authPanel").hidden = false;
   $("sellerPanel").hidden = true;
