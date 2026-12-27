@@ -28,6 +28,48 @@ async function api(path, options = {}) {
   if (!response.ok) throw new Error(data?.error?.message || "Unable to load this section.");
   return data;
 }
+async function loadDiscovery() {
+  const grid = $("customerProductGrid");
+  if (!grid) return;
+  try {
+    const response = await fetch(base + "/api/v1/commerce/products");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error?.message || "Products are temporarily unavailable.");
+    grid.replaceChildren();
+    const products = (data.products || []).slice(0, 8);
+    if (!products.length) {
+      empty(grid, "New products from approved sellers will appear here as they are published.");
+      return;
+    }
+    for (const product of products) {
+      const card = document.createElement("article");
+      card.className = "customer-product-card";
+      const media = document.createElement("div");
+      media.className = "customer-product-media";
+      if (typeof product.imageUrl === "string" && /^https:\/\//i.test(product.imageUrl)) {
+        const img = document.createElement("img");
+        img.src = product.imageUrl; img.alt = product.name || "Marketplace product"; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        media.append(img);
+      } else {
+        const fallback = document.createElement("span"); fallback.textContent = "MIG"; media.append(fallback);
+      }
+      const body = document.createElement("div"); body.className = "customer-product-body";
+      const category = document.createElement("span"); category.className = "eyebrow"; category.textContent = product.category || "Marketplace";
+      const name = document.createElement("h3"); name.textContent = product.name || "Untitled product";
+      const price = document.createElement("strong"); price.textContent = money(product.price, product.currency || "NGN");
+      const seller = document.createElement("p"); seller.className = "workspace-muted"; seller.textContent = product.store?.name || product.seller?.businessName || "Independent seller";
+      const add = document.createElement("button"); add.type = "button"; add.className = "button button-secondary"; add.textContent = "Add to bag +";
+      add.addEventListener("click", async () => {
+        add.disabled = true;
+        try { await api("/api/v1/commerce/cart/items", { method: "POST", body: { productId: product.id, quantity: 1 } }); status(product.name + " added to your bag."); await loadCart(); }
+        catch (error) { status(error.message); }
+        finally { add.disabled = false; }
+      });
+      body.append(category, name, price, seller, add); card.append(media, body); grid.append(card);
+    }
+  } catch (error) { empty(grid, error.message); }
+}
+
 async function loadAccount() {
   const result = await api("/api/v1/commerce/account");
   const account = result.account;
@@ -35,10 +77,9 @@ async function loadAccount() {
   $("accountEmail").textContent = account.email;
   $("accountDetails").textContent = "Customer account · Joined " + new Date(account.createdAt).toLocaleDateString();
   $("sellerLink").hidden = false;
-  try {
-    await api("/api/v1/commerce/admin/seller-applications?status=PENDING");
-    $("adminLink").hidden = false;
-  } catch {}
+  // This is only a navigation convenience. The MIG Cloud API independently
+  // enforces the same single-account allowlist on every privileged request.
+
 }
 async function loadCart() {
   const result = await api("/api/v1/commerce/cart");
@@ -109,7 +150,7 @@ async function loadOrders() {
 async function load() {
   try {
     await loadAccount();
-    const results = await Promise.allSettled([loadCart(), loadOrders()]);
+    const results = await Promise.allSettled([loadCart(), loadOrders(), loadDiscovery()]);
     for (const result of results) if (result.status === "rejected") status(result.reason.message);
   } catch (error) {
     status(error.message);

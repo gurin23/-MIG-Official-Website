@@ -1,3 +1,9 @@
+export const COMMERCE_ADMIN_EMAIL = "ibrahimgurinmuhammad@gmail.com";
+
+export function isCommerceAdminEmail(email) {
+  return typeof email === "string" && email.trim().toLowerCase() === COMMERCE_ADMIN_EMAIL;
+}
+
 const STORE_PERMISSIONS = Object.freeze({
   OWNER: Object.freeze(["products:read", "products:write", "team:manage", "orders:read", "orders:decide"]),
   MANAGER: Object.freeze(["products:read", "products:write", "orders:read", "orders:decide"]),

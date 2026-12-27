@@ -1,109 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c2c">
-  <title>Seller workspace · MIG Commerce</title>
-  <link rel="stylesheet" href="../css/commerce.css">
-  <style>
-    body{background:#f5f8f6}.seller-shell{width:min(1050px,calc(100% - 36px));margin:38px auto}
-    .seller-top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:30px}
-    .seller-top h1{margin:5px 0;color:#101c2c;font-size:clamp(28px,5vw,42px)}
-    .seller-panel{padding:25px;border:1px solid #e5eae8;border-radius:15px;background:#fff;margin-bottom:20px}
-    .seller-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    .seller-form label{display:grid;gap:6px;color:#536274;font-size:12px;font-weight:700}
-    .seller-form input,.seller-form textarea,.seller-form select{width:100%;padding:12px;border:1px solid #e5eae8;border-radius:8px;background:#fbfdfb;font:inherit}
-    .seller-form .wide{grid-column:1/-1}
-    .seller-products{display:grid;gap:12px}
-    .seller-product{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px;border:1px solid #e5eae8;border-radius:10px}
-    .seller-product h3{margin:0 0 5px;font-size:15px}.seller-product p{margin:0;color:#687789;font-size:12px}
-    .seller-actions{display:flex;gap:8px}.seller-actions button{border:1px solid #e5eae8;border-radius:7px;background:#fff;padding:8px 10px;color:#142235;font-size:11px;font-weight:700;cursor:pointer}
-    .seller-status{min-height:22px;color:#98601e;font-size:12px}.store-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:end}
-    @media(max-width:650px){.seller-form,.store-toolbar{grid-template-columns:1fr}.seller-form .wide{grid-column:auto}.seller-product{align-items:flex-start;flex-direction:column}.seller-actions{width:100%}.seller-actions button{flex:1}}
-  
-    .seller-shell{margin-top:48px;margin-bottom:80px}
-    .seller-shell>h1{font-size:clamp(34px,5vw,48px);letter-spacing:-.055em}
-    .seller-panel{padding:clamp(20px,3vw,30px);border-radius:18px;box-shadow:0 9px 30px #102d3508}
-    .seller-panel h2{font-size:23px;letter-spacing:-.04em}
-    .seller-status{padding:9px 12px;border-radius:9px;background:#f2f8f4;color:#496457}
-    .seller-form input,.seller-form textarea,.seller-form select{min-height:45px}
-    .seller-product{border-radius:13px;background:#fcfefd}
-    .seller-actions button:hover{border-color:#087f5b;color:#087f5b}
-    .store-toolbar{margin-top:18px}
-    @media(max-width:650px){.seller-shell{margin-top:28px}.seller-panel{padding:18px}}
-  
-  </style>
-  <link rel="stylesheet" href="../css/commerce-redesign.css?v=20261228-1">
-  <script type="module" src="./seller.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14291f">
+  <meta name="description" content="Manage your MIG Commerce seller profile, stores, listings and customer requests.">
+  <title>Seller studio · MIG Commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/commerce-redesign.css?v=20261228-2"><script type="module" src="./seller.js?v=20261228-2"></script>
 </head>
-<body>
-  <header class="site-header"><div class="container nav">
-    <a class="brand" href="../"><span class="brand-mark">M</span><span class="brand-name">MIG <strong>Commerce</strong></span></a>
-    <div style="display:flex;align-items:center;gap:16px"><button class="text-link" id="sellerSignOut" type="button" hidden style="border:0;background:transparent;cursor:pointer">Sign out</button><a class="text-link" href="../">Return to marketplace</a></div>
-  </div></header>
-  <main class="seller-shell">
-    <span class="eyebrow">SELLER WORKSPACE</span>
-    <h1>Manage your stores</h1>
-    <p class="section-description">Apply once as a seller, then create and manage multiple stores from one account.</p>
-    <section class="seller-panel" id="accessPanel"><p class="seller-status" id="accessStatus">Checking your seller access…</p><a class="button button-primary" href="../?seller=1">Open marketplace / sign in</a></section>
-    <section class="seller-panel" id="applicationPanel" hidden>
-      <h2>Seller application</h2>
-      <p class="section-description">MIG Commerce reviews seller applications before store creation is enabled.</p>
-      <form class="seller-form" id="applicationForm">
-        <label>Business name<input id="businessName" maxlength="160" required></label>
-        <label>Contact phone<input id="contactPhone" maxlength="32" type="tel"></label>
-        <label class="wide">Business description<textarea id="businessDescription" rows="3" maxlength="1500"></textarea></label>
-        <label class="wide">Business address (optional)<input id="businessAddress" maxlength="300"></label>
-        <div class="wide"><button class="button button-primary" id="submitApplication" type="submit">Submit seller application</button></div>
-      </form>
-      <p class="seller-status" id="applicationStatus" role="status"></p>
-    </section>
-    <section class="seller-panel" id="storesPanel" hidden>
-      <h2>Your stores</h2>
-      <div class="store-toolbar">
-        <label class="seller-form">Select store<select id="storeSelect"></select></label>
-        <form id="createStoreForm" class="seller-form">
-          <label>New store name<input id="newStoreName" maxlength="120" required></label>
-          <label>Short description<input id="newStoreDescription" maxlength="1200"></label>
-          <button class="button button-primary" type="submit">Create store</button>
-        </form>
-      </div>
-      <p class="seller-status" id="storeStatus" role="status"></p>
-    </section>
-    <section class="seller-panel" id="productPanel" hidden>
-      <h2 id="formHeading">Add a product</h2>
-      <form class="seller-form" id="productForm">
-        <label>Product name<input id="productName" maxlength="160" required></label>
-        <label>Category<input id="productCategory" maxlength="80" required></label>
-        <label>Price (NGN)<input id="productPrice" type="number" min="0.01" step="0.01" required></label>
-        <label>Available stock<input id="productStock" type="number" min="0" max="1000000" step="1" required></label>
-        <label class="wide">Description<textarea id="productDescription" rows="3" maxlength="3000"></textarea></label>
-        <label class="wide">Product image URL (HTTPS)<input id="productImage" type="url" placeholder="https://…"></label>
-        <div class="wide"><button class="button button-primary" type="submit" id="saveProduct">Publish product</button> <button class="button button-quiet" type="button" id="cancelEdit" hidden>Cancel edit</button></div>
-      </form>
-      <p class="seller-status" id="productStatus" role="status"></p>
-    </section>
-    <section class="seller-panel" id="listPanel" hidden>
-      <h2>Your listings</h2>
-      <div class="seller-products" id="sellerProducts"></div>
-    </section>
-    <section class="seller-panel" id="teamPanel" hidden>
-      <h2>Store team</h2>
-      <p class="section-description">Only the store owner can add, change or remove team memberships.</p>
-      <form class="seller-form" id="teamForm">
-        <label>Existing MIG Commerce account email<input id="teamEmail" type="email" maxlength="254" required></label>
-        <label>Store role<select id="teamRole"><option value="MANAGER">Manager</option><option value="PRODUCT_MANAGER">Product manager</option><option value="ORDER_MANAGER">Order manager</option><option value="VIEWER">Viewer</option></select></label>
-        <div class="wide"><button class="button button-primary" type="submit">Add team member</button></div>
-      </form>
-      <p class="seller-status" id="teamStatus" role="status"></p>
-      <div class="seller-products" id="teamMembers"></div>
-    </section>
-    <section class="seller-panel" id="ordersPanel" hidden>
-      <h2>Order requests</h2>
-      <p class="section-description">These are customer requests, not paid orders. Accepting a request reduces the available stock. No payment is collected.</p>
-      <div class="seller-products" id="orderRequests"></div>
-    </section>
-  </main>
-</body>
-</html>
+<body class="commerce-workspace seller-workspace">
+  <header class="site-header"><div class="container nav"><a class="brand" href="../"><span class="brand-symbol">m<span>.</span></span><span class="brand-name">mig<span>commerce</span></span></a><nav class="desktop-nav"><a class="nav-active" href="#sellerHome">Overview</a><a href="#storesPanel">Stores</a><a href="#productPanel">Products</a><a href="#ordersPanel">Requests</a></nav><div class="workspace-nav-actions"><button class="account-link" id="sellerSignOut" type="button" hidden>Sign out</button><a class="workspace-back" href="../">View marketplace ↗</a></div></div></header>
+  <main class="workspace-main" id="sellerHome"><section class="seller-welcome-band"><div class="workspace-container"><span class="eyebrow">MIG COMMERCE · SELLER STUDIO</span><h1>Build your store.<br><em>Grow your business.</em></h1><p>One workspace for your products, team and customer requests.</p></div></section>
+    <div class="workspace-container seller-content">
+      <section class="workspace-panel seller-access-panel" id="accessPanel"><div class="panel-heading"><span class="panel-icon">↗</span><div><span class="eyebrow">SELLER ACCESS</span><h2>Get started</h2></div></div><p class="workspace-muted" id="accessStatus">Checking your seller access…</p><a class="button button-primary" href="../?seller=1">Sign in to continue ↗</a></section>
+      <section class="workspace-panel seller-application-panel" id="applicationPanel" hidden><div class="panel-heading"><span class="panel-icon">✳</span><div><span class="eyebrow">SELL ON MIG COMMERCE</span><h2>Tell us about your business</h2></div></div><p class="workspace-muted">Seller applications are reviewed before store creation is enabled.</p><form class="seller-form studio-form" id="applicationForm">
+        <label>Business name<input id="businessName" maxlength="160" required placeholder="Your business or brand name"></label><label>Contact phone<input id="contactPhone" maxlength="32" type="tel" placeholder="+234…"></label>
+        <label class="wide">What do you sell?<textarea id="businessDescription" rows="4" maxlength="1500" placeholder="Describe your products and business"></textarea></label><label class="wide">Business address (optional)<input id="businessAddress" maxlength="300" placeholder="City or business address"></label>
+        <div class="wide"><button class="button button-primary" id="submitApplication" type="submit">Submit application ↗</button></div></form><p class="workspace-status" id="applicationStatus" role="status"></p></section>
+      <section class="seller-work-grid" id="sellerWorkArea">
+        <section class="workspace-panel seller-store-panel" id="storesPanel" hidden><div class="panel-heading"><span class="panel-icon">⌂</span><div><span class="eyebrow">YOUR BUSINESS</span><h2>Your stores</h2></div></div><div class="store-toolbar"><label class="studio-label">Current store<select id="storeSelect"></select></label><form id="createStoreForm" class="create-store-form"><label>New store name<input id="newStoreName" maxlength="120" required placeholder="Store name"></label><label>Short description<input id="newStoreDescription" maxlength="1200" placeholder="What makes your store special?"></label><button class="button button-secondary" type="submit">Create store +</button></form></div><p class="workspace-status" id="storeStatus" role="status"></p></section>
+        <section class="workspace-panel seller-product-editor" id="productPanel" hidden><div class="panel-heading"><span class="panel-icon">＋</span><div><span class="eyebrow">CATALOGUE MANAGEMENT</span><h2 id="formHeading">Add a product</h2></div></div><form class="seller-form studio-form" id="productForm">
+          <label>Product name<input id="productName" maxlength="160" required placeholder="Product name"></label><label>Category<input id="productCategory" maxlength="80" required placeholder="e.g. Electronics"></label><label>Price (NGN)<input id="productPrice" type="number" min="0.01" step="0.01" required></label><label>Available stock<input id="productStock" type="number" min="0" max="1000000" step="1" required></label><label class="wide">Description<textarea id="productDescription" rows="3" maxlength="3000" placeholder="Describe the product"></textarea></label><label class="wide">Product image URL (HTTPS)<input id="productImage" type="url" placeholder="https://…"></label><div class="wide form-actions"><button class="button button-primary" type="submit" id="saveProduct">Publish product ↗</button><button class="button button-secondary" type="button" id="cancelEdit" hidden>Cancel edit</button></div></form><p class="workspace-status" id="productStatus" role="status"></p></section>
+        <section class="workspace-panel seller-listings-panel" id="listPanel" hidden><div class="panel-heading"><span class="panel-icon">▤</span><div><span class="eyebrow">LIVE CATALOGUE</span><h2>Your listings</h2></div></div><div class="seller-products studio-list" id="sellerProducts"></div></section>
+        <section class="workspace-panel seller-team-panel" id="teamPanel" hidden><div class="panel-heading"><span class="panel-icon">♧</span><div><span class="eyebrow">WORK TOGETHER</span><h2>Store team</h2></div></div><p class="workspace-muted">Only the store owner can manage team memberships.</p><form class="seller-form studio-form" id="teamForm"><label>Existing account email<input id="teamEmail" type="email" maxlength="254" required></label><label>Store role<select id="teamRole"><option value="MANAGER">Manager</option><option value="PRODUCT_MANAGER">Product manager</option><option value="ORDER_MANAGER">Order manager</option><option value="VIEWER">Viewer</option></select></label><div class="wide"><button class="button button-secondary" type="submit">Add team member +</button></div></form><p class="workspace-status" id="teamStatus" role="status"></p><div class="seller-products studio-list" id="teamMembers"></div></section>
+        <section class="workspace-panel seller-orders-panel" id="ordersPanel" hidden><div class="panel-heading"><span class="panel-icon">↗</span><div><span class="eyebrow">CUSTOMER ACTIVITY</span><h2>Order requests</h2></div></div><p class="workspace-muted">These are requests, not paid orders. No payment is collected through this workflow.</p><div class="seller-products studio-list" id="orderRequests"></div></section>
+      </section>
+    </div>
+  </main><footer class="workspace-footer"><div class="workspace-container"><a class="brand" href="../"><span class="brand-symbol">m<span>.</span></span><span class="brand-name">mig<span>commerce</span></span></a><span>Seller Studio · MIG Commerce</span></div></footer>
+</body></html>
