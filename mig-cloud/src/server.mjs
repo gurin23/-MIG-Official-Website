@@ -8,7 +8,7 @@ import { initializeApp, applicationDefault, cert, getApps } from "firebase-admin
 import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
 import { MEMBER_ASSIGNABLE_ROLES, isActiveMember, hasAdministratorAccess } from "./access-policy.mjs";
-import { createCommerceRouter } from "./commerce-routes.mjs";
+import { createCommerceRouter } from "./commerce-routes-v2.mjs";
 
 const projectId = process.env.FIREBASE_PROJECT_ID;
 if (!projectId) throw new Error("FIREBASE_PROJECT_ID must be configured.");
@@ -240,9 +240,7 @@ app.patch("/api/v1/admin/membership-applications/:id", authenticate, loadMember,
   } catch (error) { next(error); }
 });
 
-app.use("/api/v1/commerce", createCommerceRouter({
-  prisma, authenticate, loadMember, requireActiveMember, requireAdministrator
-}));
+app.use("/api/v1/commerce", createCommerceRouter({ prisma, authenticate }));
 
 app.use((_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } }));
 app.use((error, _req, res, _next) => {
