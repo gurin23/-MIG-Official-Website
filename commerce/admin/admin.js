@@ -127,14 +127,7 @@ async function load() {
     ]);
     renderSellerApplications(sellerResult.applications);
     renderStores(storeResult.stores);
-    if (sellerResult.administratorRole === "ADMIN") {
-      visibleAppointments(true);
-      const appointmentResult = await api("/api/v1/commerce/admin/appointments");
-      renderAppointments(appointmentResult.appointments);
-    } else {
-      visibleAppointments(false);
-    }
-    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review.");
+    visibleAppointments(false);\n    status(sellerResult.applications.length + " seller application(s) and " + storeResult.stores.length + " store(s) awaiting review.");
     $("adminWorkspace").hidden = false;
     $("adminSignOut").hidden = false;
   } catch (error) {
