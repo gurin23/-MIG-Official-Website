@@ -52,7 +52,7 @@ try {
     data: { email, firebaseUid: uid, displayName: name, passwordHash: null, status: "ACTIVE", role: "FOUNDER", emailVerifiedAt: new Date() }
   });
   const activeCommerceAppointment = await prisma.commerceAdminAppointment.findFirst({
-    where: { userId: updated.id, revokedAt: null }
+    where: { userId: updated.id, revokedAt: null, role: "ADMIN" }
   });
   if (!activeCommerceAppointment) {
     await prisma.commerceAdminAppointment.create({
