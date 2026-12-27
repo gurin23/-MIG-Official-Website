@@ -750,7 +750,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
         const target = await tx.commerceAdminAppointment.findFirst({ where: { id: req.params.id, revokedAt: null } });
         if (!target) return null;
         if (target.role === "ADMIN") {
-          const admins = await tx.commerceAdminAppointment.count({ where: { role: "ADMIN", revokedAt: null } });
+          const admins = await tx.commerceAdminAppointment.count({ where: { role: "ADMIN", revokedAt: null, user: { status: "ACTIVE" } } });
           if (admins <= 1) throw fail(409, "LAST_COMMERCE_ADMIN", "The last active Commerce administrator cannot be revoked.");
         }
         const revoked = await tx.commerceAdminAppointment.update({ where: { id: target.id }, data: { revokedAt: new Date() } });
