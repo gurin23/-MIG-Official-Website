@@ -1,3 +1,38 @@
+# MIG repository status — audit update
+
+Last audited: 27 December 2026
+
+This section records the current repository-level findings. Older dated notes below are historical snapshots and must not be read as the current release status.
+
+## Current verified state
+
+- MIG Commerce customer dashboard, seller workspace and administrator console are present in the repository.
+- MIG Cloud uses Firebase Authentication for identity and PostgreSQL/Prisma for marketplace and internal account records.
+- MIG Commerce administrator access is separate from the MIG Digital Headquarters Firestore administrator marker and requires an active `CommerceAdminAppointment`.
+- The Founder identity bootstrap and initial Commerce administrator appointment are separate commands. See [MIG Cloud setup](../mig-cloud/README.md#initial-administrator-setup).
+- The customer marketplace V1 supports seller applications, store moderation, product listings, carts and unpaid order requests. It does not collect payments or provide delivery integration.
+- The latest administrator-boundary/configuration alignment change was merged as commit `b7dd0f8827e903c0d53d85dd7acb29f4037671e7`. Its MIG Cloud Foundation, MIG Commerce Cloud validation and Stage 4 security/syntax workflows all passed.
+- The previous deployment workflows for Firebase Hosting and GitHub Pages passed for commit `f22a2dd050b67da844ad0d787e1105be2bdb3e1a`. This does not prove the authenticated production workflows are fully tested.
+
+## Audit findings still requiring work
+
+1. **Production database state is not independently verified.** A successful database connection is not proof that every migration has been applied or that the live schema matches Prisma. Do not reset the database or edit `_prisma_migrations` manually. Before further production schema changes, obtain a backup and compare migration status/schema read-only.
+2. **Commerce integration coverage is limited.** The current route tests cover a Viewer permission denial, separation from the internal MIG Administrator role, and a Product Manager update. They do not yet provide end-to-end coverage for checkout/order concurrency, seller approval, store moderation, appointments, customer cancellation, or browser authentication.
+3. **Production administrator provisioning is unconfirmed.** Passing CI does not create a Founder record or Commerce appointment in the live database. Run the documented bootstrap only after confirming the local environment points to the intended production database and the correct Firebase identities.
+4. **Headquarters is not complete.** Several member-role workspaces and operational modules remain unfinished, as described in the historical Stage 4 notes below. Do not advertise the internal headquarters as a complete HR, finance, task or organisation-management system.
+5. **Repository merge protection could not be verified.** The GitHub integration could not read the branch-protection endpoint. An owner should review repository Settings → Branches and require passing pull-request checks before merging.
+6. **Live browser journeys remain unverified.** CI syntax, unit and schema checks do not replace testing registration, sign-in, customer account, seller application, seller store/product workflows and admin moderation with dedicated test accounts.
+
+## Release discipline
+
+- Keep production secrets out of Git and chat.
+- Use pull requests and passing checks for code changes.
+- Treat database migrations and administrator appointments as separate controlled operations.
+- Use synthetic accounts for end-to-end tests; do not use real customer records.
+- Do not announce payment, escrow, refunds, shipping or delivery functionality until those services are implemented and independently tested.
+
+---
+
 # MIG Website — Project Status
 
 Last updated: 2 December 2026
