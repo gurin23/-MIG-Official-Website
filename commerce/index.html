@@ -129,6 +129,8 @@
     <label class="dialog-description" for="orderMessage">Message to sellers (optional)</label>
     <textarea id="orderMessage" maxlength="1000" rows="2" placeholder="Add a note about your request"></textarea>
     <button class="button button-primary" id="submitOrderRequest" type="button">Send order request</button>
+    <button class="button button-quiet" id="viewOrderRequests" type="button">View my order requests</button>
+    <div id="customerOrders" class="cart-items" hidden></div>
     <p class="dialog-status" id="cartStatus" role="status"></p>
     <p class="dialog-description">This sends an unpaid request to each relevant seller. No payment is collected in V1.</p>
   </dialog>
