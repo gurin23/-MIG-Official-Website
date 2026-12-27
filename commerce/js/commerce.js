@@ -374,16 +374,21 @@ async function showSellerApplication() {
   setStatus("sellerStatus", "Checking your seller application…");
   showDialog($("accountDialog"));
   try {
-    const result = await request("/api/v1/commerce/seller/store", { auth: true });
-    if (result.store) {
+    const result = await request("/api/v1/commerce/seller/application", { auth: true });
+    if (result.profile) {
       $("sellerForm").hidden = true;
-      $("sellerDashboardLink").hidden = result.store.status !== "ACTIVE";
-      setStatus("sellerStatus", "Store status: " + result.store.status + ". " +
-        (result.store.status === "ACTIVE" ? "Your store is approved. Seller product management is available through the MIG Cloud API." : "MIG will review your application before products can be published."));
+      $("sellerDashboardLink").hidden = false;
+      setStatus("sellerStatus", "Your seller profile is approved. Open the seller workspace to create and manage multiple stores.");
+    } else if (result.application?.status === "PENDING") {
+      $("sellerForm").hidden = true;
+      $("sellerDashboardLink").hidden = true;
+      setStatus("sellerStatus", "Your seller application is awaiting review.");
     } else {
       $("sellerDashboardLink").hidden = true;
       $("sellerForm").hidden = false;
-      setStatus("sellerStatus", "Submit your store details for review.");
+      setStatus("sellerStatus", result.application?.status === "REJECTED"
+        ? "Your previous seller application was not approved. You may submit updated business details."
+        : "Submit your seller application for review.");
     }
   } catch (error) {
     $("sellerForm").hidden = true;
