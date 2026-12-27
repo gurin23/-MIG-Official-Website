@@ -68,3 +68,36 @@ test("an internal MIG Administrator without a Commerce appointment is denied", a
     assert.equal(storesRead, false);
   });
 });
+
+
+test("a store product manager can update a product in their own store", async () => {
+  const prisma = {
+    commerceAccount: {
+      upsert: async () => ({ id: "account-1", email: "test@example.com", displayName: "Test" })
+    },
+    storeMembership: {
+      findFirst: async () => ({
+        accountId: "account-1",
+        role: "PRODUCT_MANAGER",
+        store: { id: "store-1", status: "ACTIVE" }
+      })
+    },
+    $transaction: async (callback) => callback({
+      commerceProduct: {
+        updateMany: async () => ({ count: 1 }),
+        findUnique: async () => ({ id: "product-1", name: "Updated product" })
+      },
+      auditLog: { create: async () => ({}) }
+    })
+  };
+  await withApi(prisma, async (base) => {
+    const response = await fetch(base + "/api/commerce/seller/stores/store-1/products/product-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Updated product" })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.product.name, "Updated product");
+  });
+});
