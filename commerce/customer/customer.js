@@ -1,0 +1,139 @@
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { firebaseConfig, firebaseReady } from "../../firebase-config.js";
+import { MIG_CLOUD_API_BASE_URL } from "../config.js";
+
+const $ = (id) => document.getElementById(id);
+const base = MIG_CLOUD_API_BASE_URL.replace(/\/$/, "");
+let user = null;
+function status(message) { $("pageStatus").textContent = message || ""; }
+function money(value, currency = "NGN") {
+  return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value) || 0);
+}
+function empty(container, message) {
+  const p = document.createElement("p");
+  p.className = "customer-meta";
+  p.textContent = message;
+  container.replaceChildren(p);
+}
+async function api(path, options = {}) {
+  if (!user) throw new Error("Sign in to continue.");
+  const headers = new Headers({ Authorization: "Bearer " + await user.getIdToken() });
+  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  const response = await fetch(base + path, {
+    method: options.method || "GET", headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  });
+  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || "Unable to load this section.");
+  return data;
+}
+async function loadAccount() {
+  const result = await api("/api/v1/commerce/account");
+  const account = result.account;
+  $("welcome").textContent = "Welcome" + (account.displayName ? ", " + account.displayName : "");
+  $("accountEmail").textContent = account.email;
+  $("accountDetails").textContent = "Customer account · Joined " + new Date(account.createdAt).toLocaleDateString();
+  try {
+    const seller = await api("/api/v1/commerce/seller/application");
+    if (seller.profile) $("sellerLink").hidden = false;
+  } catch {}
+  try {
+    await api("/api/v1/commerce/admin/seller-applications?status=PENDING");
+    $("adminLink").hidden = false;
+  } catch {}
+}
+async function loadCart() {
+  const result = await api("/api/v1/commerce/cart");
+  const list = $("cartList");
+  if (!result.items.length) {
+    empty(list, "Your cart is empty. Explore the marketplace to find something you need.");
+    $("cartTotal").textContent = "";
+    return;
+  }
+  list.replaceChildren();
+  let total = 0;
+  for (const item of result.items) {
+    const line = Number(item.product.price) * item.quantity;
+    total += line;
+    const row = document.createElement("div");
+    row.className = "customer-row";
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.product.name;
+    const meta = document.createElement("small");
+    meta.textContent = item.quantity + " × " + money(item.product.price, item.product.currency);
+    details.append(name, meta);
+    const price = document.createElement("strong");
+    price.textContent = money(line, item.product.currency);
+    row.append(details, price);
+    list.append(row);
+  }
+  $("cartTotal").textContent = "Estimated cart subtotal: " + money(total);
+}
+async function loadOrders() {
+  const result = await api("/api/v1/commerce/orders/requests");
+  const list = $("orderList");
+  if (!result.requests.length) {
+    empty(list, "You have not made any order requests yet.");
+    return;
+  }
+  list.replaceChildren();
+  for (const order of result.requests) {
+    const row = document.createElement("article");
+    row.className = "customer-row";
+    const details = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = order.reference + " · " + order.status;
+    const store = document.createElement("small");
+    store.textContent = order.store.name + " · " + money(order.subtotal, order.currency);
+    const items = document.createElement("small");
+    items.textContent = order.items.map(item => item.productName + " × " + item.quantity).join(" · ");
+    details.append(title, store, items);
+    row.append(details);
+    if (order.status === "PENDING") {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "button button-quiet";
+      cancel.textContent = "Cancel request";
+      cancel.addEventListener("click", async () => {
+        cancel.disabled = true;
+        try {
+          await api("/api/v1/commerce/orders/requests/" + order.id + "/cancel", { method: "PATCH" });
+          await loadOrders();
+          status("Order request cancelled.");
+        } catch (error) { status(error.message); cancel.disabled = false; }
+      });
+      row.append(cancel);
+    }
+    list.append(row);
+  }
+}
+async function load() {
+  try {
+    await loadAccount();
+    const results = await Promise.allSettled([loadCart(), loadOrders()]);
+    for (const result of results) if (result.status === "rejected") status(result.reason.message);
+  } catch (error) {
+    status(error.message);
+  }
+}
+$("signOut").addEventListener("click", async () => {
+  if (user) await signOut(getAuth(getApps()[0]));
+  window.location.replace("../");
+});
+if (!firebaseReady) {
+  status("Sign-in is not configured. Return to the marketplace.");
+} else {
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  onAuthStateChanged(auth, async (current) => {
+    user = current;
+    if (!user) {
+      status("Please sign in to view your customer dashboard.");
+      window.location.replace("../");
+      return;
+    }
+    await load();
+  });
+}
