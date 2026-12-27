@@ -65,6 +65,12 @@
       <p>Search products and discover something new.</p>
     </section>
 
+    <section class="benefit-strip container" aria-label="Shopping benefits">
+      <div><span class="benefit-icon">✓</span><span><strong>Independent sellers</strong><small>Discover growing businesses</small></span></div>
+      <div><span class="benefit-icon">⌕</span><span><strong>Find what you need</strong><small>Search and browse real listings</small></span></div>
+      <div><span class="benefit-icon">◎</span><span><strong>Shop with clarity</strong><small>See seller and product details</small></span></div>
+    </section>
+
     <section class="section container" id="categories">
       <div class="section-heading">
         <div><span class="eyebrow">EXPLORE</span><h2>Shop by category</h2></div>
@@ -76,7 +82,11 @@
     <section class="products-section" id="products">
       <div class="container section">
         <div class="section-heading">
-          <div><span class="eyebrow">THE MARKETPLACE</span><h2>Products</h2><p class="section-description">Live listings published by approved MIG Commerce sellers.</p></div>
+          <div><span class="eyebrow">THE MARKETPLACE</span><h2>Find your next favourite.</h2><p class="section-description">Browse real products from approved independent sellers.</p></div>
+        </div>
+        <div class="product-toolbar">
+          <p id="resultCount" aria-live="polite">Loading products…</p>
+          <label for="sortSelect">Sort by <select id="sortSelect"><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
         </div>
         <div class="product-grid" id="productGrid" aria-live="polite"><p class="empty-state">Connecting to MIG Cloud…</p></div>
         <p class="marketplace-message" id="searchMessage" aria-live="polite"></p>
@@ -95,6 +105,14 @@
       </div>
     </section>
   </main>
+
+  <dialog class="commerce-dialog product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
+    <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close product details">×</button></form>
+    <div class="product-dialog-layout">
+      <div class="product-dialog-image" id="productDialogImage"><span class="product-image-fallback">MIG</span></div>
+      <div class="product-dialog-copy"><span class="eyebrow" id="productDialogCategory">PRODUCT DETAILS</span><h2 id="productDialogTitle">Product</h2><p class="product-dialog-price" id="productDialogPrice"></p><p class="dialog-description" id="productDialogStore"></p><p class="product-dialog-description" id="productDialogDescription"></p><p class="product-dialog-stock" id="productDialogStock"></p><button class="button button-primary" id="productDialogAdd" type="button">Add to cart</button></div>
+    </div>
+  </dialog>
 
   <dialog class="commerce-dialog" id="accountDialog">
     <form method="dialog" class="dialog-close-row"><button class="dialog-close" aria-label="Close">×</button></form>
