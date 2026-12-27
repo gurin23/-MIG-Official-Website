@@ -425,6 +425,7 @@ $("googleSignIn").addEventListener("click", async () => {
   try {
     await signInWithPopup(auth, new GoogleAuthProvider());
     closeDialog($("accountDialog"));
+    window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
 $("authForm").addEventListener("submit", async (event) => {
@@ -447,6 +448,7 @@ $("authForm").addEventListener("submit", async (event) => {
       return;
     }
     closeDialog($("accountDialog"));
+    window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
 $("sellerForm").addEventListener("submit", async (event) => {
