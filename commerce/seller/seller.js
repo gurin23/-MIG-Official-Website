@@ -29,7 +29,7 @@ function resetProductForm() {
   $("saveProduct").textContent = "Publish product";
   $("cancelEdit").hidden = true;
 }
-function renderProducts(products) {
+function renderProducts(products, canManage) {
   const list = $("sellerProducts");
   list.replaceChildren();
   if (!products.length) {
@@ -50,6 +50,7 @@ function renderProducts(products) {
     details.append(name, meta);
     const actions = document.createElement("div");
     actions.className = "seller-actions";
+    if (!canManage) { row.append(details); list.append(row); return; }
     const edit = document.createElement("button");
     edit.type = "button";
     edit.textContent = "Edit";
@@ -85,14 +86,19 @@ async function loadProducts() {
   if (!activeStore || activeStore.status !== "ACTIVE") {
     visible("productPanel", false);
     visible("listPanel", false);
+    visible("teamPanel", false);
+    visible("ordersPanel", false);
     return;
   }
   try {
     const result = await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/products");
-    visible("productPanel", true);
+    const canManageProducts = ["OWNER", "MANAGER", "PRODUCT_MANAGER"].includes(activeStore.role);
+    visible("productPanel", canManageProducts);
     visible("listPanel", true);
-    renderProducts(result.products);
+    renderProducts(result.products, canManageProducts);
     message("storeStatus", "Selected store: " + activeStore.name + " · " + activeStore.status + " · Role: " + activeStore.role);
+    await loadTeam();
+    await loadOrders();
   } catch (error) { message("productStatus", error.message); }
 }
 async function loadStores(preferredId) {
@@ -117,6 +123,96 @@ async function loadStores(preferredId) {
   }
   message("storeStatus", "Selected store: " + chosen.name + " · " + chosen.status + " · Role: " + chosen.role + (chosen.status === "PENDING" ? " · Awaiting store review." : ""));
   await loadProducts();
+}
+async function loadTeam() {
+  const isOwner = activeStore?.role === "OWNER";
+  visible("teamPanel", isOwner);
+  if (!isOwner) return;
+  try {
+    const result = await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/team");
+    const list = $("teamMembers");
+    list.replaceChildren();
+    result.members.forEach((member) => {
+      const row = document.createElement("article");
+      row.className = "seller-product";
+      const details = document.createElement("div");
+      const name = document.createElement("h3");
+      name.textContent = member.account.displayName || member.account.email;
+      const meta = document.createElement("p");
+      meta.textContent = member.account.email + " · " + member.role + (member.revokedAt ? " · Revoked" : "");
+      details.append(name, meta);
+      row.append(details);
+      if (member.role !== "OWNER" && !member.revokedAt) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", async () => {
+          try {
+            await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/team/" + member.id, { method: "DELETE" });
+            await loadTeam();
+          } catch (error) { message("teamStatus", error.message); }
+        });
+        row.append(remove);
+      }
+      list.append(row);
+    });
+    if (!result.members.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "No team members have been added.";
+      list.append(empty);
+    }
+  } catch (error) { message("teamStatus", error.message); }
+}
+async function loadOrders() {
+  const canManageOrders = ["OWNER", "MANAGER", "ORDER_MANAGER"].includes(activeStore?.role);
+  visible("ordersPanel", canManageOrders);
+  if (!canManageOrders) return;
+  try {
+    const result = await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/orders");
+    const list = $("orderRequests");
+    list.replaceChildren();
+    if (!result.requests.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "No customer order requests yet.";
+      list.append(empty);
+      return;
+    }
+    result.requests.forEach((request) => {
+      const card = document.createElement("article");
+      card.className = "seller-product";
+      const details = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = request.reference + " · " + request.status;
+      const customer = document.createElement("p");
+      customer.textContent = "Customer: " + (request.customer.displayName || request.customer.email) + " · " + request.customer.email;
+      const items = document.createElement("p");
+      items.textContent = request.items.map((item) => item.productName + " × " + item.quantity).join(" · ");
+      const total = document.createElement("p");
+      total.textContent = "Request total: " + new Intl.NumberFormat("en-NG", { style: "currency", currency: request.currency }).format(Number(request.subtotal));
+      details.append(title, customer, items, total);
+      card.append(details);
+      if (request.status === "PENDING") {
+        const actions = document.createElement("div");
+        actions.className = "seller-actions";
+        for (const decision of ["ACCEPT", "REJECT"]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = decision === "ACCEPT" ? "Accept request" : "Reject";
+          button.addEventListener("click", async () => {
+            try {
+              await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/orders/" + request.id, { method: "PATCH", body: { decision } });
+              await loadOrders();
+            } catch (error) { message("storeStatus", error.message); }
+          });
+          actions.append(button);
+        }
+        card.append(actions);
+      }
+      list.append(card);
+    });
+  } catch (error) { message("storeStatus", error.message); }
 }
 async function loadSellerState() {
   const result = await api("/api/v1/commerce/seller/application");
@@ -166,6 +262,17 @@ $("storeSelect").addEventListener("change", async () => {
   if (!activeStore) return;
   message("storeStatus", "Selected store: " + activeStore.name + " · " + activeStore.status + " · Role: " + activeStore.role + (activeStore.status === "PENDING" ? " · Awaiting store review." : ""));
   await loadProducts();
+});
+$("teamForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await api("/api/v1/commerce/seller/stores/" + activeStore.id + "/team", {
+      method: "POST", body: { email: $("teamEmail").value.trim(), role: $("teamRole").value }
+    });
+    $("teamForm").reset();
+    message("teamStatus", "Team membership saved.");
+    await loadTeam();
+  } catch (error) { message("teamStatus", error.message); }
 });
 $("productForm").addEventListener("submit", async (event) => {
   event.preventDefault();
