@@ -402,6 +402,17 @@ if (firebaseReady) {
   onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     $("openAccount").textContent = user ? "Sign out" : "Sign in";
+    const existingDashboardLink = $("customerDashboardLink");
+    if (user && !existingDashboardLink) {
+      const dashboardLink = document.createElement("a");
+      dashboardLink.id = "customerDashboardLink";
+      dashboardLink.className = "account-link";
+      dashboardLink.href = "./customer/";
+      dashboardLink.textContent = "My account";
+      $("openAccount").before(dashboardLink);
+    } else if (!user && existingDashboardLink) {
+      existingDashboardLink.remove();
+    }
     await refreshCartCount();
     if (user && sellerIntent) { sellerIntent = false; await showSellerApplication(); }
   });
