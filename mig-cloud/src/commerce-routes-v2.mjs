@@ -759,7 +759,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
         const revoked = await tx.commerceAdminAppointment.update({ where: { id: target.id }, data: { revokedAt: new Date() } });
         await tx.auditLog.create({ data: { actorId: actor.id, action: "COMMERCE_ADMIN_REVOKED", entityType: "COMMERCE_ADMIN_APPOINTMENT", entityId: target.id, metadata: { userId: target.userId, role: target.role } } });
         return revoked;
-      });
+      }, { isolationLevel: "Serializable" });
       if (!result) return sendError(res, 404, "APPOINTMENT_NOT_FOUND", "This active appointment was not found.");
       res.status(204).end();
     } catch (error) { next(error); }
