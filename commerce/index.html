@@ -111,14 +111,10 @@
       <p class="dialog-status" id="authStatus" role="status"></p>
     </section>
     <section id="sellerPanel" hidden>
-      <span class="eyebrow">SELL ON MIG</span><h2>Apply for a store</h2>
-      <form id="sellerForm" class="dialog-form">
-        <label>Store name<input id="storeName" maxlength="120" required></label>
-        <label>What does your store sell?<textarea id="storeDescription" maxlength="1200" rows="4"></textarea></label>
-        <button class="button button-primary" type="submit">Submit store application</button>
-      </form>
-      <p class="dialog-status" id="sellerStatus" role="status"></p>
-      <a class="button button-primary" id="sellerDashboardLink" href="./seller/" hidden>Open seller workspace</a>
+      <span class="eyebrow">SELL ON MIG</span><h2>Your seller journey</h2>
+      <p class="dialog-description">Apply once, get reviewed by MIG Commerce, then manage your stores, products and customer requests from one workspace.</p>
+      <p class="dialog-status" id="sellerStatus" role="status" aria-live="polite"></p>
+      <a class="button button-primary dialog-wide" id="sellerWorkspaceLink" href="./seller/" hidden>Open seller workspace</a>
     </section>
   </dialog>
 
