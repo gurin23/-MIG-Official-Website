@@ -80,6 +80,14 @@ function requireRole(membership, permission) {
 function productSelect() {
   return { id: true, name: true, slug: true, description: true, category: true, price: true, currency: true, stock: true, imageUrl: true, status: true, createdAt: true };
 }
+async function writeCommerceAudit(tx, action, entityType, entityId, actorAccountId, details = {}) {
+  await tx.auditLog.create({
+    data: {
+      action, entityType, entityId,
+      metadata: { ...(actorAccountId ? { actorAccountId } : {}), ...details }
+    }
+  });
+}
 
 export function createCommerceRouter({ prisma, authenticate }) {
   const router = Router();
@@ -173,9 +181,13 @@ export function createCommerceRouter({ prisma, authenticate }) {
         businessAddress: parsed.data.businessAddress || null,
         status: "PENDING", submittedAt: new Date(), reviewedAt: null, reviewedById: null
       };
-      const application = existing
-        ? await prisma.sellerApplication.update({ where: { accountId: account.id }, data })
-        : await prisma.sellerApplication.create({ data: { accountId: account.id, ...data } });
+      const application = await prisma.$transaction(async (tx) => {
+        const saved = existing
+          ? await tx.sellerApplication.update({ where: { accountId: account.id }, data })
+          : await tx.sellerApplication.create({ data: { accountId: account.id, ...data } });
+        await writeCommerceAudit(tx, "COMMERCE_SELLER_APPLICATION_SUBMITTED", "SELLER_APPLICATION", saved.id, account.id);
+        return saved;
+      });
       res.status(202).json({ application, message: "Your seller application has been submitted for review." });
     } catch (error) { next(error); }
   }
@@ -223,6 +235,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
           data: { ownerId: account.id, sellerProfileId: profile.id, name: parsed.data.name, slug, description: parsed.data.description || null, status: "PENDING" }
         });
         await tx.storeMembership.create({ data: { storeId: created.id, accountId: account.id, role: "OWNER" } });
+        await writeCommerceAudit(tx, "COMMERCE_STORE_CREATED", "COMMERCE_STORE", created.id, account.id, { status: "PENDING" });
         return created;
       });
       res.status(201).json({ store, message: "Store created and submitted for review." });
