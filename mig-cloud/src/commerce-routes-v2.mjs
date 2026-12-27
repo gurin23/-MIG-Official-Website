@@ -519,6 +519,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
             include: { items: true, store: { select: { id: true, name: true, slug: true } } }
           });
           created.push(request);
+          await writeCommerceAudit(tx, "COMMERCE_ORDER_REQUEST_SUBMITTED", "COMMERCE_ORDER_REQUEST", request.id, account.id, { storeId });
         }
         await tx.commerceCartItem.deleteMany({ where: { accountId: account.id } });
         return created;
@@ -579,6 +580,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
         await tx.commerceOrderStatusHistory.create({
           data: { orderRequestId: order.id, status: nextStatus, actorAccountId: account.id, note: parsed.data.note || null }
         });
+        await writeCommerceAudit(tx, "COMMERCE_ORDER_REQUEST_" + nextStatus, "COMMERCE_ORDER_REQUEST", order.id, account.id, { storeId: req.params.storeId });
         return updated;
       });
       if (!result) return sendError(res, 404, "ORDER_REQUEST_NOT_PENDING", "This order request was not found or has already been handled.");
@@ -595,6 +597,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
         });
         if (changed.count !== 1) return false;
         await tx.commerceOrderStatusHistory.create({ data: { orderRequestId: req.params.id, status: "CANCELLED", actorAccountId: account.id, note: "Cancelled by customer." } });
+        await writeCommerceAudit(tx, "COMMERCE_ORDER_REQUEST_CANCELLED", "COMMERCE_ORDER_REQUEST", req.params.id, account.id);
         return true;
       });
       if (!result) return sendError(res, 404, "ORDER_REQUEST_NOT_CANCELLABLE", "This pending order request was not found.");
@@ -715,10 +718,13 @@ export function createCommerceRouter({ prisma, authenticate }) {
       if (!subject || subject.status !== "ACTIVE") return sendError(res, 404, "ACTIVE_MIG_USER_REQUIRED", "The selected person must have an active MIG account.");
       const activeAppointment = await prisma.commerceAdminAppointment.findFirst({ where: { userId: subject.id, revokedAt: null } });
       if (activeAppointment) return sendError(res, 409, "ACTIVE_APPOINTMENT_EXISTS", "This person already has an active Commerce appointment.");
-      const created = await prisma.commerceAdminAppointment.create({
-        data: { userId: subject.id, appointedById: actor.id, role: parsed.data.role, reason: parsed.data.reason }
+      const created = await prisma.$transaction(async (tx) => {
+        const appointmentRecord = await tx.commerceAdminAppointment.create({
+          data: { userId: subject.id, appointedById: actor.id, role: parsed.data.role, reason: parsed.data.reason }
+        });
+        await tx.auditLog.create({ data: { actorId: actor.id, action: "COMMERCE_ADMIN_APPOINTED", entityType: "COMMERCE_ADMIN_APPOINTMENT", entityId: appointmentRecord.id, metadata: { userId: subject.id, role: appointmentRecord.role } } });
+        return appointmentRecord;
       });
-      await prisma.auditLog.create({ data: { actorId: actor.id, action: "COMMERCE_ADMIN_APPOINTED", entityType: "COMMERCE_ADMIN_APPOINTMENT", entityId: created.id, metadata: { userId: subject.id, role: created.role } } });
       res.status(201).json({ appointment: created });
     } catch (error) { next(error); }
   });
