@@ -697,7 +697,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       }
       const result = await prisma.$transaction(async (tx) => {
         const changed = await tx.commerceStore.updateMany({
-          where: { id: req.params.id, status: { in: ["PENDING", "ACTIVE"] } },
+          where: { id: req.params.id, status: { in: ["PENDING", "ACTIVE", "SUSPENDED"] } },
           data: { status: parsed.data.status }
         });
         if (changed.count !== 1) return null;
