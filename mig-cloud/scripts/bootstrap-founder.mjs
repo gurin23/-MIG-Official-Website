@@ -41,10 +41,23 @@ try {
     where: { id: founder.id },
     data: { email, firebaseUid: uid, displayName: name, passwordHash: null, status: "ACTIVE", role: "FOUNDER", emailVerifiedAt: new Date() }
   });
+  const activeCommerceAppointment = await prisma.commerceAdminAppointment.findFirst({
+    where: { userId: updated.id, revokedAt: null }
+  });
+  if (!activeCommerceAppointment) {
+    await prisma.commerceAdminAppointment.create({
+      data: {
+        userId: updated.id,
+        appointedById: updated.id,
+        role: "ADMIN",
+        reason: "Initial Founder bootstrap for MIG Commerce administration."
+      }
+    });
+  }
   await prisma.auditLog.create({
     data: { actorId: updated.id, action: "FOUNDER_FIREBASE_IDENTITY_LINKED", entityType: "USER", entityId: updated.id, metadata: { authProvider: "FIREBASE" } }
   });
-  process.stdout.write("Founder Firebase identity successfully linked to MIG Cloud.\n");
+  process.stdout.write("Founder Firebase identity linked and Commerce administrator access ensured.\\n");
 } catch (error) {
   process.stderr.write("Founder bootstrap failed: " + error.message + "\n");
   process.exitCode = 1;
