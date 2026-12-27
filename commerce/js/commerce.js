@@ -158,11 +158,22 @@ async function loadCategories() {
     }
     result.categories.forEach((item) => {
       const button = document.createElement("button");
-      button.className = "category-card";
+      button.className = "category-card" + (activeCategory === item.name ? " active" : "");
       button.type = "button";
-      button.textContent = item.name + " · " + item.productCount;
+      button.setAttribute("aria-pressed", String(activeCategory === item.name));
+      const icon = document.createElement("span");
+      icon.className = "category-icon";
+      icon.setAttribute("aria-hidden", "true");
+      const key = item.name.toLowerCase();
+      icon.textContent = /fashion|clothing|wear/.test(key) ? "◈" : /home|living|furniture/.test(key) ? "⌂" : /electronic|tech|computer|phone/.test(key) ? "▣" : /beauty|health|care/.test(key) ? "✧" : "◇";
+      const title = document.createElement("strong");
+      title.textContent = item.name;
+      const count = document.createElement("small");
+      count.textContent = item.productCount + " product" + (item.productCount === 1 ? "" : "s");
+      button.append(icon, title, count);
       button.addEventListener("click", () => {
         activeCategory = activeCategory === item.name ? "" : item.name;
+        loadCategories();
         loadProducts($("searchInput").value.trim());
         $("products").scrollIntoView({ behavior: "smooth" });
       });
@@ -366,7 +377,7 @@ function setAuthMode(mode) {
 async function showSellerApplication() {
   if (!currentUser) {
     showAuthDialog();
-    setStatus("authStatus", "Sign in first. After sign-in, open Apply to sell again.");
+    setStatus("authStatus", "Sign in first. Your seller application will be linked to your MIG Commerce account.");
     return;
   }
   $("authPanel").hidden = true;
@@ -375,23 +386,23 @@ async function showSellerApplication() {
   showDialog($("accountDialog"));
   try {
     const result = await request("/api/v1/commerce/seller/application", { auth: true });
+    const link = $("sellerWorkspaceLink");
+    link.hidden = false;
     if (result.profile) {
-      $("sellerForm").hidden = true;
-      $("sellerDashboardLink").hidden = false;
-      setStatus("sellerStatus", "Your seller profile is approved. Open the seller workspace to create and manage multiple stores.");
+      link.textContent = "Open seller workspace";
+      setStatus("sellerStatus", "Your seller profile is approved. Manage your stores, products, team and customer requests in the seller workspace.");
     } else if (result.application?.status === "PENDING") {
-      $("sellerForm").hidden = true;
-      $("sellerDashboardLink").hidden = true;
-      setStatus("sellerStatus", "Your seller application is awaiting review.");
+      link.textContent = "View application status";
+      setStatus("sellerStatus", "Your seller application is awaiting review. You can return to the seller workspace to check its status.");
     } else {
-      $("sellerDashboardLink").hidden = true;
-      $("sellerForm").hidden = false;
+      link.textContent = result.application?.status === "REJECTED" ? "Update seller application" : "Start seller application";
       setStatus("sellerStatus", result.application?.status === "REJECTED"
-        ? "Your previous seller application was not approved. You may submit updated business details."
-        : "Submit your seller application for review.");
+        ? "Your previous application was not approved. Review the feedback and submit updated business details in the seller workspace."
+        : "Apply once as a seller, then create and manage your stores from one workspace.");
     }
   } catch (error) {
-    $("sellerForm").hidden = true;
+    $("sellerWorkspaceLink").hidden = false;
+    $("sellerWorkspaceLink").textContent = "Open seller workspace";
     setStatus("sellerStatus", error.message);
   }
 }
@@ -420,6 +431,21 @@ if (firebaseReady) {
   $("openAccount").disabled = true;
   setStatus("searchMessage", "Firebase sign-in is not configured.");
 }
+
+
+const menuToggle = $("menuToggle");
+const mobileNav = $("mobileNav");
+menuToggle.addEventListener("click", () => {
+  const isExpanded = menuToggle.getAttribute("aria-expanded") === "true";
+  menuToggle.setAttribute("aria-expanded", String(!isExpanded));
+  menuToggle.setAttribute("aria-label", isExpanded ? "Open navigation" : "Close navigation");
+  mobileNav.hidden = isExpanded;
+});
+mobileNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
+  mobileNav.hidden = true;
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.setAttribute("aria-label", "Open navigation");
+}));
 
 $("openAccount").addEventListener("click", async () => {
   if (currentUser) {
@@ -462,17 +488,7 @@ $("authForm").addEventListener("submit", async (event) => {
     window.location.assign("./customer/");
   } catch (error) { setStatus("authStatus", error.message); }
 });
-$("sellerForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  try {
-    const result = await request("/api/v1/commerce/stores", {
-      method: "POST", auth: true,
-      body: { name: $("storeName").value.trim(), description: $("storeDescription").value.trim() }
-    });
-    $("sellerForm").hidden = true;
-    setStatus("sellerStatus", result.message);
-  } catch (error) { setStatus("sellerStatus", error.message); }
-});
+
 $("searchForm").addEventListener("submit", (event) => {
   event.preventDefault();
   activeCategory = "";
