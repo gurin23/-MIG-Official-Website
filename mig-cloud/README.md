@@ -1,6 +1,6 @@
 # MIG Cloud — hosted marketplace API
 
-MIG Cloud provides the API behind MIG Commerce. Firebase Authentication verifies customer and seller identities; PostgreSQL stores commerce accounts, seller stores, products and carts. MIG staff roles remain separate from customer/seller accounts.
+MIG Cloud provides the API behind MIG Commerce. Firebase Authentication verifies customer and seller identities; PostgreSQL stores Commerce accounts, seller applications and profiles, multiple stores, store-team memberships, products, carts and unpaid order requests. Explicit Commerce administrator appointments are separate from internal MIG staff roles.
 
 ## Local development
 
@@ -24,7 +24,7 @@ The repository includes a Render Blueprint at `/render.yaml`. It creates the MIG
    - `HOST`: `0.0.0.0`.
 4. Wait for the `/health/ready` check to pass. The container runs only the committed Prisma migrations before starting the API.
 5. Copy the exact Render HTTPS service URL into `commerce/config.js` as `MIG_CLOUD_API_BASE_URL`, commit that change, and redeploy the static website.
-6. Test public product/category/store reads, Firebase sign-in, seller applications, store moderation, seller product management and cart operations before announcing the marketplace as live.
+6. Test public catalogue reads, Firebase sign-in, seller applications, multi-store management, team permissions, explicit Commerce administrator appointments, store moderation, product management, customer order requests and seller accept/reject workflows before announcing the marketplace as live.
 
 Do not share service-account JSON, database URLs, passwords, API tokens or Firebase user tokens in ChatGPT or GitHub. Enter secrets only in the hosting provider's secret/environment settings.
 
