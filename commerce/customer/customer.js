@@ -79,7 +79,7 @@ async function loadAccount() {
   $("sellerLink").hidden = false;
   // This is only a navigation convenience. The MIG Cloud API independently
   // enforces the same single-account allowlist on every privileged request.
-  $("adminLink").hidden = !(user.emailVerified && user.email?.trim().toLowerCase() === "ibrahimgurinmuhammad@gmail.com");
+
 }
 async function loadCart() {
   const result = await api("/api/v1/commerce/cart");
