@@ -286,7 +286,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     const parsed = productInput.partial().safeParse(req.body);
     if (!parsed.success || Object.keys(parsed.data || {}).length === 0) return sendError(res, 400, "INVALID_PRODUCT", "Provide at least one valid product field.");
     try {
-      const { membership, store } = await getMembership(req, prisma, req.params.storeId);
+      const { account, membership, store } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, "products:write");
       if (store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "An active store is required to manage products.");
       const data = { ...parsed.data };
