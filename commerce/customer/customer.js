@@ -35,10 +35,9 @@ async function loadAccount() {
   $("accountEmail").textContent = account.email;
   $("accountDetails").textContent = "Customer account · Joined " + new Date(account.createdAt).toLocaleDateString();
   $("sellerLink").hidden = false;
-  try {
-    await api("/api/v1/commerce/admin/seller-applications?status=PENDING");
-    $("adminLink").hidden = false;
-  } catch {}
+  // This is only a navigation convenience. The MIG Cloud API independently
+  // enforces the same single-account allowlist on every privileged request.
+  $("adminLink").hidden = !(user.emailVerified && user.email?.trim().toLowerCase() === "ibrahimgurinmuhammad@gmail.com");
 }
 async function loadCart() {
   const result = await api("/api/v1/commerce/cart");
