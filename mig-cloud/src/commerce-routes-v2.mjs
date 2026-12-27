@@ -383,11 +383,15 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const target = await prisma.commerceAccount.findFirst({ where: { email: parsed.data.email.trim().toLowerCase() } });
       if (target?.id === account.id) return sendError(res, 409, "OWNER_ROLE_PROTECTED", "The store owner cannot change their own membership through team management.");
       if (!target) return sendError(res, 404, "COMMERCE_ACCOUNT_NOT_FOUND", "The person must create a MIG Commerce account before being added to a store.");
-      const member = await prisma.storeMembership.upsert({
-        where: { storeId_accountId: { storeId: req.params.storeId, accountId: target.id } },
-        create: { storeId: req.params.storeId, accountId: target.id, role: parsed.data.role },
-        update: { role: parsed.data.role, revokedAt: null },
-        include: { account: { select: { id: true, email: true, displayName: true } } }
+      const member = await prisma.$transaction(async (tx) => {
+        const saved = await tx.storeMembership.upsert({
+          where: { storeId_accountId: { storeId: req.params.storeId, accountId: target.id } },
+          create: { storeId: req.params.storeId, accountId: target.id, role: parsed.data.role },
+          update: { role: parsed.data.role, revokedAt: null },
+          include: { account: { select: { id: true, email: true, displayName: true } } }
+        });
+        await writeCommerceAudit(tx, "COMMERCE_STORE_MEMBER_ADDED_OR_UPDATED", "STORE_MEMBERSHIP", saved.id, account.id, { storeId: req.params.storeId, targetAccountId: target.id, role: saved.role });
+        return saved;
       });
       res.status(201).json({ member: { id: member.id, role: member.role, account: member.account } });
     } catch (error) { next(error); }
@@ -398,11 +402,14 @@ export function createCommerceRouter({ prisma, authenticate }) {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, "team:manage");
-      const changed = await prisma.storeMembership.updateMany({
-        where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" } },
-        data: { role: parsed.data.role, revokedAt: null }
+      const changed = await prisma.$transaction(async (tx) => {
+        const target = await tx.storeMembership.findFirst({ where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" } } });
+        if (!target) return false;
+        await tx.storeMembership.update({ where: { id: target.id }, data: { role: parsed.data.role, revokedAt: null } });
+        await writeCommerceAudit(tx, "COMMERCE_STORE_MEMBER_ROLE_CHANGED", "STORE_MEMBERSHIP", target.id, membership.accountId, { storeId: req.params.storeId, targetAccountId: target.accountId, role: parsed.data.role });
+        return true;
       });
-      if (changed.count !== 1) return sendError(res, 404, "TEAM_MEMBER_NOT_FOUND", "This team member was not found.");
+      if (!changed) return sendError(res, 404, "TEAM_MEMBER_NOT_FOUND", "This team member was not found.");
       res.json({ success: true });
     } catch (error) { next(error); }
   });
@@ -410,11 +417,14 @@ export function createCommerceRouter({ prisma, authenticate }) {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
       requireRole(membership, "team:manage");
-      const changed = await prisma.storeMembership.updateMany({
-        where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" }, revokedAt: null },
-        data: { revokedAt: new Date() }
+      const changed = await prisma.$transaction(async (tx) => {
+        const target = await tx.storeMembership.findFirst({ where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" }, revokedAt: null } });
+        if (!target) return false;
+        await tx.storeMembership.update({ where: { id: target.id }, data: { revokedAt: new Date() } });
+        await writeCommerceAudit(tx, "COMMERCE_STORE_MEMBER_REVOKED", "STORE_MEMBERSHIP", target.id, membership.accountId, { storeId: req.params.storeId, targetAccountId: target.accountId });
+        return true;
       });
-      if (changed.count !== 1) return sendError(res, 404, "TEAM_MEMBER_NOT_FOUND", "This active team member was not found.");
+      if (!changed) return sendError(res, 404, "TEAM_MEMBER_NOT_FOUND", "This active team member was not found.");
       res.status(204).end();
     } catch (error) { next(error); }
   });
