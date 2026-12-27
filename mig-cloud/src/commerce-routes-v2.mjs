@@ -270,7 +270,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     if (!parsed.success || Object.keys(parsed.data || {}).length === 0) return sendError(res, 400, "INVALID_PRODUCT", "Provide at least one valid product field.");
     try {
       const { membership, store } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       if (store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "An active store is required to manage products.");
       const data = { ...parsed.data };
       if (data.name) data.slug = slugify(data.name) + "-" + randomUUID().slice(0, 8);
@@ -285,7 +285,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
   router.delete("/seller/stores/:storeId/products/:id", authenticate, async (req, res, next) => {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: req.params.storeId }, data: { status: "ARCHIVED" } });
       if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
       res.status(204).end();
@@ -309,7 +309,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const account = await getAccount(req, prisma);
       const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, include: { store: true }, orderBy: { createdAt: "asc" } });
       if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       if (membership.store.status !== "ACTIVE") return sendError(res, 403, "STORE_NOT_APPROVED", "Your store must be approved before publishing products.");
       const input = parsed.data;
       const product = await prisma.commerceProduct.create({
@@ -326,7 +326,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const account = await getAccount(req, prisma);
       const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, include: { store: true }, orderBy: { createdAt: "asc" } });
       if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       const data = { ...parsed.data };
       if (data.name) data.slug = slugify(data.name) + "-" + randomUUID().slice(0, 8);
       if (data.imageUrl === "") data.imageUrl = null;
@@ -342,7 +342,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
       const account = await getAccount(req, prisma);
       const membership = await prisma.storeMembership.findFirst({ where: { accountId: account.id, revokedAt: null }, orderBy: { createdAt: "asc" } });
       if (!membership) return sendError(res, 404, "STORE_NOT_FOUND", "You do not belong to a store yet.");
-      requireRole(membership, ["OWNER", "MANAGER", "PRODUCT_MANAGER"]);
+      requireRole(membership, "products:write");
       const changed = await prisma.commerceProduct.updateMany({ where: { id: req.params.id, storeId: membership.storeId }, data: { status: "ARCHIVED" } });
       if (changed.count !== 1) return sendError(res, 404, "PRODUCT_NOT_FOUND", "This product was not found in your store.");
       res.status(204).end();
@@ -366,7 +366,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     if (!parsed.success) return sendError(res, 400, "INVALID_TEAM_MEMBER", "Provide an existing MIG Commerce account email and a permitted store role.");
     try {
       const { account, membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER"]);
+      requireRole(membership, "team:manage");
       const target = await prisma.commerceAccount.findFirst({ where: { email: parsed.data.email.trim().toLowerCase() } });
       if (target?.id === account.id) return sendError(res, 409, "OWNER_ROLE_PROTECTED", "The store owner cannot change their own membership through team management.");
       if (!target) return sendError(res, 404, "COMMERCE_ACCOUNT_NOT_FOUND", "The person must create a MIG Commerce account before being added to a store.");
@@ -384,7 +384,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     if (!parsed.success) return sendError(res, 400, "INVALID_TEAM_ROLE", "Choose a permitted non-owner role.");
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER"]);
+      requireRole(membership, "team:manage");
       const changed = await prisma.storeMembership.updateMany({
         where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" } },
         data: { role: parsed.data.role, revokedAt: null }
@@ -396,7 +396,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
   router.delete("/seller/stores/:storeId/team/:membershipId", authenticate, async (req, res, next) => {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER"]);
+      requireRole(membership, "team:manage");
       const changed = await prisma.storeMembership.updateMany({
         where: { id: req.params.membershipId, storeId: req.params.storeId, role: { not: "OWNER" }, revokedAt: null },
         data: { revokedAt: new Date() }
@@ -516,7 +516,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
   router.get("/seller/stores/:storeId/orders", authenticate, async (req, res, next) => {
     try {
       const { membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, "orders:decide");
+      requireRole(membership, "orders:read");
       const requests = await prisma.commerceOrderRequest.findMany({
         where: { storeId: req.params.storeId }, orderBy: { createdAt: "desc" },
         include: { customer: { select: { displayName: true, email: true } }, items: true, history: { orderBy: { createdAt: "asc" } } }
@@ -529,7 +529,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
     if (!parsed.success) return sendError(res, 400, "INVALID_ORDER_DECISION", "Choose ACCEPT or REJECT and an optional note.");
     try {
       const { account, membership } = await getMembership(req, prisma, req.params.storeId);
-      requireRole(membership, ["OWNER", "MANAGER", "ORDER_MANAGER"]);
+      requireRole(membership, "orders:decide");
       const result = await prisma.$transaction(async (tx) => {
         const order = await tx.commerceOrderRequest.findFirst({
           where: { id: req.params.orderId, storeId: req.params.storeId, status: "PENDING" },
