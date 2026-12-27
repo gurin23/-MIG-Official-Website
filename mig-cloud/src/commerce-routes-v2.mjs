@@ -551,7 +551,7 @@ export function createCommerceRouter({ prisma, authenticate }) {
           where: { id: order.id, status: "PENDING" },
           data: { status: nextStatus, sellerResponse: parsed.data.note || null, ...(nextStatus === "ACCEPTED" ? { acceptedAt: new Date() } : { rejectedAt: new Date() }) }
         });
-        if (changed.count !== 1) return null;
+        if (changed.count !== 1) throw fail(409, "ORDER_REQUEST_NOT_PENDING", "This order request was handled by another action. No stock change was committed.");
         const updated = await tx.commerceOrderRequest.findUnique({ where: { id: order.id }, include: { items: true } });
         await tx.commerceOrderStatusHistory.create({
           data: { orderRequestId: order.id, status: nextStatus, actorAccountId: account.id, note: parsed.data.note || null }
