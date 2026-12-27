@@ -75,6 +75,22 @@
       <h2>Your listings</h2>
       <div class="seller-products" id="sellerProducts"></div>
     </section>
+    <section class="seller-panel" id="teamPanel" hidden>
+      <h2>Store team</h2>
+      <p class="section-description">Only the store owner can add, change or remove team memberships.</p>
+      <form class="seller-form" id="teamForm">
+        <label>Existing MIG Commerce account email<input id="teamEmail" type="email" maxlength="254" required></label>
+        <label>Store role<select id="teamRole"><option value="MANAGER">Manager</option><option value="PRODUCT_MANAGER">Product manager</option><option value="ORDER_MANAGER">Order manager</option><option value="VIEWER">Viewer</option></select></label>
+        <div class="wide"><button class="button button-primary" type="submit">Add team member</button></div>
+      </form>
+      <p class="seller-status" id="teamStatus" role="status"></p>
+      <div class="seller-products" id="teamMembers"></div>
+    </section>
+    <section class="seller-panel" id="ordersPanel" hidden>
+      <h2>Order requests</h2>
+      <p class="section-description">These are customer requests, not paid orders. Accepting a request reserves the listed stock.</p>
+      <div class="seller-products" id="orderRequests"></div>
+    </section>
   </main>
 </body>
 </html>
